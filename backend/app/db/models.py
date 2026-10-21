@@ -63,3 +63,49 @@ class SyncState(Base):
     organization_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     last_sync_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     seeded: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class FinancingIntent(Base):
+    __tablename__ = "financing_intents"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    organization_id: Mapped[str] = mapped_column(String(64), index=True)
+    purpose: Mapped[str] = mapped_column(String(64))
+    description: Mapped[str] = mapped_column(Text, default="")
+    requested_amount: Mapped[int] = mapped_column(Integer)
+    desired_date: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    desired_term_months: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    project_cost: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    own_contribution: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    source: Mapped[str] = mapped_column(String(32), default="USER")
+    status: Mapped[str] = mapped_column(String(32), default="READY_FOR_SELECTION")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class FinancingRecommendation(Base):
+    __tablename__ = "financing_recommendations"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    organization_id: Mapped[str] = mapped_column(String(64), index=True)
+    kind: Mapped[str] = mapped_column(String(64))
+    alarm_level: Mapped[str] = mapped_column(String(64))
+    title: Mapped[str] = mapped_column(String(255))
+    purpose: Mapped[str] = mapped_column(String(64), default="CASH_GAP")
+    suggested_amount: Mapped[int] = mapped_column(Integer, default=0)
+    suggested_term_months: Mapped[int] = mapped_column(Integer, default=1)
+    gap_days: Mapped[int] = mapped_column(Integer, default=0)
+    payload_json: Mapped[str] = mapped_column(Text, default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class FinancingSelection(Base):
+    __tablename__ = "financing_selections"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    organization_id: Mapped[str] = mapped_column(String(64), index=True)
+    recommendation_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    intent_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    purpose: Mapped[str] = mapped_column(String(64))
+    requested_amount: Mapped[int] = mapped_column(Integer)
+    options_json: Mapped[str] = mapped_column(Text, default="[]")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)

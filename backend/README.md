@@ -38,7 +38,11 @@ POST /api/cash-flow/events/{id}/matches
 GET  /api/analytics/cash-flow?months=6
 GET  /api/feed
 GET  /api/credit-applications/active
+GET  /api/financing/recommendations
+POST /api/financing/intents
+POST /api/financing/options/search
 ```
+
 
 Контекст организации (с fallback на демо):
 
