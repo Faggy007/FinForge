@@ -14,3 +14,5 @@
     </div>
   </div>
 </template>
+
+<style lang="scss" src="@/styles/CompanyStrip.scss"></style>

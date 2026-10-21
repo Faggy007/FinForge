@@ -1,0 +1,103 @@
+@use './variables' as *;
+@use './mixins' as *;
+
+.adjust-modal-overlay {
+  @include modal-overlay;
+
+  .modal-window {
+    @include card(false);
+    max-width: 540px;
+    width: 100%;
+    padding: 24px;
+    box-shadow: $shadow-xl;
+
+    .modal-header {
+      @include flex-between;
+      padding-bottom: 12px;
+      border-bottom: 1px solid $alfa-border;
+
+      .modal-title {
+        font-size: 14px;
+        font-weight: 900;
+        color: $alfa-dark;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .btn-close {
+        color: $alfa-slate;
+        font-size: 14px;
+        font-weight: 700;
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        padding: 4px;
+
+        &:hover {
+          color: $alfa-dark;
+        }
+      }
+    }
+
+    .form-group {
+      margin-top: 14px;
+
+      label {
+        font-size: 11px;
+        font-weight: 700;
+        color: $alfa-slate;
+        display: block;
+        margin-bottom: 4px;
+      }
+
+      .form-input {
+        @include input-base;
+        width: 100%;
+      }
+
+      .operation-type-toggle {
+        display: flex;
+        background: $alfa-bg-muted;
+        padding: 2px;
+        border-radius: $radius-md;
+        gap: 2px;
+
+        button {
+          flex: 1;
+          padding: 6px;
+          border-radius: $radius-sm;
+          font-size: 11px;
+          border: none;
+          background: transparent;
+          color: $alfa-slate;
+          cursor: pointer;
+          transition: all $transition-fast;
+
+          &.active {
+            background: $alfa-white;
+            color: $alfa-dark;
+            font-weight: 700;
+            box-shadow: $shadow-xs;
+          }
+        }
+      }
+    }
+
+    .modal-footer {
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid $alfa-border;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+
+      .btn-cancel {
+        @include button-secondary;
+      }
+
+      .btn-submit {
+        @include button-primary;
+      }
+    }
+  }
+}

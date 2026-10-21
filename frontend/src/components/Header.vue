@@ -98,3 +98,5 @@ const {
     </div>
   </header>
 </template>
+
+<style lang="scss" src="@/styles/Header.scss"></style>

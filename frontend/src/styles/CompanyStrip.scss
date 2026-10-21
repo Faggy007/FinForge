@@ -1,0 +1,49 @@
+@use './variables' as *;
+@use './mixins' as *;
+
+.company-strip {
+  @include card(true);
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  .company-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: $radius-md;
+    background: $alfa-red;
+    color: $alfa-white;
+    @include flex-center;
+    font-weight: 900;
+    font-size: 18px;
+    box-shadow: $shadow-xs;
+    flex-shrink: 0;
+  }
+
+  .company-details {
+    .company-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+
+      .company-name {
+        font-size: 16px;
+        font-weight: 900;
+        color: $alfa-dark;
+        letter-spacing: -0.02em;
+      }
+
+      .status-pill {
+        @include badge($alfa-green-light, $alfa-green);
+      }
+    }
+
+    .company-meta {
+      font-size: 12px;
+      color: $alfa-slate;
+      margin-top: 2px;
+      line-height: 1.4;
+    }
+  }
+}

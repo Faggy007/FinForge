@@ -1,0 +1,72 @@
+@use './variables' as *;
+@use './mixins' as *;
+
+.proactive-banner {
+  background: $alfa-red-light;
+  border: 1px solid $alfa-red-border;
+  border-radius: $radius-lg;
+  padding: 16px;
+  @include flex-between;
+  gap: 16px;
+  flex-wrap: wrap;
+
+  @media (min-width: 768px) {
+    flex-wrap: nowrap;
+  }
+
+  .banner-content {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+
+    .icon-box {
+      width: 32px;
+      height: 32px;
+      border-radius: $radius-md;
+      background: $alfa-red;
+      color: $alfa-white;
+      @include flex-center;
+      flex-shrink: 0;
+      font-weight: 900;
+      font-size: 14px;
+    }
+
+    .text-content {
+      h3 {
+        font-size: 14px;
+        font-weight: 900;
+        color: $alfa-dark;
+      }
+
+      p {
+        font-size: 12px;
+        color: $alfa-slate;
+        margin-top: 2px;
+        line-height: 1.4;
+      }
+    }
+  }
+
+  .banner-cta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    width: 100%;
+
+    @media (min-width: 768px) {
+      width: auto;
+    }
+
+    button {
+      @include button-primary;
+      font-size: 12px;
+      padding: 8px 14px;
+      width: 100%;
+
+      @media (min-width: 768px) {
+        width: auto;
+      }
+    }
+  }
+}

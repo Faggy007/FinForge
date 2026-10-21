@@ -125,3 +125,5 @@ async function dispatchToConveyor() {
     </div>
   </div>
 </template>
+
+<style lang="scss" src="@/styles/ApplicationView.scss"></style>

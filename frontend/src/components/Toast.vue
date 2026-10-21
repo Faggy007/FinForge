@@ -9,3 +9,5 @@ const { toastMessage, isToastVisible } = useCabinetState()
     {{ toastMessage }}
   </div>
 </template>
+
+<style lang="scss" src="@/styles/Toast.scss"></style>

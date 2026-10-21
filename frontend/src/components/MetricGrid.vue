@@ -96,3 +96,5 @@ const { isOverdraftActive } = useCabinetState()
     </div>
   </div>
 </template>
+
+<style lang="scss" src="@/styles/MetricGrid.scss"></style>

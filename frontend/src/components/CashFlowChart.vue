@@ -246,3 +246,5 @@ onBeforeUnmount(() => {
     </div>
   </div>
 </template>
+
+<style lang="scss" src="@/styles/CashFlowChart.scss"></style>

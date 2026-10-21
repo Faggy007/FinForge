@@ -1,0 +1,82 @@
+@use './variables' as *;
+@use './mixins' as *;
+
+.payment-calendar-card {
+  @include card(true);
+  padding: 16px;
+
+  .header {
+    @include flex-between;
+    padding-bottom: 8px;
+    border-bottom: 1px solid $alfa-border;
+
+    .title {
+      font-size: 11px;
+      font-weight: 900;
+      color: $alfa-dark;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+  }
+
+  .weekdays, .days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+    width: 100%;
+  }
+
+  .weekdays span {
+    text-align: center;
+    color: $alfa-muted;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 6px 0;
+  }
+
+  .day {
+    height: 48px;
+    border: 1px solid $alfa-border;
+    border-radius: $radius-md;
+    padding: 5px;
+    font-size: 11px;
+    color: $alfa-slate;
+    background: $alfa-white;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: border-color $transition-fast, background-color $transition-fast;
+
+    &:hover {
+      border-color: $alfa-border-hover;
+    }
+
+    &.muted {
+      opacity: 0.35;
+      background: #FAFAFA;
+    }
+
+    &.has-expense {
+      background: $alfa-red-light;
+      border-color: $alfa-red-border;
+      color: #C53030;
+    }
+
+    &.has-income {
+      background: $alfa-green-light;
+      border-color: $alfa-green-border;
+      color: $alfa-green;
+    }
+
+    b {
+      font-size: 11px;
+      font-family: $font-main;
+    }
+
+    small {
+      font-size: 8px;
+      line-height: 1;
+      font-weight: 700;
+    }
+  }
+}

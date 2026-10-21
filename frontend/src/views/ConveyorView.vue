@@ -176,3 +176,5 @@ function retriggerSimulation() {
     </div>
   </div>
 </template>
+
+<style lang="scss" src="@/styles/ConveyorView.scss"></style>

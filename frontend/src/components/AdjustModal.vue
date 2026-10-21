@@ -73,3 +73,5 @@ function saveAndRecalc() {
     </div>
   </div>
 </template>
+
+<style lang="scss" src="@/styles/AdjustModal.scss"></style>

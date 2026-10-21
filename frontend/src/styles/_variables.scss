@@ -1,0 +1,67 @@
+$alfa-red: #EF3124;
+$alfa-red-hover: #D92015;
+$alfa-red-active: #B8180E;
+$alfa-red-light: #FFF5F5;
+$alfa-red-border: #FED7D7;
+
+$alfa-dark: #0B1F35;
+$alfa-dark-surface: #1E344D;
+$alfa-dark-muted: #243B53;
+
+$alfa-slate: #505759;
+$alfa-muted: #718096;
+$alfa-border: #E4E6EA;
+$alfa-border-hover: #CBD5E0;
+$alfa-border-strong: #A0AEC0;
+
+$alfa-bg: #F4F5F7;
+$alfa-bg-subtle: #F8F9FA;
+$alfa-bg-muted: #F2F4F7;
+$alfa-white: #FFFFFF;
+
+$alfa-green: #00A86B;
+$alfa-green-hover: #008756;
+$alfa-green-light: #EAF7EE;
+$alfa-green-border: #B2E5D0;
+
+$alfa-orange: #D97706;
+$alfa-orange-light: #FEF3C7;
+$alfa-orange-border: #FDE68A;
+
+$radius-xs: 4px;
+$radius-sm: 6px;
+$radius-md: 8px;
+$radius-lg: 10px;
+$radius-xl: 14px;
+$radius-full: 9999px;
+
+$shadow-xs: 0 1px 3px rgba(11, 31, 53, 0.04);
+$shadow-sm: 0 2px 6px rgba(11, 31, 53, 0.06);
+$shadow-md: 0 4px 12px rgba(11, 31, 53, 0.08);
+$shadow-lg: 0 10px 30px rgba(11, 31, 53, 0.14);
+$shadow-xl: 0 20px 40px rgba(0, 0, 0, 0.25);
+
+$transition-fast: 0.15s ease;
+$transition-normal: 0.2s ease;
+$transition-smooth: 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+
+$font-sans: 'Styrene UI', -apple-system, BlinkMacSystemFont, sans-serif;
+$font-main: $font-sans;
+$font-heading: 'Styrene A', 'Styrene UI', sans-serif;
+$font-mono: 'Styrene UI', -apple-system, monospace;
+$font-num: $font-mono;
+
+$space-1: 4px;
+$space-2: 8px;
+$space-3: 12px;
+$space-4: 16px;
+$space-5: 20px;
+$space-6: 24px;
+$space-8: 32px;
+
+$font-xs: 12px;
+$font-sm: 13px;
+$font-base: 14px;
+$font-lg: 16px;
+$font-xl: 20px;
+$font-2xl: 24px;

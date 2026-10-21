@@ -91,3 +91,5 @@ function scrollToSection(id: string) {
     </nav>
   </aside>
 </template>
+
+<style lang="scss" src="@/styles/Sidebar.scss"></style>

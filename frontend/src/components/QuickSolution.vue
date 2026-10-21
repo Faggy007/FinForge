@@ -103,3 +103,5 @@ function formatAmount(val: number) {
     </div>
   </div>
 </template>
+
+<style lang="scss" src="@/styles/QuickSolution.scss"></style>

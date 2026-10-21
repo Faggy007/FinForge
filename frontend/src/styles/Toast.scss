@@ -1,0 +1,25 @@
+@use './variables' as *;
+
+#toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  background: $alfa-dark;
+  color: $alfa-white;
+  border: 1px solid $alfa-dark-surface;
+  border-radius: $radius-lg;
+  padding: 12px 18px;
+  box-shadow: $shadow-xl;
+  font-size: 12px;
+  font-weight: 600;
+  transform: translateY(90px);
+  opacity: 0;
+  transition: all $transition-smooth;
+  z-index: 9999;
+  max-width: 380px;
+
+  &.show {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}

@@ -1,0 +1,126 @@
+@use './variables' as *;
+@use './mixins' as *;
+
+.sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 250px;
+  padding: 20px 14px 18px;
+  background: $alfa-dark;
+  color: $alfa-white;
+  @include flex-column;
+  z-index: 50;
+  border-right: 1px solid $alfa-dark-surface;
+  overflow-y: auto;
+  @include custom-scrollbar;
+
+  @media (max-width: 1023px) {
+    display: none;
+  }
+
+  .sidebar-logo-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 4px 18px;
+    border-bottom: 1px solid $alfa-dark-surface;
+
+    .logo-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: $radius-lg;
+      background: $alfa-red;
+      color: $alfa-white;
+      @include flex-center;
+      font-weight: 900;
+      font-size: 16px;
+      box-shadow: 0 2px 8px rgba(239, 49, 36, 0.4);
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 900;
+      color: $alfa-white;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-subtitle {
+      font-size: 10px;
+      color: $alfa-muted;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+  }
+
+  .sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 16px;
+    flex: 1;
+  }
+
+  .sidebar-nav-btn {
+    @include flex-between;
+    gap: 10px;
+    width: 100%;
+    color: $alfa-border-strong;
+    padding: 10px 12px;
+    border-radius: $radius-md;
+    font-weight: 600;
+    font-size: 13px;
+    transition: all $transition-fast;
+    cursor: pointer;
+    position: relative;
+    text-align: left;
+    border: 1px solid transparent;
+    background: transparent;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: $alfa-white;
+    }
+
+    &.tab-active {
+      background: rgba(239, 49, 36, 0.14);
+      color: $alfa-white;
+      font-weight: 700;
+      border-color: rgba(239, 49, 36, 0.3);
+
+      &::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 6px;
+        bottom: 6px;
+        width: 3px;
+        border-radius: 0 3px 3px 0;
+        background: $alfa-red;
+      }
+    }
+
+    .nav-badge {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: $radius-xs;
+      font-weight: 700;
+    }
+  }
+
+  .sidebar-footer {
+    padding-top: 14px;
+    border-top: 1px solid $alfa-dark-surface;
+    font-size: 11px;
+    color: $alfa-muted;
+
+    .help-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: $radius-md;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+  }
+}

@@ -228,3 +228,5 @@ function handleItemAction(target?: string) {
     </div>
   </div>
 </template>
+
+<style lang="scss" src="@/styles/FeedView.scss"></style>

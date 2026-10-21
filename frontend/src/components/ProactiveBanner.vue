@@ -53,3 +53,5 @@ const { activeScenario, isOverdraftActive } = useCabinetState()
     </div>
   </div>
 </template>
+
+<style lang="scss" src="@/styles/ProactiveBanner.scss"></style>

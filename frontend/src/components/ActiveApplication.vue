@@ -36,3 +36,5 @@
     </div>
   </div>
 </template>
+
+<style lang="scss" src="@/styles/ActiveApplication.scss"></style>

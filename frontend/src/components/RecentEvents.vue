@@ -40,3 +40,5 @@ const { activeTab } = useCabinetState()
     </div>
   </div>
 </template>
+
+<style lang="scss" src="@/styles/RecentEvents.scss"></style>

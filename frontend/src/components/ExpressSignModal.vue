@@ -111,3 +111,5 @@ function handleClose() {
     </div>
   </div>
 </template>
+
+<style lang="scss" src="@/styles/ExpressSignModal.scss"></style>

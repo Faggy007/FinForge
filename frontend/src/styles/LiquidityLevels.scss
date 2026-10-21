@@ -1,0 +1,53 @@
+@use './variables' as *;
+@use './mixins' as *;
+
+.liquidity-levels-card {
+  @include card(true);
+  padding: 16px;
+
+  .header {
+    @include flex-between;
+    padding-bottom: 8px;
+    border-bottom: 1px solid $alfa-border;
+
+    .title {
+      font-size: 11px;
+      font-weight: 900;
+      color: $alfa-dark;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+  }
+
+  .reserve-scale {
+    position: relative;
+    height: 6px;
+    background: $alfa-border;
+    border-radius: $radius-xs;
+    margin: 12px 0 8px;
+
+    i {
+      position: absolute;
+      width: 72%;
+      height: 100%;
+      background: linear-gradient(90deg, $alfa-red 0 28%, $alfa-orange 28% 55%, $alfa-green 55%);
+      border-radius: $radius-xs;
+    }
+
+    b {
+      position: absolute;
+      left: 64%;
+      top: -4px;
+      width: 3px;
+      height: 14px;
+      background: $alfa-dark;
+      border-radius: 2px;
+    }
+  }
+
+  .scale-legend {
+    @include flex-between;
+    font-size: 10px;
+    color: $alfa-muted;
+  }
+}

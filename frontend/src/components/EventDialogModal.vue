@@ -102,3 +102,5 @@ function handleSubmit() {
     </div>
   </div>
 </template>
+
+<style lang="scss" src="@/styles/EventDialogModal.scss"></style>

@@ -1,0 +1,61 @@
+@use './variables' as *;
+@use './mixins' as *;
+
+.quick-solution-card {
+  @include card(true);
+  padding: 18px;
+  background: linear-gradient(135deg, $alfa-white 0%, $alfa-bg-subtle 100%);
+
+  .card-top {
+    @include flex-between;
+    padding-bottom: 10px;
+    border-bottom: 1px solid $alfa-border;
+
+    .title {
+      font-size: 13px;
+      font-weight: 900;
+      color: $alfa-dark;
+      text-transform: uppercase;
+      letter-spacing: -0.01em;
+    }
+
+    .badge-approved {
+      @include badge($alfa-green-light, $alfa-green, $alfa-green-border);
+    }
+  }
+
+  .params-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+
+    .param-box {
+      background: $alfa-white;
+      border: 1px solid $alfa-border;
+      border-radius: $radius-md;
+      padding: 8px 10px;
+
+      .label {
+        font-size: 10px;
+        color: $alfa-slate;
+        text-transform: uppercase;
+      }
+
+      .value {
+        font-size: 13px;
+        font-weight: 800;
+        color: $alfa-dark;
+        margin-top: 2px;
+      }
+    }
+  }
+
+  .btn-activate {
+    @include button-primary;
+    width: 100%;
+    margin-top: 14px;
+    font-size: 13px;
+    padding: 10px 16px;
+  }
+}

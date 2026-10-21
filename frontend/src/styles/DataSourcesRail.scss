@@ -1,0 +1,104 @@
+@use './variables' as *;
+@use './mixins' as *;
+
+.data-sources-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  .rail-card {
+    @include card(true);
+    padding: 16px;
+
+    .card-top {
+      @include flex-between;
+      padding-bottom: 8px;
+      border-bottom: 1px solid $alfa-border;
+
+      .title {
+        font-size: 12px;
+        font-weight: 900;
+        color: $alfa-dark;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .accuracy-badge {
+        font-size: 10px;
+        font-weight: 700;
+        color: $alfa-green;
+      }
+    }
+
+    .horizon-selector {
+      margin-top: 12px;
+
+      label {
+        font-size: 11px;
+        font-weight: 700;
+        color: $alfa-slate;
+        display: block;
+        margin-bottom: 4px;
+      }
+
+      .horizon-buttons {
+        display: flex;
+        background: $alfa-bg-muted;
+        padding: 2px;
+        border-radius: $radius-sm;
+        border: 1px solid $alfa-border;
+
+        button {
+          flex: 1;
+          padding: 4px 6px;
+          border-radius: $radius-xs;
+          font-size: 11px;
+          border: none;
+          background: transparent;
+          color: $alfa-slate;
+          cursor: pointer;
+          transition: all $transition-fast;
+
+          &:hover {
+            color: $alfa-dark;
+          }
+
+          &.active {
+            background: $alfa-white;
+            color: $alfa-dark;
+            font-weight: 700;
+            box-shadow: $shadow-xs;
+          }
+        }
+      }
+    }
+
+    .buffer-summary {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid $alfa-border;
+      @include flex-between;
+      font-size: 11px;
+      color: $alfa-slate;
+
+      strong {
+        color: $alfa-dark;
+      }
+    }
+  }
+
+  .action-banner-card {
+    @include card(true);
+    padding: 16px;
+    background: linear-gradient(180deg, $alfa-white 0%, $alfa-bg-subtle 100%);
+    border-color: $alfa-border-hover;
+
+    .add-action-btn {
+      @include button-primary;
+      width: 100%;
+      margin-top: 12px;
+      font-size: 12px;
+      padding: 8px 12px;
+    }
+  }
+}

@@ -181,3 +181,5 @@ const calendarDays = computed(() => {
     </div>
   </div>
 </template>
+
+<style lang="scss" src="@/styles/PaymentCalendar.scss"></style>

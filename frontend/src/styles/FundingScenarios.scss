@@ -1,0 +1,65 @@
+@use './variables' as *;
+@use './mixins' as *;
+
+.funding-scenarios-card {
+  @include card(true);
+  padding: 16px;
+
+  .header {
+    @include flex-between;
+    padding-bottom: 8px;
+    border-bottom: 1px solid $alfa-border;
+
+    .title {
+      font-size: 11px;
+      font-weight: 900;
+      color: $alfa-dark;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+  }
+
+  .scenario-list {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    .scenario-item {
+      padding: 10px 12px;
+      border-radius: $radius-md;
+      border: 1px solid $alfa-border;
+      background: $alfa-white;
+      cursor: pointer;
+      transition: all $transition-fast;
+
+      &:hover {
+        border-color: $alfa-border-hover;
+        background: $alfa-bg-subtle;
+      }
+
+      &.active {
+        border-color: $alfa-red;
+        background: $alfa-red-light;
+      }
+
+      .name-row {
+        @include flex-between;
+        font-size: 12px;
+        font-weight: 700;
+        color: $alfa-dark;
+
+        .rate-badge {
+          font-size: 10px;
+          color: $alfa-green;
+        }
+      }
+
+      .desc {
+        font-size: 11px;
+        color: $alfa-slate;
+        margin-top: 2px;
+      }
+    }
+  }
+}

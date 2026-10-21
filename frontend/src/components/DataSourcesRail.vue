@@ -198,3 +198,5 @@ const filteredFutureItems = computed(() => {
     </div>
   </div>
 </template>
+
+<style lang="scss" src="@/styles/DataSourcesRail.scss"></style>

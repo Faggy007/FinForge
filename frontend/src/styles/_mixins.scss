@@ -1,0 +1,145 @@
+@use './variables' as *;
+
+@mixin card($hover: true) {
+  background: $alfa-white;
+  border: 1px solid $alfa-border;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-xs;
+  transition: border-color $transition-fast, box-shadow $transition-fast;
+
+  @if $hover {
+    &:hover {
+      border-color: $alfa-border-hover;
+      box-shadow: $shadow-sm;
+    }
+  }
+}
+
+@mixin flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@mixin flex-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+@mixin flex-column($gap: 0) {
+  display: flex;
+  flex-direction: column;
+  @if $gap != 0 {
+    gap: $gap;
+  }
+}
+
+@mixin button-base {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: $font-main;
+  font-weight: 700;
+  border-radius: $radius-md;
+  padding: 8px 16px;
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color $transition-fast, border-color $transition-fast, transform 0.05s ease;
+
+  &:active {
+    transform: translateY(1px);
+  }
+}
+
+@mixin button-primary {
+  @include button-base;
+  background-color: $alfa-red;
+  color: $alfa-white;
+  border: 1px solid $alfa-red-hover;
+
+  &:hover {
+    background-color: $alfa-red-hover;
+  }
+}
+
+@mixin button-secondary {
+  @include button-base;
+  background-color: $alfa-white;
+  color: $alfa-dark;
+  border: 1px solid $alfa-border-hover;
+
+  &:hover {
+    background-color: $alfa-bg-subtle;
+    border-color: $alfa-border-strong;
+  }
+}
+
+@mixin input-base {
+  border: 1px solid $alfa-border-hover;
+  border-radius: $radius-md;
+  background: $alfa-white;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-family: $font-main;
+  color: $alfa-dark;
+  transition: border-color $transition-fast, box-shadow $transition-fast;
+
+  &:focus {
+    outline: none;
+    border-color: $alfa-red;
+    box-shadow: 0 0 0 1px $alfa-red;
+  }
+}
+
+@mixin badge($bg, $color, $border: null) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: $radius-xs;
+  font-size: 11px;
+  font-weight: 700;
+  background-color: $bg;
+  color: $color;
+  @if $border {
+    border: 1px solid $border;
+  }
+}
+
+@mixin modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(11, 31, 53, 0.45);
+  backdrop-filter: blur(2px);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+@mixin truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@mixin custom-scrollbar {
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: $alfa-border-hover;
+    border-radius: $radius-full;
+    &:hover {
+      background: $alfa-border-strong;
+    }
+  }
+}

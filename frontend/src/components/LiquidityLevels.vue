@@ -104,3 +104,5 @@ const { isOverdraftActive, showExpressModal } = useCabinetState()
     </div>
   </div>
 </template>
+
+<style lang="scss" src="@/styles/LiquidityLevels.scss"></style>

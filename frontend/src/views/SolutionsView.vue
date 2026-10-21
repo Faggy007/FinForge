@@ -314,3 +314,5 @@ function selectGrowthCredit() {
     </div>
   </div>
 </template>
+
+<style lang="scss" src="@/styles/SolutionsView.scss"></style>

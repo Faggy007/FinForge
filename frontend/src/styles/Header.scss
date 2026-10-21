@@ -1,0 +1,190 @@
+@use './variables' as *;
+@use './mixins' as *;
+
+.header-container {
+  background: $alfa-white;
+  border-bottom: 1px solid $alfa-border;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  user-select: none;
+  box-shadow: $shadow-xs;
+  padding: 10px 16px;
+  min-height: 64px;
+  @include flex-between;
+  gap: 12px;
+  flex-wrap: wrap;
+
+  @media (min-width: 1024px) {
+    flex-wrap: nowrap;
+    padding: 10px 24px;
+  }
+
+  .brand-mobile {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+
+    @media (min-width: 1024px) {
+      display: none;
+    }
+
+    .brand-logo {
+      width: 28px;
+      height: 28px;
+      border-radius: $radius-sm;
+      background: $alfa-red;
+      color: $alfa-white;
+      @include flex-center;
+      font-weight: 700;
+      font-size: 12px;
+    }
+  }
+
+  .title-group {
+    .sub-heading {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: $alfa-muted;
+    }
+
+    .main-heading {
+      font-size: 16px;
+      font-weight: 900;
+      color: $alfa-dark;
+      line-height: 1.2;
+
+      @media (min-width: 640px) {
+        font-size: 18px;
+      }
+    }
+  }
+
+  .scenario-switcher {
+    display: flex;
+    align-items: center;
+    background: $alfa-bg-muted;
+    padding: 2px;
+    border-radius: $radius-md;
+    border: 1px solid $alfa-border;
+    font-size: 12px;
+
+    .scenario-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: $alfa-slate;
+      padding: 0 6px;
+      display: none;
+
+      @media (min-width: 1536px) {
+        display: inline;
+      }
+    }
+
+    .scenario-btn {
+      padding: 4px 10px;
+      border-radius: $radius-sm;
+      font-weight: 500;
+      color: $alfa-slate;
+      transition: all $transition-fast;
+      border: 1px solid transparent;
+      background: transparent;
+      cursor: pointer;
+
+      &:hover {
+        color: $alfa-dark;
+      }
+
+      &.active {
+        background: $alfa-white;
+        color: $alfa-dark;
+        font-weight: 700;
+        box-shadow: $shadow-xs;
+        border-color: $alfa-border-hover;
+      }
+    }
+  }
+
+  .api-status-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: $alfa-slate;
+    background: $alfa-bg-subtle;
+    padding: 4px 10px;
+    border-radius: $radius-md;
+    border: 1px solid $alfa-border;
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: $radius-full;
+      transition: background-color $transition-fast;
+
+      &.online {
+        background: $alfa-green;
+        box-shadow: 0 0 0 2px rgba(0, 168, 107, 0.2);
+      }
+
+      &.offline {
+        background: $alfa-red;
+      }
+    }
+
+    .sync-btn {
+      color: $alfa-slate;
+      padding: 2px;
+      border-radius: $radius-xs;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      transition: color $transition-fast, background-color $transition-fast;
+
+      &:hover {
+        color: $alfa-dark;
+        background: $alfa-border;
+      }
+
+      svg.spinning {
+        animation: spin 1s linear infinite;
+        color: $alfa-red;
+      }
+    }
+  }
+
+  .user-profile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: $radius-md;
+      background: $alfa-dark;
+      color: $alfa-white;
+      @include flex-center;
+      font-weight: 700;
+      font-size: 12px;
+      flex-shrink: 0;
+      box-shadow: $shadow-xs;
+      transition: background-color $transition-fast;
+    }
+
+    &:hover .avatar {
+      background: $alfa-red;
+    }
+  }
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}

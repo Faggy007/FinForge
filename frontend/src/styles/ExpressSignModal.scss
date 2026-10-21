@@ -1,0 +1,128 @@
+@use './variables' as *;
+@use './mixins' as *;
+
+.express-modal-overlay {
+  @include modal-overlay;
+
+  .express-card {
+    @include card(false);
+    max-width: 500px;
+    width: 100%;
+    padding: 24px;
+    box-shadow: $shadow-xl;
+
+    .header-bar {
+      @include flex-between;
+      padding-bottom: 12px;
+      border-bottom: 1px solid $alfa-border;
+
+      .brand-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        .icon {
+          width: 24px;
+          height: 24px;
+          border-radius: $radius-xs;
+          background: $alfa-red;
+          color: $alfa-white;
+          @include flex-center;
+          font-weight: 700;
+          font-size: 11px;
+        }
+
+        h3 {
+          font-size: 13px;
+          font-weight: 900;
+          color: $alfa-dark;
+          text-transform: uppercase;
+        }
+      }
+    }
+
+    .terms-summary {
+      margin-top: 16px;
+      padding: 14px;
+      background: $alfa-red-light;
+      border: 1px solid $alfa-red-border;
+      border-radius: $radius-md;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+
+      .row {
+        @include flex-between;
+
+        .label {
+          color: $alfa-slate;
+        }
+
+        .val {
+          font-weight: 700;
+          color: $alfa-dark;
+
+          &.highlight {
+            color: $alfa-red;
+          }
+        }
+      }
+    }
+
+    .checks-box {
+      margin-top: 12px;
+      padding: 12px;
+      background: $alfa-bg-subtle;
+      border: 1px solid $alfa-border;
+      border-radius: $radius-md;
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+
+      .check-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: $alfa-green;
+        font-weight: 700;
+      }
+    }
+
+    .sms-confirmation {
+      margin-top: 16px;
+
+      .sms-input-group {
+        display: flex;
+        gap: 8px;
+        margin-top: 6px;
+
+        input.code {
+          @include input-base;
+          width: 100px;
+          text-align: center;
+          font-weight: 700;
+          font-size: 16px;
+          letter-spacing: 0.25em;
+        }
+
+        .btn-confirm {
+          @include button-primary;
+          flex: 1;
+        }
+      }
+    }
+
+    .success-alert {
+      margin-top: 16px;
+      padding: 12px;
+      background: $alfa-green-light;
+      border: 1px solid $alfa-green-border;
+      border-radius: $radius-md;
+      font-size: 12px;
+      color: $alfa-green;
+      font-weight: 700;
+    }
+  }
+}

@@ -1,0 +1,63 @@
+@use './variables' as *;
+@use './mixins' as *;
+
+.metric-grid-container {
+  display: grid;
+  grid-template-columns: repeat(1, 1fr);
+  gap: 12px;
+
+  @media (min-width: 640px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @media (min-width: 1280px) {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .metric-card {
+    @include card(true);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+
+    .metric-label-row {
+      @include flex-between;
+      font-size: 11px;
+      font-weight: 700;
+      color: $alfa-slate;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+
+      .trend-badge {
+        font-size: 10px;
+        font-weight: 800;
+
+        &.positive { color: $alfa-green; }
+        &.negative { color: $alfa-red; }
+      }
+    }
+
+    .metric-value-row {
+      margin-top: 8px;
+
+      .metric-value {
+        font-size: 20px;
+        font-weight: 900;
+        color: $alfa-dark;
+        letter-spacing: -0.02em;
+        line-height: 1.1;
+
+        @media (min-width: 640px) {
+          font-size: 22px;
+        }
+      }
+
+      .metric-subtext {
+        font-size: 11px;
+        color: $alfa-muted;
+        margin-top: 4px;
+      }
+    }
+  }
+}

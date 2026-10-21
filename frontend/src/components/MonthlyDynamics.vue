@@ -35,3 +35,5 @@
     </div>
   </div>
 </template>
+
+<style lang="scss" src="@/styles/MonthlyDynamics.scss"></style>

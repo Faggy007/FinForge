@@ -41,3 +41,5 @@ const { setScenario, showExpressModal } = useCabinetState()
     </div>
   </div>
 </template>
+
+<style lang="scss" src="@/styles/FundingScenarios.scss"></style>

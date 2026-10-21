@@ -98,3 +98,5 @@ function setTab(tab: Tab) {
     <Toast />
   </div>
 </template>
+
+<style lang="scss" src="@/styles/App.scss"></style>

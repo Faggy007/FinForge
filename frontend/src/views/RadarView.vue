@@ -84,3 +84,5 @@ const { isOverdraftActive } = useCabinetState()
     </div>
   </div>
 </template>
+
+<style lang="scss" src="@/styles/RadarView.scss"></style>
