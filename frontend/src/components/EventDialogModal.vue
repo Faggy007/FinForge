@@ -1,0 +1,104 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useCabinetState } from '../composables/useCabinetState'
+
+const { showEventDialog, addPayment } = useCabinetState()
+
+const eventType = ref<'income' | 'expense'>('expense')
+const eventName = ref('')
+const eventAmount = ref<number | null>(null)
+const eventDate = ref('2026-11-10')
+
+function handleSubmit() {
+  if (!eventName.value || !eventAmount.value) return
+  addPayment(eventName.value, eventAmount.value, eventType.value, eventDate.value)
+  eventName.value = ''
+  eventAmount.value = null
+  showEventDialog.value = false
+}
+</script>
+
+<template>
+  <div
+    v-if="showEventDialog"
+    class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 animate-in fade-in duration-150"
+  >
+    <div class="alfa-card max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-[#E4E6EA]">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-[#EF3124]">Платёжный календарь</span>
+          <h2 class="text-base font-black text-[#0B1F35] font-heading mt-0.5">Добавить счет или платеж</h2>
+        </div>
+        <button
+          type="button"
+          @click="showEventDialog = false"
+          class="text-[#505759] hover:text-[#0B1F35] font-bold text-lg p-1"
+          aria-label="Закрыть"
+        >
+          ✕
+        </button>
+      </div>
+
+      <form @submit.prevent="handleSubmit" class="space-y-3 mt-4 text-xs">
+        <div>
+          <label class="font-bold text-[#505759] block mb-1">Тип операции:</label>
+          <select v-model="eventType" class="input-alfa w-full font-bold">
+            <option value="expense">Расход (списание)</option>
+            <option value="income">Поступление (приход)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="font-bold text-[#505759] block mb-1">Название / Контрагент:</label>
+          <input
+            v-model="eventName"
+            required
+            placeholder="Например, Оплата поставщику за фурнитуру"
+            class="input-alfa w-full"
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="font-bold text-[#505759] block mb-1">Сумма (₽):</label>
+            <input
+              v-model.number="eventAmount"
+              required
+              type="number"
+              min="1"
+              placeholder="250000"
+              class="input-alfa w-full font-num font-bold"
+            />
+          </div>
+          <div>
+            <label class="font-bold text-[#505759] block mb-1">Дата платежа:</label>
+            <input
+              v-model="eventDate"
+              required
+              type="date"
+              class="input-alfa w-full font-num"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label class="font-bold text-[#505759] block mb-1">Обязательность:</label>
+          <select class="input-alfa w-full">
+            <option>Обязательное (нельзя перенести)</option>
+            <option>Можно перенести при необходимости</option>
+            <option>Можно отменить</option>
+          </select>
+        </div>
+
+        <div class="mt-5 flex justify-end gap-2 pt-3 border-t border-[#E4E6EA]">
+          <button type="button" @click="showEventDialog = false" class="btn-alfa-secondary text-xs">
+            Отмена
+          </button>
+          <button type="submit" class="btn-alfa-primary text-xs">
+            Добавить и пересчитать прогноз
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</template>
