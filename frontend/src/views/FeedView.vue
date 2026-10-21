@@ -82,7 +82,7 @@ const feedList = ref<FeedItem[]>([
     amount: '+420 000 ₽',
     amountColor: 'text-[#00A86B]',
     time: '18 октября, 20:15',
-    desc: 'Средства успешно зачислены на расчетный счет ООО «ПромЛогистик» по 14 торговым терминалам. Комиссия эквайринга составила 1.4%.',
+    desc: 'Средства успешно зачислены на расчетный счет ООО «Вектор» по 14 торговым терминалам. Комиссия эквайринга составила 1.4%.',
     categories: ['payments']
   },
   {
@@ -141,7 +141,7 @@ function handleItemAction(target?: string) {
             Лента финансовых событий
           </h2>
           <p class="text-xs text-[#505759] mt-1">
-            Хронология предиктивного мониторинга, движений по расчетному счету *2345 и статусов кредитования
+            Хронология предиктивного мониторинга, движений по расчетному счету •4821 и статусов кредитования
           </p>
         </div>
 
@@ -162,75 +162,64 @@ function handleItemAction(target?: string) {
             @click="feedFilter = 'credit'"
             :class="['px-2.5 py-1 rounded transition-all', feedFilter === 'credit' ? 'font-bold bg-white text-[#0B1F35] shadow-xs border border-[#CBD5E0]' : 'text-[#505759] hover:text-[#0B1F35]']"
           >
-            Финансирование (2)
+            Кредиты и лимиты
           </button>
           <button
             @click="feedFilter = 'payments'"
             :class="['px-2.5 py-1 rounded transition-all', feedFilter === 'payments' ? 'font-bold bg-white text-[#0B1F35] shadow-xs border border-[#CBD5E0]' : 'text-[#505759] hover:text-[#0B1F35]']"
           >
-            Платежи и налоги (2)
+            Платежи и выручка
           </button>
         </div>
       </div>
 
-      <div class="mt-5 space-y-6">
-        <div v-for="sec in sections" :key="sec.title">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-[#505759] mb-3">
-            {{ sec.title }}
+      <div class="mt-6 space-y-6">
+        <div v-for="section in sections" :key="section.title" class="space-y-3">
+          <div class="text-[11px] font-bold text-[#718096] uppercase tracking-wider px-1">
+            {{ section.title }}
           </div>
 
           <div class="space-y-3">
             <div
-              v-for="item in sec.items"
+              v-for="item in section.items"
               :key="item.id"
-              class="bg-[#FAFAFA] hover:bg-white border border-[#E4E6EA] p-4 rounded-xl transition-all shadow-2xs"
+              class="p-4 rounded-xl border border-[#E4E6EA] bg-[#F8F9FA] hover:bg-white hover:border-[#CBD5E0] transition-all space-y-2.5"
             >
-              <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
-                <h3 class="text-sm font-bold text-[#0B1F35]">
-                  {{ item.title }}
-                </h3>
-                <div class="flex items-center gap-3 shrink-0 text-xs">
-                  <span v-if="item.amount" :class="['font-num font-black', item.amountColor]">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                <div class="flex items-center gap-2">
+                  <span
+                    :class="[
+                      'w-2 h-2 rounded-full',
+                      item.categories.includes('action') ? 'bg-[#EF3124]' : 'bg-[#00A86B]'
+                    ]"
+                  ></span>
+                  <h3 class="text-sm font-black text-[#0B1F35] font-heading">{{ item.title }}</h3>
+                </div>
+                <div class="flex items-center gap-2 text-xs self-start sm:self-auto font-num">
+                  <span v-if="item.amount" :class="['font-bold', item.amountColor || 'text-[#0B1F35]']">
                     {{ item.amount }}
                   </span>
-                  <span class="text-[#505759] font-num">{{ item.time }}</span>
+                  <span class="text-[#505759] text-[11px]">{{ item.time }}</span>
                 </div>
               </div>
-              <p class="text-xs text-[#505759] mt-1 leading-relaxed">
+
+              <p class="text-xs text-[#505759] leading-relaxed pl-4">
                 {{ item.desc }}
               </p>
 
-              <div
-                v-if="item.badge || item.actionLabel"
-                class="mt-3 pt-3 border-t border-[#EAECEF] flex flex-wrap items-center justify-between gap-3"
-              >
-                <div class="text-[11px] text-[#505759]">
+              <div v-if="item.badge" class="pl-4">
+                <span class="inline-block text-[10px] font-bold text-[#EF3124] bg-[#FFF5F5] border border-[#FED7D7] px-2 py-0.5 rounded">
                   {{ item.badge }}
-                </div>
-                <div class="flex items-center gap-2">
-                  <button
-                    v-if="item.id === 'e1'"
-                    @click="activeTab = 'radar'"
-                    class="text-xs font-bold text-[#505759] hover:text-[#0B1F35] px-2.5 py-1"
-                  >
-                    График Cash Flow →
-                  </button>
-                  <button
-                    v-if="item.actionLabel && (!isOverdraftActive || item.id !== 'e1')"
-                    @click="handleItemAction(item.actionTarget)"
-                    :class="[
-                      item.actionTarget === 'express' ? 'btn-alfa-primary text-xs py-1 px-3' : 'btn-alfa-secondary text-xs py-1 px-3'
-                    ]"
-                  >
-                    {{ item.actionLabel }}
-                  </button>
-                  <div
-                    v-else-if="item.id === 'e1' && isOverdraftActive"
-                    class="text-xs text-[#00A86B] font-bold px-2 py-1 bg-[#EAF7EE] rounded"
-                  >
-                    ✓ Лимит активирован
-                  </div>
-                </div>
+                </span>
+              </div>
+
+              <div v-if="item.actionLabel" class="pl-4 pt-1 flex items-center gap-3">
+                <button
+                  @click="handleItemAction(item.actionTarget)"
+                  class="btn-alfa-primary text-xs py-1.5 px-3"
+                >
+                  {{ item.actionLabel }}
+                </button>
               </div>
             </div>
           </div>

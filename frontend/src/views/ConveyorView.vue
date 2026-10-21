@@ -113,7 +113,7 @@ function retriggerSimulation() {
               <span class="font-bold text-[#0B1F35]">4. Юридическая чистота и ФНС</span>
               <span class="font-num font-bold text-[#00A86B]">+52 / 150</span>
             </div>
-            <div class="text-[11px] text-[#505759] mt-1">Арбитражные иски отсутствуют, блокировок ФНС нет, юрлицу 6 лет</div>
+            <div class="text-[11px] text-[#505759] mt-1">Арбитражные иски отсутствуют, блокировок ФНС нет, юрлицу более 4 лет</div>
           </div>
         </div>
       </div>
@@ -137,7 +137,7 @@ function retriggerSimulation() {
             </div>
             <div class="flex justify-between">
               <span class="text-[#505759]">Счет зачисления:</span>
-              <span class="font-bold text-[#0B1F35]">счет *2345 (Альфа-Банк)</span>
+              <span class="font-bold text-[#0B1F35]">счет •4821 (Альфа-Банк)</span>
             </div>
           </div>
 

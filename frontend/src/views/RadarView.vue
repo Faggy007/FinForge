@@ -38,7 +38,7 @@ const { isOverdraftActive } = useCabinetState()
               <h3 class="text-xs font-black text-[#0B1F35] uppercase tracking-wide font-heading">
                 Сейчас есть
               </h3>
-              <span class="text-[10px] text-[#505759] font-num">р/с *4821</span>
+              <span class="text-[10px] text-[#505759] font-num">р/с •4821</span>
             </div>
             
             <div class="mt-2.5">
@@ -66,6 +66,20 @@ const { isOverdraftActive } = useCabinetState()
           <ActiveApplication />
           <RecentEvents />
         </div>
+      </div>
+    </div>
+
+    <div class="p-3.5 rounded-lg bg-white border border-[#E4E6EA] flex items-center gap-3 text-xs text-[#505759]">
+      <div class="w-6 h-6 rounded bg-[#F2F4F7] text-[#505759] flex items-center justify-center font-bold text-xs shrink-0">
+        ℹ
+      </div>
+      <div class="flex-1 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+        <span>
+          Прогноз учитывает только счета Альфа-Банка и известные регулярные операции.
+        </span>
+        <span class="text-[11px] font-medium text-[#718096] bg-[#F2F4F7] px-2 py-0.5 rounded border border-[#E4E6EA] shrink-0">
+          Прототип работает на синтетических данных
+        </span>
       </div>
     </div>
   </div>

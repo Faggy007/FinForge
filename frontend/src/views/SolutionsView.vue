@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { ref, computed } from 'vue'
 import { useCabinetState } from '../composables/useCabinetState'
 
 const {
@@ -11,6 +11,8 @@ const {
   toast
 } = useCabinetState()
 
+const mode = ref<'stability' | 'growth'>('stability')
+
 const costOverdraft = computed(() => {
   const cost = Math.round(overdraftAmount.value * 0.145 * (overdraftTerm.value / 365))
   return `~${cost.toLocaleString('ru-RU')} ₽`
@@ -18,6 +20,11 @@ const costOverdraft = computed(() => {
 
 function selectVkl() {
   toast('Возобновляемая кредитная линия (ВКЛ) выбрана. Переход к заявке...')
+  activeTab.value = 'application'
+}
+
+function selectGrowthCredit() {
+  toast('Инвестиционный кредит на оборудование выбран. Переход к заявке...')
   activeTab.value = 'application'
 }
 </script>
@@ -28,19 +35,37 @@ function selectVkl() {
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <h2 class="text-xl font-black text-[#0B1F35] tracking-tight font-heading">
-            Кредитные продукты для бизнеса
+            Финансирование для бизнеса
           </h2>
           <p class="text-xs text-[#505759] mt-1 max-w-2xl">
-            Сравнение условий овердрафта, кредитной линии и факторинга
+            Подбор финансовых инструментов под задачу: ликвидация кассового разрыва или инвестиции в рост
           </p>
         </div>
-        <button @click="activeTab = 'radar'" class="btn-alfa-secondary text-xs self-start lg:self-center">
-          ← Вернуться к финансовому радару
-        </button>
+
+        <div class="flex items-center gap-3">
+          <div class="flex items-center bg-[#F2F4F7] p-1 rounded-lg border border-[#E4E6EA] text-xs">
+            <button
+              @click="mode = 'stability'"
+              :class="['px-3 py-1.5 rounded-md font-bold transition-all', mode === 'stability' ? 'bg-white text-[#0B1F35] shadow-xs' : 'text-[#505759] hover:text-[#0B1F35]']"
+            >
+              Для устойчивости (разрыв)
+            </button>
+            <button
+              @click="mode = 'growth'"
+              :class="['px-3 py-1.5 rounded-md font-bold transition-all', mode === 'growth' ? 'bg-white text-[#0B1F35] shadow-xs' : 'text-[#505759] hover:text-[#0B1F35]']"
+            >
+              Для развития бизнеса
+            </button>
+          </div>
+
+          <button @click="activeTab = 'radar'" class="btn-alfa-secondary text-xs self-start lg:self-center">
+            ← К дашборду
+          </button>
+        </div>
       </div>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+    <div v-if="mode === 'stability'" class="grid grid-cols-1 md:grid-cols-3 gap-5">
       <div class="alfa-card p-5 border border-[#E4E6EA] flex flex-col justify-between relative bg-white shadow-xs">
         <div class="absolute -top-3 left-4 bg-[#EF3124] text-white text-[10px] font-black px-2.5 py-0.5 rounded uppercase tracking-wider">
           Рекомендация Альфа-Банка
@@ -164,6 +189,126 @@ function selectVkl() {
             Передать накладную факторингу
           </button>
           <div class="text-center text-[10px] text-[#00A86B] mt-1.5 font-num">Деньги на р/с через 2 часа</div>
+        </div>
+      </div>
+    </div>
+
+    <div v-else class="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div class="alfa-card p-5 border border-[#B2E5D0] flex flex-col justify-between relative bg-white shadow-xs">
+        <div class="absolute -top-3 left-4 bg-[#00A86B] text-white text-[10px] font-black px-2.5 py-0.5 rounded uppercase tracking-wider">
+          Высокая окупаемость
+        </div>
+        <div>
+          <div class="flex items-center justify-between text-xs mt-1">
+            <span class="font-bold text-[#505759] uppercase text-[10px]">Инвестиционный продукт</span>
+            <span class="text-xs font-bold text-[#00A86B]">Срок 36 месяцев</span>
+          </div>
+          <h3 class="text-lg font-black text-[#0B1F35] mt-2 font-heading">Кредит на оборудование</h3>
+          <p class="text-xs text-[#505759] mt-1 leading-relaxed">
+            Покупка нового оборудования на 3,5 млн ₽ с ростом ежемесячной выручки на +620 000 ₽. Срок окупаемости — 22 месяца.
+          </p>
+          <div class="space-y-2 mt-4 pt-3 border-t border-[#E4E6EA] text-xs">
+            <div class="flex justify-between">
+              <span class="text-[#505759]">Сумма кредита:</span>
+              <span class="font-num font-bold text-[#0B1F35]">2 800 000 ₽</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-[#505759]">Собственный взнос (20%):</span>
+              <span class="font-num font-bold text-[#0B1F35]">700 000 ₽</span>
+            </div>
+            <div class="flex justify-between bg-[#EAF7EE] p-2 rounded-lg">
+              <span class="font-bold text-[#00A86B]">Безопасный платеж:</span>
+              <span class="font-num font-black text-[#00A86B]">~98 400 ₽ / мес</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-[#505759]">Прогноз окупаемости:</span>
+              <span class="font-bold text-[#00A86B]">22 месяца</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-[#505759]">Стресс-тест (−20% выручки):</span>
+              <span class="font-num text-[#0B1F35]">Запас 430 000 ₽</span>
+            </div>
+          </div>
+        </div>
+        <div class="mt-5 pt-3 border-t border-[#E4E6EA]">
+          <button @click="selectGrowthCredit" class="btn-alfa-primary w-full">
+            Подать заявку на развитие
+          </button>
+          <div class="text-center text-[10px] text-[#505759] mt-1.5 font-num">Предзаполненные данные ООО «Вектор»</div>
+        </div>
+      </div>
+
+      <div class="alfa-card p-5 flex flex-col justify-between bg-white">
+        <div>
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-bold text-[#505759] uppercase text-[10px]">Оборотный капитал</span>
+            <span class="text-xs font-medium text-[#505759]">Срок до 18 месяцев</span>
+          </div>
+          <h3 class="text-lg font-black text-[#0B1F35] mt-2 font-heading">Оборотный кредит под контракт</h3>
+          <p class="text-xs text-[#505759] mt-1 leading-relaxed">
+            Закупка комплектующих и фурнитуры для выполнения крупного оптового заказа с погашением после расчета заказчика.
+          </p>
+          <div class="space-y-2 mt-4 pt-3 border-t border-[#E4E6EA] text-xs">
+            <div class="flex justify-between">
+              <span class="text-[#505759]">Сумма транша:</span>
+              <span class="font-num font-bold text-[#0B1F35]">до 2 000 000 ₽</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-[#505759]">Ставка:</span>
+              <span class="font-num font-bold text-[#0B1F35]">15.5% годовых</span>
+            </div>
+            <div class="flex justify-between bg-[#F8F9FA] p-2 rounded-lg">
+              <span class="font-bold text-[#0B1F35]">Гибкий график:</span>
+              <span class="text-[11px] text-[#505759]">Погашение в конце срока</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-[#505759]">Обеспечение:</span>
+              <span class="font-bold text-[#00A86B]">Право по контракту</span>
+            </div>
+          </div>
+        </div>
+        <div class="mt-5 pt-3 border-t border-[#E4E6EA]">
+          <button @click="selectVkl" class="btn-alfa-secondary w-full">
+            Рассчитать график траншей
+          </button>
+          <div class="text-center text-[10px] text-[#505759] mt-1.5 font-num">Без изъятия оборотного капитала</div>
+        </div>
+      </div>
+
+      <div class="alfa-card p-5 flex flex-col justify-between bg-white">
+        <div>
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-bold text-[#505759] uppercase text-[10px]">Лизинг техники</span>
+            <span class="text-xs font-medium text-[#505759]">Срок до 48 месяцев</span>
+          </div>
+          <h3 class="text-lg font-black text-[#0B1F35] mt-2 font-heading">Альфа-Лизинг станков и авто</h3>
+          <p class="text-xs text-[#505759] mt-1 leading-relaxed">
+            Обновление парка оборудования без залога с уменьшением налога на прибыль и зачетом НДС со всех платежей.
+          </p>
+          <div class="space-y-2 mt-4 pt-3 border-t border-[#E4E6EA] text-xs">
+            <div class="flex justify-between">
+              <span class="text-[#505759]">Аванс:</span>
+              <span class="font-num font-bold text-[#0B1F35]">от 15%</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-[#505759]">Экономия на налогах:</span>
+              <span class="font-bold text-[#00A86B]">до 40% по НДС и прибыли</span>
+            </div>
+            <div class="flex justify-between bg-[#F8F9FA] p-2 rounded-lg">
+              <span class="font-bold text-[#0B1F35]">Влияние на баланс:</span>
+              <span class="text-[11px] text-[#505759]">Имущество на балансе лизингодателя</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-[#505759]">Влияние на DSR:</span>
+              <span class="font-bold text-[#00A86B]">Минимальное</span>
+            </div>
+          </div>
+        </div>
+        <div class="mt-5 pt-3 border-t border-[#E4E6EA]">
+          <button @click="selectGrowthCredit" class="btn-alfa-secondary w-full">
+            Узнать расчет лизинга
+          </button>
+          <div class="text-center text-[10px] text-[#505759] mt-1.5 font-num">Оформление через онлайн-кабинет</div>
         </div>
       </div>
     </div>

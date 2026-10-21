@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useCabinetState } from '../composables/useCabinetState'
+import { api } from '../api'
 
 const { activeTab, overdraftAmount, overdraftTerm, toast } = useCabinetState()
 
@@ -13,8 +14,19 @@ function formatAmount(val: number) {
   return `${val.toLocaleString('ru-RU')} ₽`
 }
 
-function dispatchToConveyor() {
+async function dispatchToConveyor() {
   toast('Заявка отправлена в кредитный конвейер. Запущен скоринг...')
+  try {
+    await api.createApplication({
+      productName: 'Овердрафт «Экспресс»',
+      productType: 'OVERDRAFT',
+      amount: overdraftAmount.value,
+      termDays: overdraftTerm.value,
+      rate: '14.5%'
+    })
+  } catch (e) {
+    console.warn('API error, using local fallback:', e)
+  }
   activeTab.value = 'conveyor'
 }
 </script>
@@ -27,6 +39,7 @@ function dispatchToConveyor() {
           <h2 class="text-xl font-black text-[#0B1F35] font-heading">
             Онлайн-заявка на финансирование
           </h2>
+          <p class="text-xs text-[#505759] mt-0.5">Данные организации предзаполнены из профиля Альфа-Бизнес</p>
         </div>
         <div class="text-xs font-num text-[#505759] bg-[#F2F4F7] px-2.5 py-1 rounded-lg border border-[#E4E6EA]">
           УИД: ALFA-EXP-2026-9042
@@ -48,36 +61,36 @@ function dispatchToConveyor() {
         <div>
           <label class="text-[10px] font-bold uppercase text-[#505759] block mb-1">Наименование (ЕГРЮЛ)</label>
           <div class="input-alfa bg-[#F8F9FA] font-bold flex justify-between items-center">
-            <span>ООО «ПромЛогистик»</span>
+            <span>ООО «Вектор»</span>
             <span class="text-[10px] text-[#00A86B] font-bold">✓ ФНС</span>
           </div>
         </div>
         <div>
           <label class="text-[10px] font-bold uppercase text-[#505759] block mb-1">ИНН / КПП</label>
           <div class="input-alfa bg-[#F8F9FA] font-num flex justify-between items-center">
-            <span>7728491023 / 772801001</span>
+            <span>5401234567 / 540101001</span>
             <span class="text-[10px] text-[#00A86B] font-bold">✓ Проверен</span>
           </div>
         </div>
         <div>
           <label class="text-[10px] font-bold uppercase text-[#505759] block mb-1">ОГРН</label>
           <div class="input-alfa bg-[#F8F9FA] font-num flex justify-between items-center">
-            <span>1187746201984 (2018 г.)</span>
+            <span>1155476012345</span>
             <span class="text-[10px] text-[#00A86B] font-bold">✓ Действует</span>
           </div>
         </div>
         <div>
           <label class="text-[10px] font-bold uppercase text-[#505759] block mb-1">Генеральный директор</label>
           <div class="input-alfa bg-[#F8F9FA] font-bold flex justify-between items-center">
-            <span>Ткаченко Алексей Сергеевич</span>
+            <span>Соколов Алексей Сергеевич</span>
             <span class="text-[10px] text-[#00A86B] font-bold">✓ Паспорт</span>
           </div>
         </div>
         <div>
           <label class="text-[10px] font-bold uppercase text-[#505759] block mb-1">Расчетный счет зачисления</label>
           <div class="input-alfa bg-[#F8F9FA] font-num flex justify-between items-center">
-            <span>40702810501400012345</span>
-            <span class="text-[10px] text-[#00A86B] font-bold">✓ Альфа</span>
+            <span>40702810900000004821</span>
+            <span class="text-[10px] text-[#00A86B] font-bold">✓ Альфа-Банк</span>
           </div>
         </div>
         <div>
@@ -96,6 +109,9 @@ function dispatchToConveyor() {
             Подтверждаю актуальность сведений об организации и выражаю согласие на получение отчета из Бюро кредитных историй (БКИ).
           </span>
         </label>
+        <div class="text-[11px] text-[#505759] pl-5">
+          Банковские данные компании защищены и переданы через доверенную сессию Альфа-Бизнес.
+        </div>
       </div>
 
       <div class="mt-5 pt-3 border-t border-[#E4E6EA] flex flex-col sm:flex-row items-center justify-between gap-3">

@@ -1,7 +1,16 @@
 <script setup lang="ts">
 import { useCabinetState } from '../composables/useCabinetState'
 
-const { activeScenario, setScenario, activeTab, isOverdraftActive } = useCabinetState()
+const {
+  activeScenario,
+  setScenario,
+  activeTab,
+  isOverdraftActive,
+  isBackendConnected,
+  lastSyncTime,
+  syncWithBackend,
+  isLoading
+} = useCabinetState()
 </script>
 
 <template>
@@ -39,9 +48,24 @@ const { activeScenario, setScenario, activeTab, isOverdraftActive } = useCabinet
         </button>
       </div>
 
-      <div class="hidden 2xl:flex items-center gap-1.5 text-xs text-[#505759]">
-        <span class="w-2 h-2 rounded-full bg-[#00A86B]"></span>
-        <span>Обновлено сегодня, 10:30</span>
+      <div class="flex items-center gap-2 text-xs text-[#505759] bg-[#F8F9FA] px-2.5 py-1 rounded-lg border border-[#E4E6EA]">
+        <span
+          :class="['w-2 h-2 rounded-full transition-colors', isBackendConnected ? 'bg-[#00A86B]' : 'bg-[#EF3124]']"
+          :title="isBackendConnected ? 'API подключено (FastAPI 127.0.0.1:8000)' : 'API офлайн (локальный режим)'"
+        ></span>
+        <span class="text-[11px] font-medium hidden sm:inline">
+          {{ isBackendConnected ? 'API онлайн' : 'API офлайн' }} · {{ lastSyncTime }}
+        </span>
+        <button
+          @click="syncWithBackend"
+          :disabled="isLoading"
+          class="text-[#505759] hover:text-[#0B1F35] transition-colors p-0.5 rounded hover:bg-[#E4E6EA]"
+          title="Синхронизировать с банком"
+        >
+          <svg :class="['w-3.5 h-3.5', isLoading ? 'animate-spin text-[#EF3124]' : '']" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
       </div>
 
       <button class="relative p-2 rounded-lg text-[#505759] hover:text-[#0B1F35] hover:bg-[#F2F4F7] transition-colors" title="Уведомления">

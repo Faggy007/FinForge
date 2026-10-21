@@ -7,7 +7,8 @@ const { showAdjustModal, toast } = useCabinetState()
 const counterparty = ref('ООО «Вектор-Снаб» (Дебиторская задолженность)')
 const amount = ref('750 000 ₽')
 const date = ref('2026-11-08')
-const probability = ref('Высокая (контрагент подтвердил платежку)')
+const documentBase = ref('Договор поставки № 104 с графиком')
+const obligationType = ref('plan')
 
 function saveAndRecalc() {
   toast('Дата платежа скорректирована. Прогноз ликвидности пересчитан.')
@@ -23,7 +24,7 @@ function saveAndRecalc() {
     <div class="alfa-card max-w-md w-full p-5 shadow-xl">
       <div class="flex items-center justify-between pb-3 border-b border-[#E4E6EA]">
         <h3 class="text-sm font-bold text-[#0B1F35] uppercase tracking-wide font-heading">
-          Скорректировать дату платежа
+          Скорректировать событие платежа
         </h3>
         <button @click="showAdjustModal = false" class="text-xs text-[#505759] hover:text-[#0B1F35]">✕</button>
       </div>
@@ -41,16 +42,26 @@ function saveAndRecalc() {
           </div>
           <div>
             <label class="font-bold text-[#505759] block mb-1">Ожидаемая дата:</label>
-            <input type="date" v-model="date" class="input-alfa w-full" />
+            <input type="date" v-model="date" class="input-alfa w-full font-num" />
           </div>
         </div>
 
         <div>
-          <label class="font-bold text-[#505759] block mb-1">Вероятность поступления вовремя:</label>
-          <select v-model="probability" class="input-alfa w-full">
-            <option>Высокая (контрагент подтвердил платежку)</option>
-            <option>Средняя (риск задержки до 7 дней)</option>
-            <option>Низкая (требуется факторинг)</option>
+          <label class="font-bold text-[#505759] block mb-1">Основание документа (финансовый слой):</label>
+          <select v-model="documentBase" class="input-alfa w-full">
+            <option>Договор поставки № 104 с графиком</option>
+            <option>Выставленный счёт на оплату</option>
+            <option>Акт выполненных работ (УПД)</option>
+            <option>Заявка покупателя</option>
+            <option>Ручной план руководителя</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="font-bold text-[#505759] block mb-1">Характер операции:</label>
+          <select v-model="obligationType" class="input-alfa w-full">
+            <option value="plan">Плановое (переносимое при необходимости)</option>
+            <option value="mandatory">Обязательное (фиксированный срок)</option>
           </select>
         </div>
       </div>

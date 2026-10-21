@@ -67,7 +67,7 @@ function handleClose() {
         </div>
         <div class="flex justify-between">
           <span class="text-[#505759]">Счет зачисления:</span>
-          <span class="font-bold text-[#0B1F35]">р/с *2345 (ООО «ПромЛогистик»)</span>
+          <span class="font-bold text-[#0B1F35]">р/с •4821 (ООО «Вектор»)</span>
         </div>
       </div>
 
