@@ -1,19 +1,39 @@
-from fastapi import APIRouter
+from typing import Annotated
 
-router = APIRouter(prefix="/forecast")
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.orm import Session
 
+from app.adapters.customer_data import CustomerDataError
+from app.db.session import get_db
+from app.deps import BankContext, get_bank_context
+from app.services.dashboard_service import build_forecast_response
 
-@router.get("/cashflow")
-def get_cashflow(company_id: str = "demo-healthy", horizon_days: int = 60):
-    """Прогноз остатков и кассовый разрыв. Пока заглушка."""
-    return {
-        "company_id": company_id,
-        "horizon_days": horizon_days,
-        "status": "not_implemented",
-    }
+router = APIRouter(tags=["forecast"])
 
 
-@router.post("/overrides")
-def save_overrides(payload: dict):
-    """Правки пользователя: будущие поступления/расходы, резерв, другие банки."""
-    return {"status": "accepted", "received_keys": list(payload.keys())}
+@router.get("/forecast")
+def get_forecast(
+    ctx: Annotated[BankContext, Depends(get_bank_context)],
+    db: Annotated[Session, Depends(get_db)],
+    days: Annotated[int, Query()] = 60,
+):
+    if days not in (30, 60, 90):
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "code": "INVALID_FORECAST_DAYS",
+                "message": "Допустимы значения 30, 60 или 90",
+                "correlationId": ctx.correlation_id,
+            },
+        )
+    try:
+        return build_forecast_response(db, ctx, days=days)
+    except CustomerDataError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "DATA_UNAVAILABLE",
+                "message": str(exc),
+                "correlationId": ctx.correlation_id,
+            },
+        ) from exc

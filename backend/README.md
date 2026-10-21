@@ -1,22 +1,59 @@
 # Backend
 
-Python / FastAPI. Считает финансы, ведёт заявки, ходит в `mocks`.
+FastAPI-сервис умного кредитного кабинета.
+
+Считает прогноз и уровни тревоги, отдаёт дашборд и платежный календарь.
+Банковские данные берёт по HTTP из моков (`Customer Data` на `:8001`).
 
 ## Локально
 
-```bash
+Нужен Python 3.12+ и запущенные моки с ветки `mock`:
+
+```powershell
+# в отдельном терминале, ветка mock
+.\start-mocks.ps1
+```
+
+```powershell
+cd backend
 python -m venv .venv
-# Windows: .venv\Scripts\activate
+.\.venv\Scripts\activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
-Swagger: http://localhost:8000/docs
+Swagger: http://127.0.0.1:8000/docs
 
-## Что здесь лежит
+## Основные ручки
 
-- `app/api` — HTTP для фронта
-- `app/domain` — cash flow, gap, stress, match продуктов
-- `app/services` — оркестрация и клиенты к мокам
-- `app/schemas` — pydantic-модели ответов
-- `app/db` — хранение заявок / оверрайдов / событий
+```text
+GET  /api/dashboard?forecastDays=60
+POST /api/dashboard/sync
+GET  /api/forecast?days=60
+GET  /api/cash-flow/events
+POST /api/cash-flow/events
+PATCH /api/cash-flow/events/{id}
+POST /api/cash-flow/events/{id}/confirm
+POST /api/cash-flow/events/{id}/matches
+GET  /api/analytics/cash-flow?months=6
+GET  /api/feed
+GET  /api/credit-applications/active
+```
+
+Контекст организации (с fallback на демо):
+
+```http
+X-User-Id: user-731
+X-Organization-Id: org-1842
+X-Session-Id: session-501
+X-Correlation-Id: <uuid>
+```
+
+К мокам уходит `Authorization: Bearer demo-service-token`.
+
+## Docker
+
+```powershell
+docker build -t finforge-backend .
+docker run --rm -p 8000:8000 -e MOCKS_BASE_URL=http://host.docker.internal:8001 finforge-backend
+```

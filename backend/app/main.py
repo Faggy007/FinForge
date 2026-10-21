@@ -1,13 +1,24 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.router import api_router
 from app.config import settings
+from app.db.session import init_db
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    init_db()
+    yield
+
 
 app = FastAPI(
     title="FinForge API",
-    version="0.1.0",
-    description="Кредитный кабинет: прогнозы, рекомендации, заявки",
+    version="0.2.0",
+    description="Умный кредитный кабинет: дашборд, прогноз, платежный календарь",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -23,4 +34,4 @@ app.include_router(api_router)
 
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    return {"status": "ok", "service": "finforge-backend"}
