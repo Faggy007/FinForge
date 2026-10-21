@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Контур финансирования — стенд интеграций</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=PT+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/trace.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">A</span>
+        <div><strong>Контур</strong><small>integration lab</small></div>
+      </div>
+      <nav>
+        <button class="nav-item active" data-view="flow"><span>01</span> Сценарий</button>
+        <button class="nav-item" data-view="services"><span>02</span> Сервисы</button>
+        <button class="nav-item" data-view="journal"><span>03</span> Журнал API</button>
+        <button class="nav-item" data-view="map"><span>04</span> Карта JSON</button>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="health"><i></i><span>Стенд подключен</span></div>
+        <a href="/docs" target="_blank">OpenAPI ↗</a>
+      </div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Умный кредитный кабинет</p>
+          <h1 id="page-title">Проверка кредитного маршрута</h1>
+        </div>
+        <div class="company-chip">
+          <span>СЧ</span>
+          <div><strong>ООО «Северная чашка»</strong><small>ИНН 5401234567</small></div>
+        </div>
+      </header>
+
+      <section id="view-flow" class="view active">
+        <div class="hero-grid">
+          <article class="hero-card">
+            <div class="card-head">
+              <div>
+                <p class="eyebrow">Тестовый сценарий</p>
+                <h2 id="scenario-title">Кассовый разрыв — одобрение</h2>
+              </div>
+              <span class="badge" id="scenario-badge">готов</span>
+            </div>
+            <p id="scenario-description" class="muted"></p>
+            <label class="select-label" for="scenario-select">Сценарий данных</label>
+            <div class="select-row">
+              <select id="scenario-select"></select>
+              <button id="activate-btn" class="button ghost">Применить</button>
+            </div>
+          </article>
+
+          <article class="metric-card accent">
+            <span>Прогнозный минимум</span>
+            <strong id="gap-amount">−740 000 ₽</strong>
+            <p id="gap-caption">2 ноября 2026 · кассовый разрыв</p>
+          </article>
+          <article class="metric-card">
+            <span>Остаток сейчас</span>
+            <strong id="balance">1 180 000 ₽</strong>
+            <p>Доступно на расчетном счете</p>
+          </article>
+        </div>
+
+        <div class="workspace-grid">
+          <article class="panel flow-panel">
+            <div class="panel-title">
+              <div><p class="eyebrow">Оркестрация</p><h2>Путь заявки</h2></div>
+              <button id="run-btn" class="button primary"><span>▶</span> Запустить весь маршрут</button>
+            </div>
+
+            <div class="pipeline" id="pipeline">
+              <div class="step" data-step="customer"><span class="step-no">1</span><div><strong>Данные клиента</strong><small>профиль · счета · операции · кредиты</small></div><b class="state">ожидает</b></div>
+              <div class="connector"></div>
+              <div class="step" data-step="catalog"><span class="step-no">2</span><div><strong>Подбор продукта</strong><small>каталог · ограничения · quote</small></div><b class="state">ожидает</b></div>
+              <div class="connector"></div>
+              <div class="step" data-step="consent"><span class="step-no">3</span><div><strong>Согласие</strong><small>фиксация согласия на запрос в БКИ</small></div><b class="state">ожидает</b></div>
+              <div class="connector"></div>
+              <div class="parallel-box">
+                <div class="parallel-label">параллельно</div>
+                <div class="step compact" data-step="verification"><span class="step-no">4a</span><div><strong>Проверка компании</strong><small>ЕГРЮЛ · ФССП · арбитраж</small></div><b class="state">ожидает</b></div>
+                <div class="step compact" data-step="bki"><span class="step-no">4b</span><div><strong>Кредитная история</strong><small>БКИ · обязательства · просрочки</small></div><b class="state">ожидает</b></div>
+              </div>
+              <div class="connector"></div>
+              <div class="step" data-step="decision"><span class="step-no">5</span><div><strong>Кредитный конвейер</strong><small>досье · скоринг · предложение</small></div><b class="state">ожидает</b></div>
+            </div>
+          </article>
+
+          <aside class="panel result-panel">
+            <div class="panel-title"><div><p class="eyebrow">Результат</p><h2>Решение</h2></div></div>
+            <div id="empty-result" class="empty-state">
+              <div class="radar"><span></span></div>
+              <strong>Маршрут еще не запущен</strong>
+              <p>Стенд последовательно вызовет пять моков и соберет кредитное досье.</p>
+            </div>
+            <div id="decision-result" class="decision hidden">
+              <div class="decision-icon">✓</div>
+              <span class="decision-kicker">Решение сформировано</span>
+              <h3 id="decision-title">Одобрено</h3>
+              <p id="decision-message"></p>
+              <dl>
+                <div><dt>Сумма</dt><dd id="decision-amount">—</dd></div>
+                <div><dt>Ставка</dt><dd id="decision-rate">—</dd></div>
+                <div><dt>Срок</dt><dd id="decision-term">—</dd></div>
+                <div><dt>Балл</dt><dd id="decision-score">—</dd></div>
+              </dl>
+              <button class="button ghost wide" id="show-json-btn">Посмотреть JSON</button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="view-services" class="view">
+        <div class="section-intro"><p class="eyebrow">Карта интеграций</p><h2>Пять изолированных контрактов</h2><p>Все сервисы живут в одном процессе стенда, но общаются с оркестратором как независимые системы.</p></div>
+        <div class="service-grid">
+          <article><span class="service-index">01</span><i class="service-status"></i><h3>Customer Data</h3><p>Банковские данные клиента: профиль, счета, операции и собственные кредитные обязательства.</p><code>/internal/customer-data/v1</code><b>синхронный</b></article>
+          <article><span class="service-index">02</span><i class="service-status"></i><h3>Product Catalog</h3><p>Продуктовые правила и предварительный расчет условий без кредитного решения.</p><code>/internal/product-catalog/v1</code><b>синхронный</b></article>
+          <article><span class="service-index">03</span><i class="service-status"></i><h3>Company Verification</h3><p>Агрегатор реестровых, юридических и риск-проверок организации.</p><code>/internal/company-verification/v1</code><b>асинхронный</b></article>
+          <article><span class="service-index">04</span><i class="service-status"></i><h3>Credit Bureau Gateway</h3><p>Шлюз к БКИ: принимает идентификаторы компании и ссылку на согласие.</p><code>/internal/credit-bureau/v1</code><b>асинхронный</b></article>
+          <article><span class="service-index">05</span><i class="service-status"></i><h3>Loan Origination</h3><p>Кредитный конвейер: проверка досье, скоринг и формирование предложения.</p><code>/internal/loan-origination/v1</code><b>асинхронный</b></article>
+        </div>
+      </section>
+
+      <section id="view-journal" class="view">
+        <div class="section-intro row"><div><p class="eyebrow">Наблюдаемость</p><h2>Журнал API-вызовов</h2></div><button id="refresh-log" class="button ghost">Обновить</button></div>
+        <div class="log-table">
+          <div class="log-head"><span>Время</span><span>Сервис</span><span>Метод</span><span>Маршрут</span><span>Статус</span><span>Результат</span></div>
+          <div id="log-body"><div class="log-empty">Вызовов пока нет. Запустите кредитный маршрут.</div></div>
+        </div>
+      </section>
+
+      <section id="view-map" class="view">
+        <div class="section-intro row">
+          <div>
+            <p class="eyebrow">Полная трассировка</p>
+            <h2>Карта запросов и подстановок</h2>
+            <p>Каждая карточка показывает фактический HTTP-запрос, ответ мока и данные, которые оркестратор переносит дальше.</p>
+          </div>
+          <button id="clear-trace" class="button ghost">Очистить карту</button>
+        </div>
+        <div class="legend">
+          <span><i class="dot request"></i> запрос</span>
+          <span><i class="dot response"></i> ответ</span>
+          <span><i class="dot mapping"></i> подстановка</span>
+        </div>
+        <div id="trace-empty" class="trace-empty">
+          <strong>Карта появится после запуска маршрута</strong>
+          <p>Вернитесь в «Сценарий» и нажмите «Запустить весь маршрут».</p>
+        </div>
+        <div id="trace-list" class="trace-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="json-dialog">
+    <div class="dialog-head"><div><p class="eyebrow">Loan Origination Mock</p><h2>Ответ кредитного конвейера</h2></div><button id="close-dialog">×</button></div>
+    <pre id="json-output"></pre>
+  </dialog>
+  <div id="toast" class="toast"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
+
