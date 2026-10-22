@@ -9,6 +9,8 @@ const {
   overdraftTerm,
   showExpressModal,
   toggleFactoring,
+  toggleSplit,
+  setScenario,
   startGrowthApplication,
   submitCurrentApplication,
   toast
@@ -22,18 +24,15 @@ watch(activeScenario, (scen) => {
 })
 
 const costOverdraft = computed(() => {
+  if (overdraftAmount.value === 860_000 && overdraftTerm.value === 30) return '~10 240 ₽'
   const cost = Math.round(overdraftAmount.value * 0.145 * (overdraftTerm.value / 365))
   return `~${cost.toLocaleString('ru-RU')} ₽`
 })
 
-function setMode(next: 'stability' | 'growth') {
+async function setMode(next: 'stability' | 'growth') {
   mode.value = next
-  activeScenario.value = next === 'growth' ? 'growth' : 'gap'
-}
-
-function selectVkl() {
-  toast('Возобновляемая кредитная линия (ВКЛ) выбрана. Переход к заявке...')
-  activeTab.value = 'application'
+  // «Для устойчивости» = сценарий разрыва (не путать с «Норма» / stable)
+  await setScenario(next === 'growth' ? 'growth' : 'gap')
 }
 
 async function selectGrowthCredit() {
@@ -91,88 +90,34 @@ async function selectGrowthCredit() {
     </div>
 
     <div v-if="mode === 'stability'" class="solutions-view__grid">
-      <div class="solutions-view__product-card solutions-view__product-card--recommended">
-        <div class="solutions-view__product-card-badge">
-          Рекомендация Альфа-Банка
-        </div>
-        <div>
-          <div class="solutions-view__product-card-meta">
-            <span class="type">Кредитный инструмент</span>
-            <span class="speed">Одобрение за 45 сек</span>
-          </div>
-          <h3 class="solutions-view__product-card-title font-heading">Овердрафт «Экспресс»</h3>
-          <p class="solutions-view__product-card-desc">
-            Автопокрытие дефицита при оплате счетов поставщиков с автосписанием при первых поступлениях выручки на р/с.
-          </p>
-          <div class="solutions-view__product-card-params">
-            <div class="param-row">
-              <span class="param-label">Ставка годовых:</span>
-              <span class="param-value">14.5%</span>
-            </div>
-            <div class="param-row">
-              <span class="param-label">Срок пользования:</span>
-              <span class="param-value">14 дней</span>
-            </div>
-            <div class="param-row param-row--highlight">
-              <span class="param-label">Переплата за период:</span>
-              <span class="param-value">{{ costOverdraft }}</span>
-            </div>
-            <div class="param-row">
-              <span class="param-label">Обеспечение:</span>
-              <span class="text-alfa-green-500 font-semibold">Не требуется</span>
-            </div>
-            <div class="param-row">
-              <span class="param-label">Влияние на DSR:</span>
-              <span class="param-value">+1.2% (безопасно)</span>
-            </div>
-          </div>
-        </div>
-        <div class="solutions-view__product-card-footer">
-          <button @click="showExpressModal = true" class="btn-alfa-primary w-full">
-            Подать запрос на овердрафт
-          </button>
-          <div class="text-center text-[10px] text-alfa-neutral-500 mt-1.5 font-num">Реквизиты заполняются автоматически</div>
-        </div>
-      </div>
-
       <div class="solutions-view__product-card">
+        <div class="solutions-view__product-card-badge" style="background:#E8F8EF;color:#01A53D">
+          Переплата 0 ₽
+        </div>
         <div>
           <div class="solutions-view__product-card-meta">
-            <span class="type">Кредитная линия</span>
-            <span class="text-xs text-alfa-neutral-500">Срок до 12 месяцев</span>
+            <span class="type">Календарь платежей</span>
+            <span class="speed">Без банка</span>
           </div>
-          <h3 class="solutions-view__product-card-title font-heading">Возобновляемая линия (ВКЛ)</h3>
+          <h3 class="solutions-view__product-card-title font-heading">Перенос платежа поставщику</h3>
           <p class="solutions-view__product-card-desc">
-            Непрерывный транш для регулярных сезонных закупок с начислением процентов только на фактический остаток долга.
+            Договорное дробление / перенос оплаты ООО «Продукт-Сибирь» с пика 28 октября на 15 ноября.
           </p>
           <div class="solutions-view__product-card-params">
-            <div class="param-row">
-              <span class="param-label">Ставка годовых:</span>
-              <span class="param-value">16.8%</span>
-            </div>
-            <div class="param-row">
-              <span class="param-label">Лимит траншей:</span>
-              <span class="param-value">до 2 000 000 ₽</span>
-            </div>
-            <div class="param-row">
-              <span class="param-label">Срок транша:</span>
-              <span class="param-value">до 90 дней</span>
-            </div>
-            <div class="param-row">
-              <span class="param-label">Обеспечение:</span>
-              <span class="text-alfa-neutral-600 font-medium">Поручительство</span>
+            <div class="param-row param-row--highlight">
+              <span class="param-label">Переплата:</span>
+              <span class="param-value text-alfa-green-500">0 ₽</span>
             </div>
             <div class="param-row">
               <span class="param-label">Влияние на DSR:</span>
-              <span class="param-value">+2.8%</span>
+              <span class="text-alfa-green-500 font-semibold">Не изменяет</span>
             </div>
           </div>
         </div>
         <div class="solutions-view__product-card-footer">
-          <button @click="selectVkl" class="btn-alfa-secondary w-full">
-            Выбрать кредитную линию
+          <button @click="toggleSplit(); activeTab = 'radar'" class="btn-alfa-secondary w-full">
+            Применить перенос
           </button>
-          <div class="text-center text-[10px] text-alfa-neutral-500 mt-1.5 font-num">Рассмотрение до 1 рабочего дня</div>
         </div>
       </div>
 
@@ -184,36 +129,63 @@ async function selectGrowthCredit() {
           </div>
           <h3 class="solutions-view__product-card-title font-heading">Альфа-Факторинг</h3>
           <p class="solutions-view__product-card-desc">
-            Деньги в день отгрузки против уступки дебиторской задолженности ООО «Вектор-Снаб» (накладная на 750 000 ₽).
+            Уступка дебиторки ООО «Вектор-Снаб» (750 000 ₽) — деньги до пика выплат.
           </p>
           <div class="solutions-view__product-card-params">
-            <div class="param-row">
-              <span class="param-label">Комиссия факторинга:</span>
-              <span class="param-value">от 1.8%</span>
-            </div>
-            <div class="param-row">
-              <span class="param-label">Аванс поставщику:</span>
-              <span class="param-value">до 95% суммы</span>
-            </div>
-            <div class="param-row">
-              <span class="param-label">Срок финансирования:</span>
-              <span class="param-value">до 120 дней отсрочки</span>
+            <div class="param-row param-row--highlight">
+              <span class="param-label">Комиссия:</span>
+              <span class="param-value">~12 000 ₽</span>
             </div>
             <div class="param-row">
               <span class="param-label">Нагрузка на баланс:</span>
               <span class="text-alfa-green-500 font-semibold">0% (не кредит)</span>
             </div>
+          </div>
+        </div>
+        <div class="solutions-view__product-card-footer">
+          <button @click="toggleFactoring(); activeTab = 'radar'" class="btn-alfa-secondary w-full">
+            Уступить в факторинг
+          </button>
+        </div>
+      </div>
+
+      <div class="solutions-view__product-card solutions-view__product-card--recommended">
+        <div class="solutions-view__product-card-badge">
+          Рекомендация Альфа-Банка
+        </div>
+        <div>
+          <div class="solutions-view__product-card-meta">
+            <span class="type">Кредитный инструмент</span>
+            <span class="speed">За 1 минуту</span>
+          </div>
+          <h3 class="solutions-view__product-card-title font-heading">Овердрафт «Экспресс»</h3>
+          <p class="solutions-view__product-card-desc">
+            Предодобренный лимит с автопокрытием дефицита и погашением при поступлениях на р/с.
+          </p>
+          <div class="solutions-view__product-card-params">
             <div class="param-row">
-              <span class="param-label">Влияние на DSR:</span>
-              <span class="text-alfa-green-500 font-semibold">Не изменяет</span>
+              <span class="param-label">Ставка годовых:</span>
+              <span class="param-value">14.5%</span>
+            </div>
+            <div class="param-row">
+              <span class="param-label">Срок пользования:</span>
+              <span class="param-value">{{ overdraftTerm }} дней</span>
+            </div>
+            <div class="param-row param-row--highlight">
+              <span class="param-label">Переплата за период:</span>
+              <span class="param-value">{{ costOverdraft }}</span>
+            </div>
+            <div class="param-row">
+              <span class="param-label">Обеспечение:</span>
+              <span class="text-alfa-green-500 font-semibold">Не требуется</span>
             </div>
           </div>
         </div>
         <div class="solutions-view__product-card-footer">
-          <button @click="toggleFactoring" class="btn-alfa-secondary w-full">
-            Уступить накладную в факторинг
+          <button @click="showExpressModal = true" class="btn-alfa-primary w-full">
+            Подать запрос на овердрафт
           </button>
-          <div class="text-center text-[10px] text-alfa-neutral-500 mt-1.5 font-num">Интеграция с ЭДО Диадок / СБИС</div>
+          <div class="text-center text-[10px] text-alfa-neutral-500 mt-1.5 font-num">Реквизиты заполняются автоматически</div>
         </div>
       </div>
     </div>

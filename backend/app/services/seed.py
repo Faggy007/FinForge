@@ -1,4 +1,4 @@
-"""Демо-события календаря для сценария кассового разрыва."""
+"""Демо-сиды календаря и остатков для сценариев gap / growth / stable."""
 
 from __future__ import annotations
 
@@ -9,8 +9,15 @@ from sqlalchemy.orm import Session
 
 from app.db.models import BankAccount, CalendarEvent, FeedEvent, LoanApplication
 
-# Остаток, при котором сид-календарь даёт классический разрыв −860 000 ₽
-DEMO_AVAILABLE_BALANCE = 1_080_000
+DemoScenario = str  # gap | growth | stable
+
+# Остаток, при котором сид-календарь gap даёт классический разрыв −860 000 ₽
+DEMO_GAP_BALANCE = 1_080_000
+DEMO_STABLE_BALANCE = 4_500_000
+DEMO_GROWTH_BALANCE = 3_200_000
+
+# Обратная совместимость
+DEMO_AVAILABLE_BALANCE = DEMO_GAP_BALANCE
 
 CASH_GAP_EVENT_SPECS: list[dict] = [
     {
@@ -74,6 +81,160 @@ CASH_GAP_EVENT_SPECS: list[dict] = [
     },
 ]
 
+STABLE_EVENT_SPECS: list[dict] = [
+    {
+        "id": "event-salary-001",
+        "date": "2026-10-28",
+        "type": "EXPENSE",
+        "title": "Выплата заработной платы",
+        "amount": 420_000,
+        "category": "SALARY",
+        "source": "TRANSACTION_PATTERN",
+        "requirement": "MANDATORY",
+        "flexibility": "FIXED",
+        "recurrence_template_id": "template-salary-001",
+    },
+    {
+        "id": "event-tax-001",
+        "date": "2026-10-28",
+        "type": "EXPENSE",
+        "title": "ЕНП (НДС и взносы)",
+        "amount": 280_000,
+        "category": "TAX",
+        "source": "TRANSACTION_PATTERN",
+        "requirement": "MANDATORY",
+        "flexibility": "FIXED",
+    },
+    {
+        "id": "event-supplier-001",
+        "date": "2026-11-05",
+        "type": "EXPENSE",
+        "title": "Оплата поставщику ООО «Продукт-Сибирь»",
+        "amount": 620_000,
+        "category": "SUPPLIER",
+        "source": "USER",
+        "requirement": "MANDATORY",
+        "flexibility": "MOVABLE",
+        "counterparty_name": "ООО Продукт-Сибирь",
+    },
+    {
+        "id": "event-income-001",
+        "date": "2026-10-25",
+        "type": "INCOME",
+        "title": "Эквайринг и поступления от клиентов",
+        "amount": 1_100_000,
+        "category": "OTHER",
+        "source": "USER",
+        "requirement": "PLANNED",
+        "flexibility": "MOVABLE",
+        "counterparty_name": "ООО Вектор-Снаб",
+    },
+    {
+        "id": "event-income-002",
+        "date": "2026-11-08",
+        "type": "INCOME",
+        "title": "Оплата по договору №128",
+        "amount": 1_200_000,
+        "category": "OTHER",
+        "source": "USER",
+        "requirement": "PLANNED",
+        "flexibility": "MOVABLE",
+        "counterparty_name": "ООО ДомПроект",
+    },
+]
+
+GROWTH_EVENT_SPECS: list[dict] = [
+    {
+        "id": "event-salary-001",
+        "date": "2026-10-28",
+        "type": "EXPENSE",
+        "title": "Выплата заработной платы",
+        "amount": 420_000,
+        "category": "SALARY",
+        "source": "TRANSACTION_PATTERN",
+        "requirement": "MANDATORY",
+        "flexibility": "FIXED",
+        "recurrence_template_id": "template-salary-001",
+    },
+    {
+        "id": "event-tax-001",
+        "date": "2026-10-28",
+        "type": "EXPENSE",
+        "title": "ЕНП (НДС и взносы)",
+        "amount": 280_000,
+        "category": "TAX",
+        "source": "TRANSACTION_PATTERN",
+        "requirement": "MANDATORY",
+        "flexibility": "FIXED",
+    },
+    {
+        "id": "event-supplier-001",
+        "date": "2026-11-10",
+        "type": "EXPENSE",
+        "title": "Оплата поставщику ООО «Продукт-Сибирь»",
+        "amount": 480_000,
+        "category": "SUPPLIER",
+        "source": "USER",
+        "requirement": "MANDATORY",
+        "flexibility": "MOVABLE",
+        "counterparty_name": "ООО Продукт-Сибирь",
+    },
+    {
+        "id": "event-equipment-001",
+        "date": "2026-11-20",
+        "type": "EXPENSE",
+        "title": "Закупка ЧПУ-оборудования (проект цеха)",
+        "amount": 3_500_000,
+        "category": "EQUIPMENT",
+        "source": "USER",
+        "requirement": "PLANNED",
+        "flexibility": "MOVABLE",
+        "counterparty_name": "ООО СтанкоСибирь",
+    },
+    {
+        "id": "event-income-001",
+        "date": "2026-11-05",
+        "type": "INCOME",
+        "title": "Оплата от ООО «Вектор-Снаб»",
+        "amount": 750_000,
+        "category": "OTHER",
+        "source": "USER",
+        "requirement": "PLANNED",
+        "flexibility": "MOVABLE",
+        "counterparty_name": "ООО Вектор-Снаб",
+    },
+    {
+        "id": "event-income-002",
+        "date": "2026-11-12",
+        "type": "INCOME",
+        "title": "Оплата по договору №128",
+        "amount": 1_200_000,
+        "category": "OTHER",
+        "source": "USER",
+        "requirement": "PLANNED",
+        "flexibility": "MOVABLE",
+        "counterparty_name": "ООО ДомПроект",
+    },
+]
+
+_SCENARIO_FEED = {
+    "gap": (
+        "DEMO_RESET",
+        "Сценарий: кассовый разрыв",
+        "Снова активен дефицит на 28 октября — сравните 3 способа закрыть пик",
+    ),
+    "stable": (
+        "DEMO_STABLE",
+        "Сценарий: норма",
+        "Запас ликвидности устойчив, критического дефицита нет",
+    ),
+    "growth": (
+        "DEMO_GROWTH",
+        "Сценарий: инвестиции",
+        "Кейс закупки ЧПУ на 3,5 млн ₽ — подберите инвестиционное финансирование",
+    ),
+}
+
 
 def _apply_event_spec(event: CalendarEvent, organization_id: str, spec: dict) -> None:
     event.organization_id = organization_id
@@ -124,8 +285,8 @@ def seed_cash_gap_calendar(db: Session, organization_id: str) -> list[CalendarEv
     return created
 
 
-def _reset_demo_balances(db: Session, organization_id: str) -> None:
-    """Один активный счёт с остатком под демо-разрыв (−860 тыс. ₽)."""
+def _reset_demo_balances(db: Session, organization_id: str, balance: int) -> None:
+    """Один активный счёт с заданным остатком; прочие CLOSED."""
     accounts = list(
         db.scalars(
             select(BankAccount).where(BankAccount.organization_id == organization_id)
@@ -138,8 +299,8 @@ def _reset_demo_balances(db: Session, organization_id: str) -> None:
                 organization_id=organization_id,
                 account_number="40702810900000004821",
                 name="Основной расчётный счёт",
-                balance_available=DEMO_AVAILABLE_BALANCE,
-                balance_current=DEMO_AVAILABLE_BALANCE,
+                balance_available=balance,
+                balance_current=balance,
                 is_primary=True,
                 status="ACTIVE",
             )
@@ -151,19 +312,17 @@ def _reset_demo_balances(db: Session, organization_id: str) -> None:
         if acc.id == primary.id:
             acc.is_primary = True
             acc.status = "ACTIVE"
-            acc.balance_available = DEMO_AVAILABLE_BALANCE
-            acc.balance_current = DEMO_AVAILABLE_BALANCE
+            acc.balance_available = balance
+            acc.balance_current = balance
             acc.name = acc.name or "Основной расчётный счёт"
         else:
-            # не суммируем в прогноз: иначе разрыв «затягивается»
             acc.is_primary = False
             acc.status = "CLOSED"
             acc.balance_available = 0
             acc.balance_current = 0
 
 
-def reset_cash_gap_demo(db: Session, organization_id: str) -> dict:
-    """Сброс демо: отмена заявок + исходный календарь кассового разрыва."""
+def _cancel_applications(db: Session, organization_id: str) -> int:
     apps = list(
         db.scalars(
             select(LoanApplication).where(LoanApplication.organization_id == organization_id)
@@ -175,9 +334,17 @@ def reset_cash_gap_demo(db: Session, organization_id: str) -> dict:
             app.status = "CANCELLED"
             cancelled += 1
         app.issued = False
+    return cancelled
 
+
+def _apply_event_specs(
+    db: Session,
+    organization_id: str,
+    specs: list[dict],
+) -> tuple[int, int]:
     restored = 0
-    for spec in CASH_GAP_EVENT_SPECS:
+    seed_ids = {s["id"] for s in specs}
+    for spec in specs:
         row = db.get(CalendarEvent, spec["id"])
         if row is None:
             row = CalendarEvent(id=spec["id"])
@@ -185,8 +352,6 @@ def reset_cash_gap_demo(db: Session, organization_id: str) -> dict:
         _apply_event_spec(row, organization_id, spec)
         restored += 1
 
-    # Убираем пользовательские события вне сида (кроме графика кредитов из мока)
-    seed_ids = {s["id"] for s in CASH_GAP_EVENT_SPECS}
     extras = list(
         db.scalars(
             select(CalendarEvent)
@@ -197,28 +362,55 @@ def reset_cash_gap_demo(db: Session, organization_id: str) -> dict:
     )
     for row in extras:
         db.delete(row)
+    return restored, len(extras)
 
-    _reset_demo_balances(db, organization_id)
 
+def reset_demo(db: Session, organization_id: str, scenario: DemoScenario = "gap") -> dict:
+    """Сброс демо под выбранный сценарий: заявки, календарь, остаток."""
+    scen = (scenario or "gap").lower().strip()
+    if scen not in {"gap", "growth", "stable"}:
+        scen = "gap"
+
+    if scen == "stable":
+        specs = STABLE_EVENT_SPECS
+        balance = DEMO_STABLE_BALANCE
+    elif scen == "growth":
+        specs = GROWTH_EVENT_SPECS
+        balance = DEMO_GROWTH_BALANCE
+    else:
+        specs = CASH_GAP_EVENT_SPECS
+        balance = DEMO_GAP_BALANCE
+
+    cancelled = _cancel_applications(db, organization_id)
+    restored, removed = _apply_event_specs(db, organization_id, specs)
+    _reset_demo_balances(db, organization_id, balance)
+
+    feed_type, feed_title, feed_desc = _SCENARIO_FEED[scen]
     db.add(
         FeedEvent(
             id=f"feed-{uuid4().hex[:10]}",
             organization_id=organization_id,
-            type="DEMO_RESET",
-            title="Демо сброшено",
-            description="Снова активен сценарий кассового разрыва на 28 октября",
-            requires_action=True,
-            target_type="FORECAST",
-            target_id="forecast-current",
+            type=feed_type,
+            title=feed_title,
+            description=feed_desc,
+            requires_action=scen != "stable",
+            target_type="FORECAST" if scen == "gap" else "FINANCING",
+            target_id="forecast-current" if scen != "growth" else "investment-case",
         )
     )
     db.commit()
     return {
+        "scenario": scen,
         "cancelledApplications": cancelled,
         "restoredEvents": restored,
-        "removedExtraEvents": len(extras),
-        "availableBalance": DEMO_AVAILABLE_BALANCE,
+        "removedExtraEvents": removed,
+        "availableBalance": balance,
     }
+
+
+def reset_cash_gap_demo(db: Session, organization_id: str) -> dict:
+    """Обратная совместимость: сброс к кассовому разрыву."""
+    return reset_demo(db, organization_id, scenario="gap")
 
 
 def upsert_loan_schedule_events(

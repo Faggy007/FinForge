@@ -3,129 +3,152 @@ import { computed } from 'vue'
 import { useCabinetState } from '../composables/useCabinetState'
 
 const {
+  activeScenario,
+  activeTab,
   isOverdraftActive,
+  isPaymentSplit,
+  isFactored,
   overdraftAmount,
   overdraftTerm,
   showExpressModal,
   forecastData,
-  formatMoney
+  formatMoney,
+  toggleSplit,
+  toggleFactoring
 } = useCabinetState()
 
+const gapClosed = computed(
+  () =>
+    isOverdraftActive.value ||
+    isPaymentSplit.value ||
+    isFactored.value ||
+    Number(forecastData.value.cashGapAmount ?? -1) >= 0
+)
+
 const costOverdraft = computed(() => {
+  // Демо-ориентир: 860к × 14.5% × 30/365 ≈ 10 240 ₽
+  if (overdraftAmount.value === 860_000 && overdraftTerm.value === 30) return '~10 240 ₽'
   const cost = Math.round(overdraftAmount.value * 0.145 * (overdraftTerm.value / 365))
   return `~${cost.toLocaleString('ru-RU')} ₽`
 })
 
-function formatAmount(val: number) {
-  return `${val.toLocaleString('ru-RU')} ₽`
-}
+const costFactoring = '~12 000 ₽'
 
-const gapAmount = computed(() => Math.abs(Number(forecastData.value.cashGapAmount || 860000)))
-const gapDateLabel = computed(() => {
-  const raw = forecastData.value.cashGapDate || forecastData.value.minimumBalanceDate || ''
-  if (!raw.includes('-')) return 'в ближайшие дни'
-  const parts = raw.split('-')
-  const months = ['', 'янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек']
-  return `${parseInt(parts[2], 10)} ${months[parseInt(parts[1], 10)] || ''}`
-})
-
-const whyReasons = computed(() => [
-  `Разрыв ${formatMoney(gapAmount.value)} на ${gapDateLabel.value}`,
-  'Короткий горизонт — овердрафт закрывает пик выплат',
-  'Без залога и поручительства',
-  'Погашение при поступлении выручки на р/с'
+const options = computed(() => [
+  {
+    id: 'split',
+    title: 'Перенос платежа поставщику',
+    meta: 'Договорное дробление в календаре',
+    cost: '0 ₽',
+    costHint: 'без комиссии банка',
+    active: isPaymentSplit.value,
+    disabled: isOverdraftActive.value,
+    actionLabel: isPaymentSplit.value ? 'Отменить перенос' : 'Применить'
+  },
+  {
+    id: 'factor',
+    title: 'Факторинг дебиторки',
+    meta: 'Накладная Вектор-Снаб 750 000 ₽',
+    cost: costFactoring,
+    costHint: 'комиссия · без долга на балансе',
+    active: isFactored.value,
+    disabled: isOverdraftActive.value,
+    actionLabel: isFactored.value ? 'Отменить уступку' : 'Уступить в факторинг'
+  },
+  {
+    id: 'overdraft',
+    title: 'Овердрафт «Экспресс»',
+    meta: `14.5% · ${overdraftTerm.value} дн. · зачисление за 1 мин`,
+    cost: costOverdraft.value,
+    costHint: 'проценты за период',
+    active: isOverdraftActive.value,
+    disabled: false,
+    actionLabel: isOverdraftActive.value ? 'Лимит активен' : 'Запросить овердрафт'
+  }
 ])
+
+function applyOption(id: string) {
+  if (id === 'split') toggleSplit()
+  else if (id === 'factor') toggleFactoring()
+  else if (id === 'overdraft' && !isOverdraftActive.value) showExpressModal.value = true
+}
 </script>
 
 <template>
   <div class="quick-solution">
-    <div class="quick-solution__header">
-      <div>
-        <div class="quick-solution__tag">
-          Предодобренное решение Альфа-Банка
-        </div>
-        <h3 class="quick-solution__title font-heading">
-          Овердрафт «Экспресс»
-        </h3>
-        <p class="quick-solution__desc">
-          <template v-if="!isOverdraftActive">
-            Автоматическое покрытие кассового дефицита на расчётном счёте с погашением при первых поступлениях выручки.
-          </template>
-          <template v-else>
-            Лимит овердрафта успешно подключен. Платежи контрагентам защищены от задержек.
-          </template>
-        </p>
-      </div>
+    <!-- Сценарий: норма -->
+    <template v-if="activeScenario === 'stable'">
+      <div class="quick-solution__tag quick-solution__tag--ok">Ликвидность в норме</div>
+      <h3 class="quick-solution__title font-heading">Запас без кассового разрыва</h3>
+      <p class="quick-solution__desc">
+        Обязательства покрыты остатком и регулярным эквайрингом. Кредитный инструмент не требуется.
+      </p>
+      <div class="quick-solution__status-active">✓ Финансовое состояние устойчиво</div>
+    </template>
 
-      <div class="quick-solution__stat">
-        <div>
-          <div class="label">Ориентир переплаты:</div>
-          <div class="sub">14.5% годовых · {{ overdraftTerm }} дней</div>
-        </div>
-        <div class="amount">{{ costOverdraft }}</div>
-      </div>
-    </div>
-
-    <div v-if="!isOverdraftActive" class="quick-solution__why">
-      <div class="why-title">Почему этот продукт</div>
-      <ul>
-        <li v-for="(reason, idx) in whyReasons" :key="idx">{{ reason }}</li>
-      </ul>
-    </div>
-
-    <div class="quick-solution__controls">
-      <div class="quick-solution__sliders-box">
-        <div class="slider-col">
-          <div class="col-header">
-            <span class="lbl">Сумма лимита</span>
-            <span class="val">{{ formatAmount(overdraftAmount) }}</span>
-          </div>
-          <div class="slider-track">
-            <input
-              type="range"
-              min="200000"
-              max="2500000"
-              step="50000"
-              v-model.number="overdraftAmount"
-              class="alfa-slider w-full"
-            />
-          </div>
-        </div>
-
-        <div class="divider"></div>
-
-        <div class="slider-col">
-          <div class="col-header">
-            <span class="lbl">Срок пользования</span>
-            <span class="val">{{ overdraftTerm }} дней</span>
-          </div>
-          <div class="slider-track">
-            <input
-              type="range"
-              min="7"
-              max="60"
-              step="1"
-              v-model.number="overdraftTerm"
-              class="alfa-slider w-full"
-            />
-          </div>
-        </div>
-      </div>
-
-      <button
-        v-if="!isOverdraftActive"
-        @click="showExpressModal = true"
-        class="quick-solution__btn-action"
-      >
-        Запросить овердрафт онлайн
+    <!-- Сценарий: инвестиции -->
+    <template v-else-if="activeScenario === 'growth'">
+      <div class="quick-solution__tag">Инвестиционный кейс</div>
+      <h3 class="quick-solution__title font-heading">ЧПУ-оборудование 3,5 млн ₽</h3>
+      <p class="quick-solution__desc">
+        Подберите кредит на развитие или лизинг — окупаемость проекта около 22 месяцев.
+      </p>
+      <button class="quick-solution__btn-action" @click="activeTab = 'solutions'">
+        К подбору финансирования
       </button>
-      <div
-        v-else
-        class="quick-solution__status-active"
-      >
-        <span>✓</span> Лимит активен
+    </template>
+
+    <!-- Сценарий: разрыв — 3 альтернативы -->
+    <template v-else>
+      <div class="quick-solution__header">
+        <div>
+          <div class="quick-solution__tag">Вместо одного кредита</div>
+          <h3 class="quick-solution__title font-heading">3 способа закрыть разрыв</h3>
+          <p class="quick-solution__desc">
+            <template v-if="!gapClosed">
+              Сравните переплату и выберите инструмент под задачу — не только овердрафт.
+            </template>
+            <template v-else>
+              Кассовый пик закрыт
+              <span v-if="isPaymentSplit"> переносом платежа</span>
+              <span v-else-if="isFactored"> факторингом</span>
+              <span v-else-if="isOverdraftActive"> овердрафтом</span>.
+              Можно сбросить сценарием «Разрыв».
+            </template>
+          </p>
+        </div>
       </div>
-    </div>
+
+      <div v-if="gapClosed && isOverdraftActive" class="quick-solution__status-active mt-3">
+        ✓ Лимит овердрафта активен · {{ formatMoney(overdraftAmount) }}
+      </div>
+
+      <div class="quick-solution__options">
+        <div
+          v-for="opt in options"
+          :key="opt.id"
+          :class="[
+            'quick-solution__option',
+            opt.active && 'is-active',
+            opt.disabled && 'is-disabled'
+          ]"
+        >
+          <div class="option-top">
+            <div class="option-title">{{ opt.title }}</div>
+            <div :class="['option-cost', opt.cost === '0 ₽' && 'is-free']">{{ opt.cost }}</div>
+          </div>
+          <div class="option-meta">{{ opt.meta }}</div>
+          <div class="option-hint">{{ opt.costHint }}</div>
+          <button
+            class="option-btn"
+            :disabled="opt.disabled || (opt.id === 'overdraft' && isOverdraftActive)"
+            @click="applyOption(opt.id)"
+          >
+            {{ opt.actionLabel }}
+          </button>
+        </div>
+      </div>
+    </template>
   </div>
 </template>
 

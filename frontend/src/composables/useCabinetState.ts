@@ -23,7 +23,7 @@ const showAdjustModal = ref(false)
 const showEventDialog = ref(false)
 
 const overdraftAmount = ref(860000)
-const overdraftTerm = ref(14)
+const overdraftTerm = ref(30)
 
 const companyData = ref<any>({
   id: 'org-1842',
@@ -239,52 +239,51 @@ export function useCabinetState() {
     }
   }
 
-  async function resetDemoToCashGap() {
+  async function applyDemoScenario(scen: Scenario) {
     isLoading.value = true
     try {
-      await api.resetDemo()
+      await api.resetDemo(scen)
       isOverdraftActive.value = false
       isPaymentSplit.value = false
       isFactored.value = false
       activeApplication.value = null
       currentApplicationId.value = null
-      activeScenario.value = 'gap'
-      currentStressLevel.value = -20
-      currentHorizon.value = 60
-      activeTab.value = 'radar'
-      await refreshDashboard()
-      toast('Демо сброшено — снова кассовый разрыв на 28 октября')
+      activeScenario.value = scen
+
+      if (scen === 'gap') {
+        currentStressLevel.value = -20
+        currentHorizon.value = 60
+        overdraftAmount.value = 860000
+        overdraftTerm.value = 30
+        activeTab.value = 'radar'
+        await refreshDashboard()
+        toast('Сценарий: кассовый разрыв — сравните 3 способа закрыть пик')
+      } else if (scen === 'growth') {
+        currentStressLevel.value = 0
+        currentHorizon.value = 90
+        activeTab.value = 'solutions'
+        await refreshDashboard()
+        toast('Сценарий: инвестиции — закупка ЧПУ на 3,5 млн ₽')
+      } else {
+        currentStressLevel.value = 0
+        currentHorizon.value = 30
+        activeTab.value = 'radar'
+        await refreshDashboard()
+        toast('Сценарий: норма — запас ликвидности без дефицита')
+      }
     } catch {
-      toast('Не удалось сбросить демо')
+      toast('Не удалось переключить сценарий демо')
     } finally {
       isLoading.value = false
     }
   }
 
+  async function resetDemoToCashGap() {
+    await applyDemoScenario('gap')
+  }
+
   async function setScenario(scen: Scenario) {
-    activeScenario.value = scen
-
-    if (scen === 'gap') {
-      // Повторный прогон: снимаем выданный овердрафт и возвращаем календарь
-      await resetDemoToCashGap()
-      return
-    }
-
-    if (scen === 'growth') {
-      currentStressLevel.value = 0
-      currentHorizon.value = 90
-      toast('Сценарий: развитие — подбор инвестиционного финансирования')
-      activeTab.value = 'solutions'
-    } else {
-      currentStressLevel.value = 0
-      currentHorizon.value = 30
-      toast('Сценарий: норма — короткий горизонт без стресса')
-      activeTab.value = 'radar'
-    }
-
-    try {
-      await refreshDashboard()
-    } catch {}
+    await applyDemoScenario(scen)
   }
 
   async function setHorizon(days: Horizon) {
@@ -303,31 +302,49 @@ export function useCabinetState() {
   }
 
   async function toggleSplit() {
-    isPaymentSplit.value = !isPaymentSplit.value
+    // Вариант 1 (0 ₽): перенос платежа поставщику с пика 28.10 на 15.11
+    const next = !isPaymentSplit.value
+    isPaymentSplit.value = next
+    if (next) isFactored.value = false
     const p = payments.value.find(item => item.id === 'event-supplier-001' || item.canSplit)
-    if (p) p.isSplit = isPaymentSplit.value
+    if (p) p.isSplit = next
 
-    toast(isPaymentSplit.value ? 'Платеж разделен 50% на 15.11' : 'Разбивка отменена')
+    toast(next ? 'Платёж поставщику перенесён на 15.11 — переплата 0 ₽' : 'Перенос платежа отменён')
 
     try {
       const targetId = p?.id || 'event-supplier-001'
-      const newAmount = isPaymentSplit.value ? 620000 : 1240000
-      await api.updateCashFlowEvent(targetId, { amount: newAmount })
+      await api.updateCashFlowEvent(targetId, {
+        amount: 1_240_000,
+        date: next ? '2026-11-15' : '2026-10-28'
+      })
       await refreshDashboard()
     } catch {}
   }
 
   async function toggleFactoring() {
-    isFactored.value = !isFactored.value
+    // Вариант 2 (~12 000 ₽): факторинг — 750к раньше пика + дробление поставщика
+    const next = !isFactored.value
+    isFactored.value = next
+    if (next) isPaymentSplit.value = false
     const p = payments.value.find(item => item.id === 'event-income-001' || item.canFactor)
-    if (p) p.isFactored = isFactored.value
+    if (p) p.isFactored = next
 
-    toast(isFactored.value ? 'Накладная уступлена факторингу (+750к ₽)' : 'Уступка отменена')
+    toast(
+      next
+        ? 'Факторинг ~12 000 ₽: 750к ₽ до пика, поставщик разбит'
+        : 'Уступка факторингу отменена'
+    )
 
     try {
-      const targetId = p?.id || 'event-income-001'
-      const newDate = isFactored.value ? '2026-10-28' : '2026-11-08'
-      await api.updateCashFlowEvent(targetId, { date: newDate })
+      await api.updateCashFlowEvent(p?.id || 'event-income-001', {
+        date: next ? '2026-10-27' : '2026-11-08',
+        amount: 750_000
+      })
+      // Ускоренная ликвидность позволяет сдвинуть оплату поставщику с пика
+      await api.updateCashFlowEvent('event-supplier-001', {
+        amount: 1_240_000,
+        date: next ? '2026-11-15' : '2026-10-28'
+      })
       await refreshDashboard()
     } catch {}
   }
@@ -540,6 +557,7 @@ export function useCabinetState() {
     toast,
     syncWithBackend,
     resetDemoToCashGap,
+    applyDemoScenario,
     setScenario,
     setHorizon,
     applyStressLevel,

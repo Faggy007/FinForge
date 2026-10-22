@@ -137,13 +137,15 @@ export const api = {
     })
   },
 
-  async resetDemo() {
+  async resetDemo(scenario: 'gap' | 'growth' | 'stable' = 'gap') {
     return request<{
       status: string
+      scenario: string
       cancelledApplications: number
       restoredEvents: number
       removedExtraEvents: number
-    }>('/dashboard/reset-demo', { method: 'POST' })
+      availableBalance: number
+    }>(`/dashboard/reset-demo?scenario=${scenario}`, { method: 'POST' })
   },
 
   async getForecast(days = 60, stressPercent = 0) {

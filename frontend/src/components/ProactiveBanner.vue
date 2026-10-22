@@ -4,16 +4,20 @@ import { useCabinetState } from '../composables/useCabinetState'
 
 const {
   activeScenario,
+  activeTab,
   isOverdraftActive,
+  isPaymentSplit,
+  isFactored,
   showExpressModal,
   forecastData,
   formatMoney
 } = useCabinetState()
 
 const bannerType = computed(() => {
-  if (isOverdraftActive.value) return 'positive'
-  if (activeScenario.value === 'gap' || Number(forecastData.value.cashGapAmount) < 0) return 'negative'
   if (activeScenario.value === 'stable') return 'positive'
+  if (activeScenario.value === 'growth') return 'common'
+  if (isOverdraftActive.value || isPaymentSplit.value || isFactored.value) return 'positive'
+  if (activeScenario.value === 'gap') return 'negative'
   return 'common'
 })
 
@@ -28,23 +32,21 @@ const gapTitle = computed(() => {
   }
   return `${dateLabel} прогнозируется кассовый дефицит ${formatMoney(amount)}`
 })
+
+const gapResolved = computed(
+  () => isOverdraftActive.value || isPaymentSplit.value || isFactored.value
+)
 </script>
 
 <template>
-  <div 
-    id="findingBanner" 
-    :class="[
-      'proactive-banner',
-      `proactive-banner--${bannerType}`
-    ]
-  ">
+  <div
+    id="findingBanner"
+    :class="['proactive-banner', `proactive-banner--${bannerType}`]"
+  >
     <div class="proactive-banner__content">
-      <div 
-        :class="[
-          'proactive-banner__badge',
-          `proactive-banner__badge--${bannerType}`
-        ]
-      ">
+      <div
+        :class="['proactive-banner__badge', `proactive-banner__badge--${bannerType}`]"
+      >
         <svg v-if="bannerType === 'negative'" class="w-4 h-4" viewBox="0 0 16 16" fill="currentColor">
           <path fill-rule="evenodd" clip-rule="evenodd" d="M8 1.5C8.41421 1.5 8.75 1.83579 8.75 2.25V9C8.75 9.41421 8.41421 9.75 8 9.75C7.58579 9.75 7.25 9.41421 7.25 9V2.25C7.25 1.83579 7.58579 1.5 8 1.5ZM8 11.5C8.55228 11.5 9 11.9477 9 12.5C9 13.0523 8.55228 13.5 8 13.5C7.44772 13.5 7 13.0523 7 12.5C7 11.9477 7.44772 11.5 8 11.5Z"/>
         </svg>
@@ -58,28 +60,13 @@ const gapTitle = computed(() => {
 
       <div class="proactive-banner__body flex-1">
         <div class="eyebrow">
-          {{ isOverdraftActive ? 'Статус мониторинга ликвидности' : 'Мониторинг кассовых разрывов Альфа-Банка' }}
+          <template v-if="activeScenario === 'stable'">Мониторинг ликвидности</template>
+          <template v-else-if="activeScenario === 'growth'">Инвестиционный горизонт</template>
+          <template v-else-if="gapResolved">Статус кассового разрыва</template>
+          <template v-else>Мониторинг кассовых разрывов Альфа-Банка</template>
         </div>
 
-        <div v-if="!isOverdraftActive && (activeScenario === 'gap' || Number(forecastData.cashGapAmount) < 0)">
-          <h2 class="title font-heading">
-            {{ gapTitle }}
-          </h2>
-          <p class="desc">
-            {{ forecastData.summary || 'Обязательные расходы превышают доступный остаток с учётом ожидаемых поступлений.' }}
-          </p>
-        </div>
-
-        <div v-else-if="isOverdraftActive">
-          <h2 class="title font-heading">
-            Кассовый разрыв 03 ноября ликвидирован
-          </h2>
-          <p class="desc">
-            Лимит овердрафта активирован. Все платежи обеспечены, списание пройдет день в день.
-          </p>
-        </div>
-
-        <div v-else-if="activeScenario === 'stable'">
+        <div v-if="activeScenario === 'stable'">
           <h2 class="title font-heading">
             Финансовое состояние в норме: запас ликвидности на 48 дней
           </h2>
@@ -88,20 +75,50 @@ const gapTitle = computed(() => {
           </p>
         </div>
 
-        <div v-else>
+        <div v-else-if="activeScenario === 'growth'">
           <h2 class="title font-heading">
-            Инвестиционный кейс: Закупка оборудования на 3 500 000 ₽
+            Инвестиционный кейс: закупка оборудования на 3 500 000 ₽
           </h2>
           <p class="desc">
             Инвестиционный кредит на 36 месяцев под 14.9%. Окупаемость проекта: 22 месяца.
           </p>
         </div>
+
+        <div v-else-if="gapResolved">
+          <h2 class="title font-heading">
+            Кассовый разрыв ликвидирован
+          </h2>
+          <p class="desc">
+            <template v-if="isOverdraftActive">
+              Лимит овердрафта активирован. Платежи обеспечены, списание день в день.
+            </template>
+            <template v-else-if="isPaymentSplit">
+              Платёж поставщику перенесён — пик 28 октября закрыт без кредита.
+            </template>
+            <template v-else>
+              Факторинг ускорил поступление — пик выплат закрыт без кредитной нагрузки на баланс.
+            </template>
+          </p>
+        </div>
+
+        <div v-else>
+          <h2 class="title font-heading">
+            {{ gapTitle }}
+          </h2>
+          <p class="desc">
+            {{ forecastData.summary || 'Сравните 3 инструмента справа: перенос платежа, факторинг или овердрафт.' }}
+          </p>
+        </div>
       </div>
 
-      
-      <div v-if="!isOverdraftActive && activeScenario === 'gap'" class="shrink-0 self-center">
+      <div v-if="activeScenario === 'gap' && !gapResolved" class="shrink-0 self-center">
         <button @click="showExpressModal = true" class="btn-alfa-primary text-xs py-2 px-3.5">
-          Запросить овердрафт
+          Смотреть варианты
+        </button>
+      </div>
+      <div v-else-if="activeScenario === 'growth'" class="shrink-0 self-center">
+        <button @click="activeTab = 'solutions'" class="btn-alfa-primary text-xs py-2 px-3.5">
+          Подобрать инвесткредит
         </button>
       </div>
     </div>

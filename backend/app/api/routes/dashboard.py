@@ -80,9 +80,20 @@ def sync_dashboard(
 def reset_demo(
     ctx: Annotated[BankContext, Depends(get_bank_context)],
     db: Annotated[Session, Depends(get_db)],
+    scenario: Annotated[str, Query()] = "gap",
 ):
-    """Вернуть сценарий кассового разрыва: отменить заявки и восстановить календарь."""
-    from app.services.seed import reset_cash_gap_demo
+    """Сброс демо: gap | growth | stable — календарь, остаток, отмена заявок."""
+    from app.services.seed import reset_demo as reset_demo_state
 
-    stats = reset_cash_gap_demo(db, ctx.organization_id)
+    scen = (scenario or "gap").lower().strip()
+    if scen not in {"gap", "growth", "stable"}:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "code": "INVALID_SCENARIO",
+                "message": "Допустимы значения scenario: gap, growth, stable",
+                "correlationId": ctx.correlation_id,
+            },
+        )
+    stats = reset_demo_state(db, ctx.organization_id, scenario=scen)
     return {"status": "RESET", **stats}

@@ -11,7 +11,7 @@
     flex-direction: column;
     padding-bottom: 14px;
     border-bottom: 1px solid $alfa-border;
-    gap: 12px;
+    gap: 8px;
   }
 
   &__tag {
@@ -21,6 +21,10 @@
     letter-spacing: 1.25px;
     color: $alfa-red;
     font-family: $font-sans;
+
+    &--ok {
+      color: #01A53D;
+    }
   }
 
   &__title {
@@ -41,120 +45,97 @@
     font-family: $font-sans;
   }
 
-  &__stat {
-    background: $alfa-bg;
-    border: 1px solid $alfa-border;
-    border-radius: $radius-8;
-    padding: 10px 12px;
+  &__options {
+    margin-top: 14px;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
+    flex-direction: column;
+    gap: 10px;
+  }
 
-    .label {
-      font-size: 11.5px;
-      color: $alfa-slate;
-      font-family: $font-sans;
+  &__option {
+    border: 1px solid $alfa-border;
+    border-radius: $radius-10;
+    padding: 12px 14px;
+    background: $alfa-bg;
+    transition: border-color 0.15s ease, background 0.15s ease;
+
+    &.is-active {
+      border-color: #01A53D;
+      background: $alfa-green-light;
     }
 
-    .amount {
-      font-size: 18px;
+    &.is-disabled {
+      opacity: 0.55;
+    }
+
+    .option-top {
+      @include flex-between;
+      gap: 8px;
+    }
+
+    .option-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: $alfa-dark-text;
+      font-family: $font-sans;
+      line-height: 1.3;
+    }
+
+    .option-cost {
+      font-size: 14px;
       font-weight: 600;
       font-family: $font-styrene;
       font-variant-numeric: tabular-nums;
       font-feature-settings: 'ss01';
       color: $alfa-red;
-      line-height: 1.2;
+      white-space: nowrap;
+
+      &.is-free {
+        color: #01A53D;
+      }
     }
 
-    .sub {
-      font-size: 11px;
-      color: $alfa-muted;
-      font-family: $font-styrene;
-      font-variant-numeric: tabular-nums;
-      font-feature-settings: 'ss01';
-      margin-top: 2px;
-    }
-  }
-
-  &__why {
-    margin-top: 12px;
-    padding: 12px;
-    background: $alfa-bg-muted;
-    border-radius: $radius-10;
-
-    .why-title {
-      font-size: 10px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
+    .option-meta {
+      margin-top: 4px;
+      font-size: 11.5px;
       color: $alfa-slate;
-      margin-bottom: 8px;
-    }
-
-    ul {
-      margin: 0;
-      padding-left: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    li {
-      font-size: 12px;
-      color: $alfa-dark-text;
       line-height: 1.35;
     }
-  }
 
-  &__controls {
-    margin-top: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
+    .option-hint {
+      margin-top: 2px;
+      font-size: 11px;
+      color: $alfa-muted;
+    }
 
-  &__sliders-box {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    background: $alfa-bg-muted;
-    padding: 14px 16px;
-    border-radius: $radius-10;
-
-    .slider-col {
+    .option-btn {
+      margin-top: 10px;
       width: 100%;
+      min-height: 36px;
+      border-radius: $radius-8;
+      font-size: 12.5px;
+      font-weight: 600;
+      font-family: $font-sans;
+      border: 1px solid $alfa-border;
+      background: #fff;
+      color: $alfa-dark-text;
+      cursor: pointer;
 
-      .col-header {
-        @include flex-between;
-        font-size: 12px;
-
-        .lbl {
-          font-size: 11.5px;
-          font-weight: 500;
-          color: $alfa-slate;
-          font-family: $font-sans;
-        }
-
-        .val {
-          font-weight: 600;
-          font-family: $font-styrene;
-          font-variant-numeric: tabular-nums;
-          font-feature-settings: 'ss01';
-          color: $alfa-dark-text;
-        }
+      &:hover:not(:disabled) {
+        border-color: $alfa-red;
+        color: $alfa-red;
       }
 
-      .slider-track {
-        margin-top: 8px;
-        display: flex;
-        align-items: center;
+      &:disabled {
+        cursor: default;
+        opacity: 0.7;
       }
     }
 
-    .divider {
-      width: 100%;
-      height: 1px;
-      background: $alfa-border;
+    &.is-active .option-btn {
+      border-color: #01A53D;
+      color: #01A53D;
+      background: #fff;
     }
   }
 
@@ -164,6 +145,7 @@
     min-height: 44px;
     font-size: 14px;
     border-radius: $radius-10;
+    margin-top: 14px;
   }
 
   &__status-active {
@@ -178,5 +160,6 @@
     color: #01A53D;
     background: $alfa-green-light;
     border: 1px solid $alfa-green-border;
+    margin-top: 12px;
   }
 }
