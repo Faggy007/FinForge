@@ -34,18 +34,31 @@ def upsert_accounts_from_mock(db: Session, organization_id: str, accounts: list[
         available = int(balance.get("available") or balance.get("current") or 0)
         current = int(balance.get("current") or available)
         row = db.get(BankAccount, account_id)
+        # CLOSED — служебный статус демо-сброса, мок не должен его «оживлять»
+        if row is not None and row.status == "CLOSED":
+            continue
         if row is None:
-            row = BankAccount(id=account_id, organization_id=organization_id)
+            row = BankAccount(
+                id=account_id,
+                organization_id=organization_id,
+                balance_available=available,
+                balance_current=current,
+                is_primary=idx == 0,
+            )
             db.add(row)
-        row.organization_id = organization_id
+        else:
+            # Локальный ledger — источник правды по остаткам (мок не затирает демо-сброс)
+            row.organization_id = organization_id
         row.account_number = account.get("accountNumber") or row.account_number or ""
-        row.name = account.get("name") or ("Основной расчётный счёт" if idx == 0 else f"Счёт {idx + 1}")
-        row.currency = account.get("currency") or "RUB"
-        row.status = account.get("status") or "ACTIVE"
-        row.balance_available = available
-        row.balance_current = current
-        row.is_primary = idx == 0
-        row.bank_name = "АО «АЛЬФА-БАНК»"
+        row.name = account.get("name") or row.name or (
+            "Основной расчётный счёт" if idx == 0 else f"Счёт {idx + 1}"
+        )
+        row.currency = account.get("currency") or row.currency or "RUB"
+        if row.status != "CLOSED":
+            row.status = account.get("status") or row.status or "ACTIVE"
+        row.bank_name = row.bank_name or "АО «АЛЬФА-БАНК»"
+        if idx == 0 and not any(a.is_primary for a in saved):
+            row.is_primary = True
         saved.append(row)
     return saved
 

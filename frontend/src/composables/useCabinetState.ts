@@ -143,16 +143,18 @@ function applyDashboardPayload(data: DashboardData) {
   if (data.upcomingEvents) payments.value = mapUpcomingEvents(data.upcomingEvents)
   if (data.activeApplication !== undefined) {
     activeApplication.value = data.activeApplication
-    if (data.activeApplication?.id) currentApplicationId.value = data.activeApplication.id
-    if (data.activeApplication?.issued || data.activeApplication?.status === 'ISSUED') {
-      isOverdraftActive.value = true
-    } else if (data.activeApplication?.status === 'REJECTED') {
-      isOverdraftActive.value = false
+    if (data.activeApplication?.id) {
+      currentApplicationId.value = data.activeApplication.id
+    } else {
+      currentApplicationId.value = null
     }
   }
-  if (data.overrides?.isOverdraftActive) {
-    isOverdraftActive.value = true
-  }
+  // Источник правды: выданный лимит с бэка (после reset-demo снова false)
+  isOverdraftActive.value = Boolean(
+    data.overrides?.isOverdraftActive ||
+      data.activeApplication?.issued ||
+      data.activeApplication?.status === 'ISSUED'
+  )
   if (data.feed && data.feed.length > 0) {
     feedItems.value = data.feed.map((f: any) => {
       const created = f.createdAt ? new Date(f.createdAt) : new Date()
@@ -237,15 +239,38 @@ export function useCabinetState() {
     }
   }
 
+  async function resetDemoToCashGap() {
+    isLoading.value = true
+    try {
+      await api.resetDemo()
+      isOverdraftActive.value = false
+      isPaymentSplit.value = false
+      isFactored.value = false
+      activeApplication.value = null
+      currentApplicationId.value = null
+      activeScenario.value = 'gap'
+      currentStressLevel.value = -20
+      currentHorizon.value = 60
+      activeTab.value = 'radar'
+      await refreshDashboard()
+      toast('Демо сброшено — снова кассовый разрыв на 28 октября')
+    } catch {
+      toast('Не удалось сбросить демо')
+    } finally {
+      isLoading.value = false
+    }
+  }
+
   async function setScenario(scen: Scenario) {
     activeScenario.value = scen
 
     if (scen === 'gap') {
-      currentStressLevel.value = -20
-      currentHorizon.value = 60
-      toast('Сценарий: кассовый разрыв — смотрим прогноз и календарь')
-      activeTab.value = 'radar'
-    } else if (scen === 'growth') {
+      // Повторный прогон: снимаем выданный овердрафт и возвращаем календарь
+      await resetDemoToCashGap()
+      return
+    }
+
+    if (scen === 'growth') {
       currentStressLevel.value = 0
       currentHorizon.value = 90
       toast('Сценарий: развитие — подбор инвестиционного финансирования')
@@ -514,6 +539,7 @@ export function useCabinetState() {
     formatMoney,
     toast,
     syncWithBackend,
+    resetDemoToCashGap,
     setScenario,
     setHorizon,
     applyStressLevel,

@@ -40,6 +40,7 @@ const headerBalance = () => {
         <button 
           @click="setScenario('gap')" 
           :class="['scenario-btn', activeScenario === 'gap' && 'active']"
+          title="Сбросить демо и снова показать кассовый разрыв"
         >
           Разрыв <span class="hidden 2xl:inline">(-860к ₽)</span>
         </button>

@@ -74,3 +74,15 @@ def sync_dashboard(
         "status": "COMPLETED",
         "completedAt": synced_at.isoformat() if hasattr(synced_at, "isoformat") else synced_at,
     }
+
+
+@router.post("/dashboard/reset-demo")
+def reset_demo(
+    ctx: Annotated[BankContext, Depends(get_bank_context)],
+    db: Annotated[Session, Depends(get_db)],
+):
+    """Вернуть сценарий кассового разрыва: отменить заявки и восстановить календарь."""
+    from app.services.seed import reset_cash_gap_demo
+
+    stats = reset_cash_gap_demo(db, ctx.organization_id)
+    return {"status": "RESET", **stats}

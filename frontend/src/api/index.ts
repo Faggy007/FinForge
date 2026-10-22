@@ -137,6 +137,15 @@ export const api = {
     })
   },
 
+  async resetDemo() {
+    return request<{
+      status: string
+      cancelledApplications: number
+      restoredEvents: number
+      removedExtraEvents: number
+    }>('/dashboard/reset-demo', { method: 'POST' })
+  },
+
   async getForecast(days = 60, stressPercent = 0) {
     return request(
       `/forecast?days=${days}&stressPercent=${Math.abs(stressPercent)}`
