@@ -62,7 +62,7 @@ const { isOverdraftActive, showExpressModal } = useCabinetState()
           @click="showExpressModal = true"
           class="btn-resolve"
         >
-          Ликвидировать разрыв
+          Запросить овердрафт
         </button>
       </div>
 

@@ -83,7 +83,7 @@ const bannerType = computed(() => {
       
       <div v-if="!isOverdraftActive && activeScenario === 'gap'" class="shrink-0 self-center">
         <button @click="showExpressModal = true" class="btn-alfa-primary text-xs py-2 px-3.5">
-          Покрыть овердрафтом
+          Запросить овердрафт
         </button>
       </div>
     </div>

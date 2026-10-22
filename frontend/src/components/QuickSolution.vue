@@ -92,7 +92,7 @@ function formatAmount(val: number) {
         @click="showExpressModal = true"
         class="quick-solution__btn-action"
       >
-        Подключить овердрафт онлайн
+        Запросить овердрафт онлайн
       </button>
       <div
         v-else

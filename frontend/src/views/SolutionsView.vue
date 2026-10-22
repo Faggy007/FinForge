@@ -104,7 +104,7 @@ function selectGrowthCredit() {
         </div>
         <div class="solutions-view__product-card-footer">
           <button @click="showExpressModal = true" class="btn-alfa-primary w-full">
-            Оформить овердрафт онлайн
+            Подать запрос на овердрафт
           </button>
           <div class="text-center text-[10px] text-alfa-neutral-500 mt-1.5 font-num">Реквизиты заполняются автоматически</div>
         </div>

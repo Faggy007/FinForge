@@ -174,7 +174,7 @@ const calendarDays = computed(() => {
                   @click="showExpressModal = true"
                   class="btn-alfa-primary text-xs py-1 px-2.5"
                 >
-                  Покрыть овердрафтом
+                  Запросить овердрафт
                 </button>
                 <span v-else class="text-xs font-medium text-[#01A53D]">
                   Овердрафт подключен
