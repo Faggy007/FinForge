@@ -144,6 +144,15 @@
     align-items: center;
     gap: 10px;
     cursor: pointer;
+    border: 0;
+    background: transparent;
+    padding: 4px 6px;
+    border-radius: $radius-10;
+    transition: background-color $transition-fast;
+
+    &:hover {
+      background: $alfa-bg-muted;
+    }
 
     .user-info {
       text-align: right;

@@ -17,6 +17,7 @@ def get_dashboard(
     ctx: Annotated[BankContext, Depends(get_bank_context)],
     db: Annotated[Session, Depends(get_db)],
     forecast_days: Annotated[int, Query(alias="forecastDays")] = 60,
+    stress_percent: Annotated[int, Query(alias="stressPercent")] = 0,
 ):
     if forecast_days not in (30, 60, 90):
         raise HTTPException(
@@ -27,8 +28,19 @@ def get_dashboard(
                 "correlationId": ctx.correlation_id,
             },
         )
+    if stress_percent not in (0, 10, 20):
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "code": "INVALID_STRESS",
+                "message": "Допустимы значения stressPercent: 0, 10, 20",
+                "correlationId": ctx.correlation_id,
+            },
+        )
     try:
-        return build_dashboard(db, ctx, forecast_days=forecast_days)
+        return build_dashboard(
+            db, ctx, forecast_days=forecast_days, stress_percent=stress_percent
+        )
     except CustomerDataError as exc:
         raise HTTPException(
             status_code=503,

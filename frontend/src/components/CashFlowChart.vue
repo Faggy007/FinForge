@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, watch, onBeforeUnmount } from 'vue'
+import { ref, onMounted, watch, onBeforeUnmount, computed } from 'vue'
 import {
   Chart,
   LineController,
@@ -28,11 +28,36 @@ const {
   isOverdraftActive,
   isFactored,
   isPaymentSplit,
-  applyStressLevel
+  applyStressLevel,
+  forecastData,
+  overdraftAmount,
+  formatMoney
 } = useCabinetState()
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 let chartInstance: Chart | null = null
+
+const minBalanceLabel = computed(() => {
+  const base = Number(forecastData.value.minimumBalance || 0)
+  if (isOverdraftActive.value) {
+    return formatMoney(base + overdraftAmount.value)
+  }
+  return formatMoney(base)
+})
+
+const minBalanceDateLabel = computed(() => {
+  const raw = forecastData.value.minimumBalanceDate || forecastData.value.cashGapDate
+  if (!raw || !raw.includes('-')) return raw || '—'
+  const parts = raw.split('-')
+  const months = ['', 'января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']
+  return `${parseInt(parts[2], 10)} ${months[parseInt(parts[1], 10)] || parts[1]}`
+})
+
+function formatChartLabel(isoDate: string): string {
+  const parts = isoDate.split('-')
+  if (parts.length !== 3) return isoDate
+  return `${parts[2]}.${parts[1]}`
+}
 
 function updateChart() {
   if (!canvasRef.value) return
@@ -42,56 +67,27 @@ function updateChart() {
     chartInstance = null
   }
 
-  const daysCount = currentHorizon.value === 30 ? 30 : currentHorizon.value === 60 ? 60 : 90
+  const points = (forecastData.value.points || []) as Array<{ date: string; balance: number }>
+  if (!points.length) return
 
-  const dates: string[] = []
-  const baselineValues: number[] = []
-  const overdraftValues: number[] = []
+  const dates = points.map((p) => formatChartLabel(p.date))
+  const baselineValues = points.map((p) => p.balance)
 
-  const today = new Date(2026, 9, 22)
+  const gapDate = forecastData.value.cashGapDate || forecastData.value.minimumBalanceDate
+  const gapIndex = gapDate ? points.findIndex((p) => p.date === gapDate) : -1
 
-  for (let i = 0; i < daysCount; i++) {
-    const d = new Date(today)
-    d.setDate(today.getDate() + i)
-    const day = d.getDate().toString().padStart(2, '0')
-    const month = (d.getMonth() + 1).toString().padStart(2, '0')
-    dates.push(`${day}.${month}`)
-
-    let val = 2830000
-
-    if (i >= 3) val -= 450000
-    if (i >= 6) val -= 1240000
-    if (i >= 9) val -= 380000
-    if (i >= 10) val -= 420000
-    if (i >= 12) val -= 1200000
-
-    if (currentStressLevel.value === -10) {
-      val -= i * 35000
-    } else if (currentStressLevel.value === -20) {
-      val -= i * 75000
-    }
-
-    if (i >= 17) val += 1400000
-    if (i >= 22) val += 950000
-
-    baselineValues.push(val)
-
+  const overdraftValues = baselineValues.map((val, i) => {
     let odVal = val
-    if (isOverdraftActive.value) {
-      odVal += 860000
+    if (isOverdraftActive.value) odVal += overdraftAmount.value
+    if (isFactored.value) odVal += 600000
+    if (isPaymentSplit.value && i >= 0) {
+      // разбивка уже учтена в API после PATCH; доп. визуальный буфер не нужен
     }
-    if (isFactored.value) {
-      odVal += 600000
-    }
-    if (isPaymentSplit.value && i >= 6 && i <= 15) {
-      odVal += 620000
-    }
-    overdraftValues.push(odVal)
-  }
+    return odVal
+  })
 
   const baselineColor = isOverdraftActive.value ? '#898991' : '#EF3124'
   const baselineBg = isOverdraftActive.value ? 'transparent' : 'rgba(239, 49, 36, 0.05)'
-
   const overdraftColor = '#17D055'
   const overdraftBg = isOverdraftActive.value ? 'rgba(23, 208, 85, 0.08)' : 'transparent'
 
@@ -101,23 +97,19 @@ function updateChart() {
       labels: dates,
       datasets: [
         {
-          label: 'Без инструментов (дефицит)',
+          label: 'Прогноз остатка',
           data: baselineValues,
           borderColor: baselineColor,
           backgroundColor: baselineBg,
           borderWidth: 2,
-          pointRadius: (ctx: any) => {
-            const index = ctx.dataIndex
-
-            return index === 12 ? 6 : 0
-          },
+          pointRadius: (ctx: any) => (ctx.dataIndex === gapIndex ? 6 : 0),
           pointBackgroundColor: '#EF3124',
           pointBorderColor: '#FFFFFF',
           pointBorderWidth: 2,
           tension: 0.25,
           fill: true
         },
-        ...(isOverdraftActive.value || isFactored.value || isPaymentSplit.value
+        ...(isOverdraftActive.value || isFactored.value
           ? [
               {
                 label: 'С решениями Альфа-Банка',
@@ -125,10 +117,7 @@ function updateChart() {
                 borderColor: overdraftColor,
                 backgroundColor: overdraftBg,
                 borderWidth: 2.5,
-                pointRadius: (ctx: any) => {
-                  const index = ctx.dataIndex
-                  return index === 12 ? 5 : 0
-                },
+                pointRadius: (ctx: any) => (ctx.dataIndex === gapIndex ? 5 : 0),
                 pointBackgroundColor: '#17D055',
                 pointBorderColor: '#FFFFFF',
                 pointBorderWidth: 2,
@@ -172,7 +161,11 @@ function updateChart() {
         },
         x: {
           grid: { display: false },
-          ticks: { color: '#898991', font: { family: 'Styrene UI', size: 11 } }
+          ticks: {
+            color: '#898991',
+            font: { family: 'Styrene UI', size: 11 },
+            maxTicksLimit: currentHorizon.value === 90 ? 12 : 10
+          }
         }
       }
     }
@@ -183,9 +176,20 @@ onMounted(() => {
   updateChart()
 })
 
-watch([currentHorizon, currentStressLevel, isOverdraftActive, isFactored, isPaymentSplit], () => {
-  updateChart()
-})
+watch(
+  [
+    currentHorizon,
+    currentStressLevel,
+    isOverdraftActive,
+    isFactored,
+    isPaymentSplit,
+    () => forecastData.value.points
+  ],
+  () => {
+    updateChart()
+  },
+  { deep: true }
+)
 
 onBeforeUnmount(() => {
   if (chartInstance) {
@@ -204,15 +208,20 @@ onBeforeUnmount(() => {
         </h2>
         <div class="text-xs text-[#5F5F66] mt-0.5">
           <span v-if="!isOverdraftActive">
-            Минимальный остаток — <strong class="text-[#EF3124]">-860 000 ₽</strong> ожидается 03 ноября
+            Минимальный остаток —
+            <strong :class="Number(forecastData.minimumBalance) < 0 ? 'text-[#EF3124]' : 'text-[#0CC44D]'">
+              {{ minBalanceLabel }}
+            </strong>
+            ожидается {{ minBalanceDateLabel }}
           </span>
           <span v-else>
-            Прогноз скорректирован — минимальный запас <strong class="text-[#0CC44D]">+420 000 ₽</strong> (разрыв устранен)
+            Прогноз скорректирован — минимальный запас
+            <strong class="text-[#0CC44D]">{{ minBalanceLabel }}</strong>
+            (разрыв закрыт овердрафтом)
           </span>
         </div>
       </div>
 
-      
       <div class="flex items-center bg-[#EDEEF0] p-0.5 rounded-10 text-xs font-num">
         <button
           @click="applyStressLevel(0)"
@@ -235,25 +244,26 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    
     <div class="h-64 sm:h-72 w-full mt-3">
       <canvas ref="canvasRef"></canvas>
     </div>
 
-    
     <div class="pt-3 mt-3 border-t border-[#E7E8EB] flex flex-wrap items-center justify-between text-xs text-[#5F5F66] gap-3">
       <div class="flex items-center gap-4 flex-wrap">
         <div class="flex items-center gap-1.5">
           <span class="w-3.5 h-0.5 bg-[#EF3124] inline-block"></span>
-          <span class="text-[#EF3124] font-medium">Без кредита (дефицит ниже нуля)</span>
+          <span class="text-[#EF3124] font-medium">Прогноз без кредита</span>
         </div>
         <div class="flex items-center gap-1.5" v-if="isOverdraftActive">
           <span class="w-3.5 h-0.5 bg-[#17D055] inline-block"></span>
-          <span class="text-[#0CC44D] font-medium">С овердрафтом Альфа (&gt; 380к ₽)</span>
+          <span class="text-[#0CC44D] font-medium">С овердрафтом Альфа</span>
         </div>
       </div>
       <div class="text-[11px] font-num text-[#5F5F66]">
-        Нулевой порог <span class="text-[#EF3124] font-medium">0 ₽</span> · Буфер безопасности: <strong class="text-[#121213] font-medium">300 000 ₽</strong>
+        Горизонт {{ currentHorizon }} дн. · Резерв
+        <strong class="text-[#121213] font-medium">
+          {{ Number(forecastData.recommendedReserve || 300000).toLocaleString('ru-RU') }} ₽
+        </strong>
       </div>
     </div>
   </div>

@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.deps import BankContext, get_bank_context
-from app.services import financing_service
+from app.services import financing_service, simulation_service
 
 router = APIRouter(prefix="/financing", tags=["financing"])
 
@@ -38,3 +38,14 @@ def search_options(
 ):
     _ = idempotency_key
     return financing_service.search_options(db, ctx, payload)
+
+
+@router.post("/simulations", status_code=201)
+def create_simulation(
+    payload: dict,
+    ctx: Annotated[BankContext, Depends(get_bank_context)],
+    db: Annotated[Session, Depends(get_db)],
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+):
+    _ = idempotency_key
+    return simulation_service.create_simulation(db, ctx, payload)

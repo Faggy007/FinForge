@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.adapters.customer_data import CustomerDataClient, CustomerDataError
 from app.config import settings
-from app.db.models import CalendarEvent, FeedEvent, SyncState
+from app.db.models import CalendarEvent, FeedEvent, LoanApplication, SyncState
 from app.deps import BankContext
 from app.domain.analytics import monthly_cash_flow
 from app.domain.forecast_engine import (
@@ -95,12 +95,55 @@ def _events_to_potential(rows: list[CalendarEvent]) -> list[PotentialEvent]:
     return result
 
 
+_CATEGORY_SUBTITLE = {
+    "SALARY": "Регулярная выплата",
+    "TAX": "ЕНП (НДС и взносы)",
+    "SUPPLIER": "Закупка сырья",
+    "LOAN_PAYMENT": "Платеж по кредиту Альфа-Банка",
+    "RENT": "Аренда помещения",
+    "EQUIPMENT": "Оборудование",
+}
+
+
+def _event_subtitle(row: CalendarEvent) -> str:
+    if row.counterparty_name:
+        return row.counterparty_name
+    return _CATEGORY_SUBTITLE.get(row.category, "План платежного календаря")
+
+
+def _active_application(db: Session, organization_id: str) -> dict | None:
+    row = db.scalar(
+        select(LoanApplication)
+        .where(LoanApplication.organization_id == organization_id)
+        .where(LoanApplication.status.notin_(["CANCELLED"]))
+        .order_by(LoanApplication.created_at.desc())
+        .limit(1)
+    )
+    if row is None:
+        return None
+    return {
+        "id": row.id,
+        "productName": row.product_name,
+        "requestedAmount": row.amount,
+        "termMonths": row.term_months,
+        "status": row.status,
+        "userAction": None,
+        "statusMessage": row.status,
+        "signed": row.signed,
+        "issued": row.issued,
+    }
+
+
 def serialize_event(row: CalendarEvent) -> dict:
+    can_split = row.id == "event-supplier-001" or row.category == "SUPPLIER"
+    can_factor = row.id == "event-income-001" and row.type == "INCOME"
     return {
         "id": row.id,
         "date": row.date,
         "type": row.type,
         "title": row.title,
+        "name": row.title,
+        "subtitle": _event_subtitle(row),
         "amount": row.amount,
         "currency": row.currency,
         "category": row.category,
@@ -112,6 +155,11 @@ def serialize_event(row: CalendarEvent) -> dict:
         "matchedAmount": row.matched_amount,
         "recurrenceTemplateId": row.recurrence_template_id,
         "counterpartyName": row.counterparty_name,
+        "canSplit": can_split,
+        "canFactor": can_factor,
+        "isSplit": False,
+        "isFactored": False,
+        "isDeficitPeak": False,
     }
 
 
@@ -168,9 +216,16 @@ def ensure_synced(db: Session, ctx: BankContext) -> dict:
         }
 
 
-def build_dashboard(db: Session, ctx: BankContext, forecast_days: int = 60) -> dict:
+def build_dashboard(
+    db: Session,
+    ctx: BankContext,
+    forecast_days: int = 60,
+    stress_percent: int = 0,
+) -> dict:
     if forecast_days not in (30, 60, 90):
         raise ValueError("INVALID_FORECAST_DAYS")
+    if stress_percent not in (0, 10, 20):
+        raise ValueError("INVALID_STRESS")
 
     snapshot = ensure_synced(db, ctx)
     as_of = _as_of()
@@ -197,6 +252,7 @@ def build_dashboard(db: Session, ctx: BankContext, forecast_days: int = 60) -> d
         current_balance=total,
         events=_events_to_potential(events),
         recommended_reserve=recommended,
+        stress_percent=stress_percent,
     )
 
     potential_income = [
@@ -224,7 +280,38 @@ def build_dashboard(db: Session, ctx: BankContext, forecast_days: int = 60) -> d
         serialize_event(e)
         for e in events
         if e.date >= as_of.isoformat() and e.match_status not in {"MATCHED", "CANCELLED"}
-    ][:10]
+    ]
+
+    if forecast.cash_gap_date and forecast.cash_gap_amount is not None:
+        upcoming.append(
+            {
+                "id": "peak-cash-gap",
+                "date": forecast.cash_gap_date,
+                "type": "EXPENSE",
+                "title": "Пик кассового разрыва",
+                "name": "Пик кассового разрыва",
+                "subtitle": "Кассовый разрыв без кредита",
+                "amount": abs(int(forecast.cash_gap_amount)),
+                "currency": "RUB",
+                "category": "OTHER",
+                "source": "FORECAST",
+                "financialLayer": "POTENTIAL_EXPENSE",
+                "requirement": "MANDATORY",
+                "flexibility": "FIXED",
+                "matchStatus": "POTENTIAL",
+                "matchedAmount": 0,
+                "recurrenceTemplateId": None,
+                "counterpartyName": None,
+                "canSplit": False,
+                "canFactor": False,
+                "isSplit": False,
+                "isFactored": False,
+                "isDeficitPeak": True,
+            }
+        )
+
+    upcoming.sort(key=lambda item: (item.get("date") or "", item.get("id") or ""))
+    upcoming = upcoming[:12]
 
     feed_rows = list(
         db.scalars(
@@ -257,12 +344,20 @@ def build_dashboard(db: Session, ctx: BankContext, forecast_days: int = 60) -> d
         account_items.append(
             {
                 "id": account.get("accountId"),
-                "name": _account_name(account, idx),
+                "name": "Основной расчетный счет" if idx == 0 else _account_name(account, idx),
                 "maskedNumber": _mask_account(account.get("accountNumber")),
+                "bankName": "АО «АЛЬФА-БАНК»",
                 "balance": int(balance.get("available") or balance.get("current") or 0),
                 "currency": account.get("currency") or "RUB",
+                "isPrimary": idx == 0,
             }
         )
+
+    primary_masked = account_items[0]["maskedNumber"] if account_items else "•••• ----"
+    company_name = org.get("shortName") or org.get("fullName") or ""
+    if company_name and not company_name.startswith("ООО"):
+        # UI часто показывает юридическую форму
+        company_name = org.get("fullName") or company_name
 
     return {
         "generatedAt": now.isoformat(),
@@ -272,11 +367,16 @@ def build_dashboard(db: Session, ctx: BankContext, forecast_days: int = 60) -> d
         },
         "company": {
             "id": org.get("organizationId") or ctx.organization_id,
-            "name": org.get("shortName") or org.get("fullName") or "",
+            "name": company_name,
             "inn": org.get("inn") or "",
+            "kpp": org.get("kpp") or "",
+            "ogrn": org.get("ogrn") or "",
             "industry": industry_name,
             "businessAgeMonths": _business_age_months(org.get("registrationDate"), as_of),
             "legalStatus": org.get("status") or "UNKNOWN",
+            "ceo": "Соколов Алексей Сергеевич",
+            "accountNumber": primary_masked,
+            "bankName": "АО «АЛЬФА-БАНК»",
         },
         "balances": {
             "total": total,
@@ -289,6 +389,7 @@ def build_dashboard(db: Session, ctx: BankContext, forecast_days: int = 60) -> d
             "potentialExpense": open_expense,
             "potentialIncomeCount": len(potential_income),
             "mandatoryExpenseCount": len(mandatory_expense),
+            "currentDeficitSum": forecast.cash_gap_amount,
         },
         "reserve": {
             "amount": reserve_amount,
@@ -303,6 +404,8 @@ def build_dashboard(db: Session, ctx: BankContext, forecast_days: int = 60) -> d
             "minimumBalanceDate": forecast.minimum_balance_date,
             "cashGapAmount": forecast.cash_gap_amount,
             "cashGapDate": forecast.cash_gap_date,
+            "recommendedReserve": recommended,
+            "stressPercent": stress_percent,
             "summary": forecast.summary,
             "points": [{"date": p.date, "balance": p.balance} for p in forecast.points],
             "drivers": [
@@ -314,10 +417,12 @@ def build_dashboard(db: Session, ctx: BankContext, forecast_days: int = 60) -> d
                 }
                 for d in forecast.drivers
             ],
+            "limitations": forecast.limitations,
         },
         "upcomingEvents": upcoming,
         "cashFlowHistory": analytics["periods"],
-        "activeApplication": None,
+        "analytics": analytics,
+        "activeApplication": _active_application(db, ctx.organization_id),
         "feed": [
             {
                 "id": row.id,
@@ -341,8 +446,15 @@ def build_dashboard(db: Session, ctx: BankContext, forecast_days: int = 60) -> d
     }
 
 
-def build_forecast_response(db: Session, ctx: BankContext, days: int) -> dict:
-    dashboard = build_dashboard(db, ctx, forecast_days=days)
+def build_forecast_response(
+    db: Session,
+    ctx: BankContext,
+    days: int,
+    stress_percent: int = 0,
+) -> dict:
+    dashboard = build_dashboard(
+        db, ctx, forecast_days=days, stress_percent=stress_percent
+    )
     forecast = dashboard["forecast"]
     return {
         "alarmLevel": forecast["alarmLevel"],
@@ -352,8 +464,11 @@ def build_forecast_response(db: Session, ctx: BankContext, days: int) -> dict:
         "minimumBalanceDate": forecast["minimumBalanceDate"],
         "cashGapAmount": forecast.get("cashGapAmount"),
         "cashGapDate": forecast.get("cashGapDate"),
+        "stressPercent": stress_percent,
         "points": forecast["points"],
         "drivers": forecast["drivers"],
         "summary": forecast["summary"],
-        "limitations": dashboard["limitations"],
+        "limitations": forecast.get("limitations") or dashboard["limitations"],
+        "balancesTotal": dashboard["balances"]["total"],
+        "cashFlowSummary": dashboard["cashFlowSummary"],
     }

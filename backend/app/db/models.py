@@ -109,3 +109,50 @@ class FinancingSelection(Base):
     requested_amount: Mapped[int] = mapped_column(Integer)
     options_json: Mapped[str] = mapped_column(Text, default="[]")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class FinancingSimulation(Base):
+    __tablename__ = "financing_simulations"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    organization_id: Mapped[str] = mapped_column(String(64), index=True)
+    product_code: Mapped[str] = mapped_column(String(64))
+    product_name: Mapped[str] = mapped_column(String(255), default="")
+    amount: Mapped[int] = mapped_column(Integer)
+    term_months: Mapped[int] = mapped_column(Integer, default=1)
+    quote_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    option_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    payload_json: Mapped[str] = mapped_column(Text, default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class LoanApplication(Base):
+    __tablename__ = "loan_applications"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    organization_id: Mapped[str] = mapped_column(String(64), index=True)
+    status: Mapped[str] = mapped_column(String(64), default="DRAFT", index=True)
+    source: Mapped[str] = mapped_column(String(64), default="EXPRESS")
+    product_code: Mapped[str] = mapped_column(String(64))
+    product_name: Mapped[str] = mapped_column(String(255), default="")
+    purpose: Mapped[str] = mapped_column(String(64), default="CASH_GAP")
+    purpose_description: Mapped[str] = mapped_column(Text, default="")
+    amount: Mapped[int] = mapped_column(Integer)
+    term_months: Mapped[int] = mapped_column(Integer, default=1)
+    term_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    quote_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    simulation_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    consent_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    consent_accepted: Mapped[bool] = mapped_column(Boolean, default=False)
+    company_check_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    bureau_report_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    external_application_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    decision_json: Mapped[str] = mapped_column(Text, default="{}")
+    offer_json: Mapped[str] = mapped_column(Text, default="{}")
+    signed: Mapped[bool] = mapped_column(Boolean, default=False)
+    issued: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+    )
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

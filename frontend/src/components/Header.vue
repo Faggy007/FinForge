@@ -5,8 +5,17 @@ const {
   activeScenario,
   setScenario,
   activeTab,
-  isOverdraftActive
+  isOverdraftActive,
+  balancesData,
+  companyData,
+  overdraftAmount,
+  formatMoney
 } = useCabinetState()
+
+const headerBalance = () => {
+  const base = Number(balancesData.value.total || 0)
+  return formatMoney(isOverdraftActive.value ? base + overdraftAmount.value : base)
+}
 </script>
 
 <template>
@@ -59,22 +68,27 @@ const {
 
       <div class="h-6 w-[1px] bg-[#E7E8EB] hidden sm:block"></div>
 
-      <div class="user-profile" title="ООО «Вектор», ИНН 5401234567, р/с *4821">
+      <button
+        type="button"
+        class="user-profile"
+        :title="`Профиль организации: ${companyData.name || ''}, ИНН ${companyData.inn || ''}`"
+        @click="activeTab = 'profile'"
+      >
         <div class="user-info">
           <div class="flex items-center justify-end gap-1.5">
             <span class="user-name">Алексей Соколов</span>
             <span class="user-role hidden sm:inline">Владелец</span>
           </div>
           <div class="user-account">
-            <span>ООО «Вектор»</span>
+            <span>{{ companyData.name || 'Компания' }}</span>
             <span class="account-divider">|</span>
-            <span class="account-balance">{{ isOverdraftActive ? '3 690 000 ₽' : '2 830 000 ₽' }}</span>
+            <span class="account-balance">{{ headerBalance() }}</span>
           </div>
         </div>
         <div class="avatar">
           АС
         </div>
-      </div>
+      </button>
     </div>
   </header>
 </template>

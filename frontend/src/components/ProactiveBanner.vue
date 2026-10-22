@@ -2,13 +2,31 @@
 import { computed } from 'vue'
 import { useCabinetState } from '../composables/useCabinetState'
 
-const { activeScenario, isOverdraftActive, showExpressModal } = useCabinetState()
+const {
+  activeScenario,
+  isOverdraftActive,
+  showExpressModal,
+  forecastData,
+  formatMoney
+} = useCabinetState()
 
 const bannerType = computed(() => {
   if (isOverdraftActive.value) return 'positive'
-  if (activeScenario.value === 'gap') return 'negative'
+  if (activeScenario.value === 'gap' || Number(forecastData.value.cashGapAmount) < 0) return 'negative'
   if (activeScenario.value === 'stable') return 'positive'
   return 'common'
+})
+
+const gapTitle = computed(() => {
+  const amount = Math.abs(Number(forecastData.value.cashGapAmount || 860000))
+  const raw = forecastData.value.cashGapDate || forecastData.value.minimumBalanceDate || ''
+  let dateLabel = 'в ближайшие дни'
+  if (raw.includes('-')) {
+    const parts = raw.split('-')
+    const months = ['', 'января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']
+    dateLabel = `${parseInt(parts[2], 10)} ${months[parseInt(parts[1], 10)] || ''}`
+  }
+  return `${dateLabel} прогнозируется кассовый дефицит ${formatMoney(amount)}`
 })
 </script>
 
@@ -43,12 +61,12 @@ const bannerType = computed(() => {
           {{ isOverdraftActive ? 'Статус мониторинга ликвидности' : 'Мониторинг кассовых разрывов Альфа-Банка' }}
         </div>
 
-        <div v-if="!isOverdraftActive && activeScenario === 'gap'">
+        <div v-if="!isOverdraftActive && (activeScenario === 'gap' || Number(forecastData.cashGapAmount) < 0)">
           <h2 class="title font-heading">
-            03 ноября прогнозируется кассовый дефицит 860 000 ₽
+            {{ gapTitle }}
           </h2>
           <p class="desc">
-            Списание 1 240 000 ₽ (ООО «СеверСталь») и налог ЕНП 420 000 ₽ превышают остаток из-за задержки дебиторки ООО «Вектор-Снаб».
+            {{ forecastData.summary || 'Обязательные расходы превышают доступный остаток с учётом ожидаемых поступлений.' }}
           </p>
         </div>
 

@@ -18,7 +18,7 @@ const { setScenario, showExpressModal } = useCabinetState()
           <strong class="val-red">Овердрафт 860к ₽</strong>
         </div>
       </div>
-      <button @click="showExpressModal = true" class="btn-action-sec">
+      <button @click="setScenario('gap'); showExpressModal = true" class="btn-action-sec">
         Проверить устойчивость
       </button>
     </div>

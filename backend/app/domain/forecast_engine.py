@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from typing import Iterable, Literal
 
@@ -96,6 +96,27 @@ def _summary(level: AlarmLevel, horizon: int, gap_date: str | None, gap_amount: 
     return "Недостаточно данных для прогноза"
 
 
+def _apply_stress(events: Iterable[PotentialEvent], stress_percent: int) -> list[PotentialEvent]:
+    """Стресс снижает потенциальные поступления (0 / 10 / 20)."""
+    if stress_percent <= 0:
+        return list(events)
+    factor = max(0.0, (100 - stress_percent) / 100.0)
+    adjusted: list[PotentialEvent] = []
+    for event in events:
+        if event.direction != "INCOME":
+            adjusted.append(event)
+            continue
+        open_amount = int(event.open_amount * factor)
+        adjusted.append(
+            replace(
+                event,
+                remaining_amount=open_amount,
+                amount=max(event.amount, open_amount),
+            )
+        )
+    return adjusted
+
+
 def build_forecast(
     *,
     as_of: date,
@@ -103,9 +124,12 @@ def build_forecast(
     current_balance: int,
     events: Iterable[PotentialEvent],
     recommended_reserve: int,
+    stress_percent: int = 0,
 ) -> ForecastResult:
     if horizon_days not in (30, 60, 90):
         raise ValueError("horizon_days must be 30, 60 or 90")
+    if stress_percent not in (0, 10, 20):
+        raise ValueError("stress_percent must be 0, 10 or 20")
 
     if current_balance is None:
         return ForecastResult(
@@ -122,7 +146,11 @@ def build_forecast(
             limitations=["Нет актуального остатка по счетам"],
         )
 
-    open_events = [e for e in events if e.open_amount > 0 and e.event_date >= as_of]
+    open_events = [
+        e
+        for e in _apply_stress(events, stress_percent)
+        if e.open_amount > 0 and e.event_date >= as_of
+    ]
     end = as_of + timedelta(days=horizon_days - 1)
 
     by_day_income: dict[date, list[PotentialEvent]] = {}
@@ -187,21 +215,15 @@ def build_forecast(
 
         points.append(ForecastPoint(date=day.isoformat(), balance=running))
 
-    # Прореживание точек для ответа (каждый день на коротком горизонте ок,
-    # на 90 — оставляем ключевые: старт, минимум, разрыв, крупные события, финиш)
-    if horizon_days > 60:
-        keep = {points[0].date, points[-1].date, min_balance_date}
-        if cash_gap_date:
-            keep.add(cash_gap_date)
-        for d in drivers:
-            keep.add(d.date)
-        points = [p for p in points if p.date in keep] or points
+    # Точки по дням нужны фронту для графика — не прореживаем.
 
     limitations = [
         "Учитываются только счета Альфа-Банка и известные регулярные операции",
     ]
     if horizon_days > 60:
         limitations.append("Точность снижается после 60 дней")
+    if stress_percent > 0:
+        limitations.append(f"Применён стресс-сценарий: поступления −{stress_percent}%")
 
     # Сортируем драйверы по |impact| и оставляем топ
     drivers_sorted = sorted(drivers, key=lambda d: abs(d.impact), reverse=True)[:8]

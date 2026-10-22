@@ -4,6 +4,12 @@
 .active-application-card {
   @include card(true);
   padding: 18px 20px;
+  display: block;
+  width: 100%;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  background: inherit;
 
   .card-top {
     @include flex-between;

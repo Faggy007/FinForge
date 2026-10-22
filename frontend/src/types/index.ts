@@ -1,5 +1,5 @@
 export type Scenario = 'gap' | 'growth' | 'stable'
-export type Tab = 'radar' | 'solutions' | 'application' | 'conveyor' | 'feed'
+export type Tab = 'radar' | 'solutions' | 'application' | 'conveyor' | 'feed' | 'profile'
 export type Horizon = 30 | 60 | 90
 export type StressLevel = 0 | -10 | -20
 
@@ -8,8 +8,10 @@ export interface PaymentItem {
   name: string
   subtitle: string
   date: string
+  rawDate?: string
   amount: number
   type: 'income' | 'expense'
+  category?: string
   canSplit?: boolean
   canFactor?: boolean
   isSplit?: boolean

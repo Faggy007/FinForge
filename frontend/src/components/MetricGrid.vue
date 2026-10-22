@@ -1,7 +1,53 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useCabinetState } from '../composables/useCabinetState'
 
-const { isOverdraftActive } = useCabinetState()
+const {
+  isOverdraftActive,
+  balancesData,
+  cashFlowSummary,
+  forecastData,
+  overdraftAmount,
+  formatMoney
+} = useCabinetState()
+
+const totalBalance = computed(() => {
+  const base = Number(balancesData.value.total || 0)
+  return isOverdraftActive.value ? base + overdraftAmount.value : base
+})
+
+const primaryBalance = computed(() => {
+  const accounts = balancesData.value.accounts || []
+  const primary = accounts.find((a: any) => a.isPrimary) || accounts[0]
+  const base = Number(primary?.balance || 0)
+  return isOverdraftActive.value ? base + overdraftAmount.value : base
+})
+
+const taxBalance = computed(() => {
+  const accounts = balancesData.value.accounts || []
+  if (accounts.length < 2) return 0
+  return Number(accounts[1]?.balance || 0)
+})
+
+const gapAmount = computed(() => {
+  if (isOverdraftActive.value) {
+    return Number(forecastData.value.minimumBalance || 0) + overdraftAmount.value
+  }
+  return Number(
+    cashFlowSummary.value.currentDeficitSum ?? forecastData.value.cashGapAmount ?? 0
+  )
+})
+
+const gapDateLabel = computed(() => {
+  const raw = forecastData.value.cashGapDate || forecastData.value.minimumBalanceDate
+  if (!raw || !String(raw).includes('-')) return '—'
+  const parts = String(raw).split('-')
+  const months = ['', 'янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек']
+  return `${parseInt(parts[2], 10)} ${months[parseInt(parts[1], 10)] || parts[1]}`
+})
+
+const incomeTotal = computed(() => Number(cashFlowSummary.value.potentialIncome || 0))
+const incomeCount = computed(() => Number(cashFlowSummary.value.potentialIncomeCount || 0))
 </script>
 
 <template>
@@ -9,34 +55,34 @@ const { isOverdraftActive } = useCabinetState()
     <div class="metric-grid__card">
       <div class="card-header">
         <span class="card-title">Остаток на счетах</span>
-        <span class="card-meta">р/с •4821</span>
+        <span class="card-meta">р/с {{ (balancesData.accounts?.[0]?.maskedNumber || '•••• ----').replace('•••• ', '•') }}</span>
       </div>
       <div class="card-amount">
-        {{ isOverdraftActive ? '3 690 000 ₽' : '2 830 000 ₽' }}
+        {{ formatMoney(totalBalance) }}
       </div>
       <div class="card-footer">
         <div class="sub-item">
           <span>Основной:</span>
-          <strong>{{ isOverdraftActive ? '3 310 000 ₽' : '2 450 000 ₽' }}</strong>
+          <strong>{{ formatMoney(primaryBalance) }}</strong>
         </div>
-        <div class="sub-item">
+        <div class="sub-item" v-if="taxBalance > 0">
           <span>Налоговый:</span>
-          <strong>380 000 ₽</strong>
+          <strong>{{ formatMoney(taxBalance) }}</strong>
         </div>
       </div>
     </div>
 
-    <div :class="['metric-grid__card', !isOverdraftActive && 'metric-grid__card--alert']">
+    <div :class="['metric-grid__card', !isOverdraftActive && gapAmount < 0 && 'metric-grid__card--alert']">
       <div class="card-header">
         <span class="card-title">Прогноз разрыва</span>
-        <span class="card-meta">03 ноября</span>
+        <span class="card-meta">{{ gapDateLabel }}</span>
       </div>
-      <div :class="['card-amount', isOverdraftActive ? 'text-[#01A53D]' : 'text-alfa-red']">
-        {{ isOverdraftActive ? '+420 000 ₽' : '−860 000 ₽' }}
+      <div :class="['card-amount', gapAmount >= 0 ? 'text-[#01A53D]' : 'text-alfa-red']">
+        {{ gapAmount > 0 ? '+' : '' }}{{ formatMoney(gapAmount) }}
       </div>
       <div class="card-footer">
         <span class="text-xs text-alfa-slate">
-          {{ isOverdraftActive ? 'Овердрафт «Экспресс» активен' : 'Списания СеверСталь + ЕНП' }}
+          {{ isOverdraftActive ? 'Овердрафт «Экспресс» активен' : (forecastData.summary || 'Прогноз по календарю') }}
         </span>
       </div>
     </div>
@@ -44,29 +90,14 @@ const { isOverdraftActive } = useCabinetState()
     <div class="metric-grid__card">
       <div class="card-header">
         <span class="card-title">Плановые поступления</span>
-        <span class="card-meta">до 12 ноя</span>
+        <span class="card-meta">{{ incomeCount }} событий</span>
       </div>
       <div class="card-amount text-[#01A53D]">
-        +1 950 000 ₽
+        +{{ formatMoney(incomeTotal) }}
       </div>
       <div class="card-footer">
         <span class="text-xs text-alfa-slate">
-          2 накладных: ООО «Вектор-Снаб» и эквайринг
-        </span>
-      </div>
-    </div>
-
-    <div class="metric-grid__card">
-      <div class="card-header">
-        <span class="card-title">Лимит овердрафта</span>
-        <span class="card-meta">14.5% годовых</span>
-      </div>
-      <div class="card-amount">
-        1 500 000 ₽
-      </div>
-      <div class="card-footer">
-        <span class="text-xs text-alfa-slate">
-          Предодобрено без залога и поручительства
+          Потенциальный слой платежного календаря
         </span>
       </div>
     </div>

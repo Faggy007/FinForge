@@ -1,8 +1,16 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useCabinetState } from '../composables/useCabinetState'
 import type { Tab } from '../types'
 
-const { activeTab } = useCabinetState()
+const { activeTab, activeApplication, feedItems } = useCabinetState()
+
+const scoreBadge = computed(() => {
+  const score = activeApplication.value?.score || activeApplication.value?.scoring?.score
+  return score ? String(score) : '842'
+})
+
+const feedBadge = computed(() => Math.max(feedItems.value.length, 2))
 
 function setTab(tab: Tab) {
   activeTab.value = tab
@@ -71,7 +79,7 @@ function setTab(tab: Tab) {
           </svg>
           <span>Скоринг и конвейер</span>
         </span>
-        <span class="badge-num badge-num--green">842</span>
+        <span class="badge-num badge-num--green">{{ scoreBadge }}</span>
       </button>
 
       <button @click="setTab('feed')" :class="['sidebar-nav-btn', activeTab === 'feed' && 'tab-active']">
@@ -82,21 +90,23 @@ function setTab(tab: Tab) {
           </svg>
           <span>Лента событий</span>
         </span>
-        <span class="badge-num badge-num--red">2</span>
+        <span class="badge-num badge-num--red">{{ feedBadge }}</span>
       </button>
 
       <div class="nav-tools-divider">
         <div class="nav-section-title">
-          Организация
+          Настройки
         </div>
-        
-        <div class="sidebar-company-card">
-          <div class="company-name">ООО «Вектор»</div>
-          <div class="company-sub">ИНН 5401234567 · р/с •4821</div>
-          <div class="company-status">
-            <span>Клиент с 2022 года</span>
-          </div>
-        </div>
+
+        <button @click="setTab('profile')" :class="['sidebar-nav-btn', activeTab === 'profile' && 'tab-active']">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 shrink-0 text-current" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+            <span>Профиль и данные</span>
+          </span>
+        </button>
       </div>
     </nav>
   </aside>

@@ -1,18 +1,68 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useCabinetState } from '../composables/useCabinetState'
 
-const { showAdjustModal, toast } = useCabinetState()
+const {
+  showAdjustModal,
+  payments,
+  adjustingEventId,
+  saveAdjustedEvent,
+  toast
+} = useCabinetState()
 
-const counterparty = ref('ООО «Вектор-Снаб» (Дебиторская задолженность)')
-const amount = ref('750 000 ₽')
+const counterparty = ref('ООО «Вектор-Снаб»')
+const amount = ref('750000')
 const date = ref('2026-11-08')
 const documentBase = ref('Договор поставки № 104 с графиком')
 const obligationType = ref('plan')
+const saving = ref(false)
 
-function saveAndRecalc() {
-  toast('Дата платежа скорректирована. Прогноз ликвидности пересчитан.')
-  showAdjustModal.value = false
+function parseUiDate(raw: string): string {
+  if (!raw) return '2026-11-08'
+  if (raw.includes('-') && raw.length >= 10) return raw.slice(0, 10)
+  const months: Record<string, string> = {
+    янв: '01', фев: '02', мар: '03', апр: '04', май: '05', июн: '06',
+    июл: '07', авг: '08', сен: '09', окт: '10', ноя: '11', дек: '12'
+  }
+  const parts = raw.trim().split(/\s+/)
+  if (parts.length >= 2) {
+    const day = parts[0].padStart(2, '0')
+    const mon = months[parts[1].slice(0, 3).toLowerCase()] || '11'
+    return `2026-${mon}-${day}`
+  }
+  return '2026-11-08'
+}
+
+watch(showAdjustModal, (open) => {
+  if (!open) return
+  const event = payments.value.find((p) => p.id === adjustingEventId.value) ||
+    payments.value.find((p) => p.canFactor) ||
+    payments.value[0]
+  if (!event) return
+  counterparty.value = event.name
+  amount.value = String(Math.abs(event.amount))
+  date.value = parseUiDate(String(event.date || ''))
+})
+
+async function saveAndRecalc() {
+  const parsedAmount = Number(String(amount.value).replace(/[^\d]/g, ''))
+  if (!parsedAmount || !date.value) {
+    toast('Укажите сумму и дату')
+    return
+  }
+  saving.value = true
+  try {
+    await saveAdjustedEvent({
+      title: counterparty.value,
+      amount: parsedAmount,
+      date: date.value,
+      requirement: obligationType.value === 'mandatory' ? 'MANDATORY' : 'PLANNED'
+    })
+  } catch {
+    toast('Не удалось сохранить изменение события')
+  } finally {
+    saving.value = false
+  }
 }
 </script>
 
@@ -47,7 +97,7 @@ function saveAndRecalc() {
         </div>
 
         <div>
-          <label class="font-medium text-[#5F5F66] block mb-1">Основание документа (финансовый слой):</label>
+          <label class="font-medium text-[#5F5F66] block mb-1">Основание документа:</label>
           <select v-model="documentBase" class="input-alfa w-full">
             <option>Договор поставки № 104 с графиком</option>
             <option>Выставленный счёт на оплату</option>
@@ -60,7 +110,7 @@ function saveAndRecalc() {
         <div>
           <label class="font-medium text-[#5F5F66] block mb-1">Характер операции:</label>
           <select v-model="obligationType" class="input-alfa w-full">
-            <option value="plan">Плановое (переносимое при необходимости)</option>
+            <option value="plan">Плановое (переносимое)</option>
             <option value="mandatory">Обязательное (фиксированный срок)</option>
           </select>
         </div>
@@ -68,7 +118,9 @@ function saveAndRecalc() {
 
       <div class="mt-6 flex justify-end gap-2.5 pt-4 border-t border-[#E7E8EB]">
         <button @click="showAdjustModal = false" class="btn-alfa-secondary text-xs">Отмена</button>
-        <button @click="saveAndRecalc" class="btn-alfa-primary text-xs">Пересчитать прогноз</button>
+        <button @click="saveAndRecalc" class="btn-alfa-primary text-xs" :disabled="saving">
+          {{ saving ? 'Сохранение...' : 'Пересчитать прогноз' }}
+        </button>
       </div>
     </div>
   </div>

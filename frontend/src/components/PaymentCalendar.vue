@@ -12,14 +12,17 @@ const {
   showEventDialog,
   toggleSplit,
   toggleFactoring,
-  toast
+  openAdjustModal,
+  exportCalendarCsv
 } = useCabinetState()
 
 const mode = ref<'list' | 'grid'>('list')
 
-function exportToExcel() {
-  toast('Платёжный календарь выгружен в формате Excel (1С:Предприятие)')
-}
+const calendarStats = computed(() => {
+  const items = payments.value.filter((p) => !p.isDeficitPeak)
+  const total = items.reduce((sum, p) => sum + Math.abs(p.amount), 0)
+  return { count: items.length, total }
+})
 
 const markedDays: Record<number, 'income' | 'expense'> = {
   4: 'expense',
@@ -134,7 +137,7 @@ const calendarDays = computed(() => {
                   </button>
                   <button
                     v-if="!item.canSplit && !item.canFactor"
-                    @click="showEventDialog = true"
+                    @click="openAdjustModal(item.id)"
                     class="btn-row-action text-alfa-slate"
                   >
                     Изменить
@@ -204,10 +207,11 @@ const calendarDays = computed(() => {
 
     <div class="payment-calendar__footer">
       <div class="text-xs text-alfa-slate">
-        Всего плановых операций: <strong>5</strong> на сумму <strong>3 080 000 ₽</strong>
+        Всего плановых операций: <strong>{{ calendarStats.count }}</strong> на сумму
+        <strong>{{ calendarStats.total.toLocaleString('ru-RU') }} ₽</strong>
       </div>
-      <button @click="exportToExcel" class="btn-export">
-        Выгрузить реестр в 1С / Excel →
+      <button @click="exportCalendarCsv" class="btn-export">
+        Выгрузить реестр в Excel →
       </button>
     </div>
   </div>

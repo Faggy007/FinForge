@@ -5,7 +5,6 @@ import type { Tab } from './types'
 
 import Sidebar from './components/Sidebar.vue'
 import Header from './components/Header.vue'
-import CompanyStrip from './components/CompanyStrip.vue'
 import ProactiveBanner from './components/ProactiveBanner.vue'
 
 import RadarView from './views/RadarView.vue'
@@ -13,6 +12,7 @@ import SolutionsView from './views/SolutionsView.vue'
 import ApplicationView from './views/ApplicationView.vue'
 import ConveyorView from './views/ConveyorView.vue'
 import FeedView from './views/FeedView.vue'
+import ProfileView from './views/ProfileView.vue'
 
 import ExpressSignModal from './components/ExpressSignModal.vue'
 import AdjustModal from './components/AdjustModal.vue'
@@ -31,11 +31,15 @@ const currentView = computed(() => {
       return ConveyorView
     case 'feed':
       return FeedView
+    case 'profile':
+      return ProfileView
     case 'radar':
     default:
       return RadarView
   }
 })
+
+const showBanner = computed(() => activeTab.value !== 'profile')
 
 function setTab(tab: Tab) {
   activeTab.value = tab
@@ -82,12 +86,17 @@ function setTab(tab: Tab) {
           >
             События
           </button>
+          <button
+            @click="setTab('profile')"
+            :class="['fin-app__subnav-tab', activeTab === 'profile' && 'fin-app__subnav-tab--active']"
+          >
+            Профиль
+          </button>
         </nav>
       </div>
 
       <main class="fin-app__main">
-        <CompanyStrip />
-        <ProactiveBanner />
+        <ProactiveBanner v-if="showBanner" />
         <component :is="currentView" />
       </main>
     </div>

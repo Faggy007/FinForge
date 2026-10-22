@@ -6,7 +6,12 @@ const {
   showExpressModal,
   overdraftAmount,
   overdraftTerm,
-  activateOverdraft
+  companyData,
+  startExpressApplication,
+  submitCurrentApplication,
+  signCurrentApplication,
+  activeApplication,
+  toast
 } = useCabinetState()
 
 type ModalStep = 'request' | 'processing' | 'decision' | 'success'
@@ -16,6 +21,7 @@ const agreeBki = ref(true)
 const agreeOffer = ref(true)
 const smsCode = ref('1234')
 const processingProgress = ref(0)
+const errorText = ref('')
 let timer: any = null
 
 const costOverdraft = computed(() => {
@@ -23,28 +29,48 @@ const costOverdraft = computed(() => {
   return `~${cost.toLocaleString('ru-RU')} ₽`
 })
 
+const offerAmount = computed(() => {
+  const offer = activeApplication.value?.offer
+  return Number(offer?.approvedAmount || overdraftAmount.value)
+})
+
 function formatAmount(val: number) {
   return `${val.toLocaleString('ru-RU')} ₽`
 }
 
-function sendRequest() {
+async function sendRequest() {
+  if (!agreeBki.value) {
+    errorText.value = 'Нужно согласие на запрос в БКИ'
+    return
+  }
+  errorText.value = ''
   step.value = 'processing'
-  processingProgress.value = 15
+  processingProgress.value = 20
 
-  timer = setTimeout(() => {
-    processingProgress.value = 65
+  try {
+    await startExpressApplication()
+    processingProgress.value = 55
+    const result = await submitCurrentApplication()
+    processingProgress.value = 100
     timer = setTimeout(() => {
-      processingProgress.value = 100
-      timer = setTimeout(() => {
-        step.value = 'decision'
-      }, 400)
-    }, 700)
-  }, 600)
+      step.value = result?.status === 'REJECTED' ? 'decision' : 'decision'
+    }, 350)
+  } catch (err: any) {
+    errorText.value = err?.message || 'Ошибка отправки заявки'
+    step.value = 'request'
+    processingProgress.value = 0
+    toast('Не удалось отправить заявку — проверьте бэкенд и моки')
+  }
 }
 
-function handleSign() {
-  activateOverdraft()
-  step.value = 'success'
+async function handleSign() {
+  if (!agreeOffer.value || smsCode.value.length < 4) return
+  try {
+    await signCurrentApplication()
+    step.value = 'success'
+  } catch {
+    toast('Подписание не удалось')
+  }
 }
 
 function handleFinish() {
@@ -52,6 +78,7 @@ function handleFinish() {
   setTimeout(() => {
     step.value = 'request'
     processingProgress.value = 0
+    errorText.value = ''
   }, 300)
 }
 
@@ -61,6 +88,7 @@ function handleClose() {
   setTimeout(() => {
     step.value = 'request'
     processingProgress.value = 0
+    errorText.value = ''
   }, 300)
 }
 </script>
@@ -85,7 +113,7 @@ function handleClose() {
               <span v-else>Лимит подключен</span>
             </h3>
             <div class="text-[11px] text-[#5F5F66]">
-              ООО «Вектор» · р/с •4821
+              {{ companyData.name || 'Организация' }} · {{ companyData.accountNumber || 'р/с' }}
             </div>
           </div>
         </div>
@@ -107,163 +135,74 @@ function handleClose() {
             <span class="font-medium text-[#121213]">{{ overdraftTerm }} дней</span>
           </div>
           <div class="flex justify-between items-center">
-            <span class="text-[#5F5F66]">Цель:</span>
-            <span class="font-medium text-[#121213]">Покрытие кассового разрыва (03.11)</span>
-          </div>
-          <div class="flex justify-between items-center">
-            <span class="text-[#5F5F66]">Счет обслуживания:</span>
-            <span class="font-medium text-[#121213]">40702810900000004821</span>
+            <span class="text-[#5F5F66]">Переплата:</span>
+            <span class="font-medium text-[#121213]">{{ costOverdraft }}</span>
           </div>
         </div>
 
-        <div class="p-3 bg-[#F8F9FA] border border-[#E7E8EB] rounded-xl text-[11px] space-y-1 text-[#5F5F66]">
-          <div>Данные организации предзаполнены из учетной карточки Альфа-Бизнес.</div>
-          <div>Справки и финансовая отчетность не требуются.</div>
-        </div>
-
-        <label class="flex items-start gap-2.5 text-xs text-[#121213] cursor-pointer">
-          <input type="checkbox" v-model="agreeBki" class="mt-0.5 accent-alfa-red" />
-          <span class="leading-relaxed">
-            Подтверждаю актуальность реквизитов и даю согласие на запрос кредитного отчета в БКИ и оценку финансового состояния компании
-          </span>
+        <label class="flex items-start gap-2.5 text-xs cursor-pointer">
+          <input v-model="agreeBki" type="checkbox" class="mt-0.5 rounded text-[#EF3124]" />
+          <span>Согласие на получение кредитного отчета БКИ и обработку данных заявки.</span>
         </label>
+        <div v-if="errorText" class="text-xs text-[#EF3124]">{{ errorText }}</div>
 
-        <div class="pt-2 flex justify-end gap-2 border-t border-[#E7E8EB]">
+        <div class="flex justify-end gap-2.5 pt-2">
           <button @click="handleClose" class="btn-alfa-secondary text-xs">Отмена</button>
-          <button
-            @click="sendRequest"
-            :disabled="!agreeBki"
-            class="btn-alfa-accent text-xs py-2 px-4"
-          >
-            Отправить запрос в Альфа-Банк
+          <button @click="sendRequest" class="btn-alfa-primary text-xs" :disabled="!agreeBki">
+            Отправить в конвейер
           </button>
         </div>
       </div>
 
-      <div v-else-if="step === 'processing'" class="py-6 space-y-5 text-center">
-        <div>
-          <div class="text-xs text-alfa-slate font-num uppercase tracking-wider">
-            Запрос № REQ-2026-9042
-          </div>
-          <div class="text-sm font-medium text-alfa-dark-text mt-1 font-heading">
-            Банк проводит автоматический скоринг заявки
-          </div>
+      <div v-else-if="step === 'processing'" class="mt-5 space-y-3">
+        <div class="text-xs text-[#5F5F66]">Проверки компании, БКИ и скоринг...</div>
+        <div class="h-2 bg-[#EDEEF0] rounded-full overflow-hidden">
+          <div class="h-full bg-[#EF3124] transition-all" :style="{ width: processingProgress + '%' }"></div>
         </div>
-
-        <div class="w-full bg-[#EDEEF0] h-1.5 rounded-full overflow-hidden">
-          <div
-            class="bg-alfa-red h-full transition-all duration-500 ease-out"
-            :style="{ width: `${processingProgress}%` }"
-          ></div>
-        </div>
-
-        <div class="text-left bg-[#F2F3F5] p-3.5 rounded-xl space-y-2 text-xs font-num">
-          <div class="flex items-center justify-between">
-            <span class="text-alfa-slate">1. Проверка стоп-факторов и ФНС:</span>
-            <span class="text-[#01A53D] font-medium" v-if="processingProgress >= 20">Пройдено</span>
-            <span class="text-alfa-slate" v-else>Проверка...</span>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-alfa-slate">2. Анализ кредитной истории в БКИ:</span>
-            <span class="text-[#01A53D] font-medium" v-if="processingProgress >= 60">Зеленый коридор</span>
-            <span class="text-alfa-slate" v-else>Ожидание...</span>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-alfa-slate">3. Скоринг оборотов компании:</span>
-            <span class="text-[#01A53D] font-medium" v-if="processingProgress >= 90">842 / 1000 баллов</span>
-            <span class="text-alfa-slate" v-else>Ожидание...</span>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-alfa-slate">4. Формирование индивидуальной оферты:</span>
-            <span class="text-[#01A53D] font-medium" v-if="processingProgress === 100">Готово</span>
-            <span class="text-alfa-slate" v-else>Ожидание...</span>
-          </div>
-        </div>
-
-        <div class="text-[11px] text-alfa-slate">
-          Обработка занимает до 2 секунд · Решение формируется автоматически
-        </div>
+        <div class="text-[11px] font-num text-[#121213]">{{ processingProgress }}%</div>
       </div>
 
-      <div v-else-if="step === 'decision'" class="space-y-4 mt-4">
-        <div class="p-3.5 bg-[#F2F3F5] rounded-xl text-xs space-y-2 font-num">
-          <div class="flex justify-between items-center">
-            <span class="text-alfa-slate">Статус решения:</span>
-            <span class="font-medium text-[#01A53D]">Одобрено Альфа-Банком</span>
+      <div v-else-if="step === 'decision'" class="mt-4 space-y-4">
+        <div class="p-3.5 rounded-xl border border-[#E7E8EB] bg-[#F8F9FA] text-xs space-y-2">
+          <div class="font-medium text-[#121213]">
+            Статус: {{ activeApplication?.status || 'APPROVED' }}
           </div>
-          <div class="flex justify-between items-center">
-            <span class="text-alfa-slate">Одобренный лимит:</span>
-            <span class="font-semibold text-alfa-dark-text text-sm">{{ formatAmount(overdraftAmount) }}</span>
+          <div class="font-num">
+            Одобренный лимит:
+            <strong class="text-[#17D055]">{{ formatAmount(offerAmount) }}</strong>
           </div>
-          <div class="flex justify-between items-center">
-            <span class="text-alfa-slate">Процентная ставка:</span>
-            <span class="font-medium text-alfa-dark-text">14.5% годовых</span>
-          </div>
-          <div class="flex justify-between items-center">
-            <span class="text-alfa-slate">Расчетная переплата:</span>
-            <span class="font-medium text-alfa-dark-text">{{ costOverdraft }} за {{ overdraftTerm }} дней</span>
-          </div>
-          <div class="flex justify-between items-center">
-            <span class="text-alfa-slate">Порядок погашения:</span>
-            <span class="font-medium text-alfa-dark-text">Автоматически с поступлений выручки</span>
+          <div class="text-[#5F5F66]">
+            {{ activeApplication?.statusMessage || 'Можно подписать предложение банка' }}
           </div>
         </div>
 
-        <div class="p-3 bg-[#F8F9FA] border border-[#E7E8EB] rounded-xl text-xs flex justify-between items-center">
-          <div>
-            <div class="font-medium text-alfa-dark-text">Индивидуальные условия договора</div>
-            <div class="text-[11px] text-alfa-slate">Оферта № ОВ-2026-9042 от 22.10.2026</div>
-          </div>
-          <button class="text-xs text-alfa-red hover:underline font-medium">Скачать PDF</button>
-        </div>
-
-        <label class="flex items-start gap-2.5 text-xs text-[#121213] cursor-pointer">
-          <input type="checkbox" v-model="agreeOffer" class="mt-0.5 accent-alfa-red" />
-          <span class="leading-relaxed">
-            Ознакомлен и согласен с индивидуальными условиями кредитного договора овердрафта и тарифами банка
-          </span>
+        <label class="flex items-start gap-2.5 text-xs cursor-pointer">
+          <input v-model="agreeOffer" type="checkbox" class="mt-0.5 rounded text-[#EF3124]" />
+          <span>Принимаю условия оферты и подписываю простой электронной подписью.</span>
         </label>
+        <div>
+          <label class="text-[10px] uppercase text-[#5F5F66] font-semibold">Код из СМС</label>
+          <input v-model="smsCode" class="input-alfa w-full mt-1 font-num" maxlength="6" />
+        </div>
 
-        <div class="space-y-2 text-xs pt-1">
-          <label class="font-medium text-alfa-dark-text block">
-            Код подтверждения из СМС:
-          </label>
-          <div class="flex gap-2">
-            <input
-              type="text"
-              maxlength="4"
-              v-model="smsCode"
-              class="input-alfa w-24 text-center font-num font-semibold text-base tracking-widest text-[#121213]"
-            />
-            <button
-              @click="handleSign"
-              :disabled="!agreeOffer || smsCode.length < 4"
-              class="btn-alfa-accent flex-1 text-xs py-2"
-            >
-              Подписать договор и открыть лимит
-            </button>
-          </div>
-          <div class="text-[11px] text-alfa-slate">
-            СМС с кодом подтверждения отправлено директору: +7 (913) •••-45-89
-          </div>
+        <div class="flex justify-end gap-2.5">
+          <button @click="handleClose" class="btn-alfa-secondary text-xs">Позже</button>
+          <button
+            @click="handleSign"
+            class="btn-alfa-primary text-xs"
+            :disabled="!agreeOffer || activeApplication?.status === 'REJECTED'"
+          >
+            Подписать и открыть лимит
+          </button>
         </div>
       </div>
 
-      <div v-else class="py-4 space-y-4">
-        <div class="p-4 bg-[#F2F3F5] rounded-xl text-xs space-y-2 font-num">
-          <div class="font-medium text-sm text-[#01A53D]">
-            Лимит овердрафта успешно подключен к расчетному счету
-          </div>
-          <div class="text-alfa-slate leading-relaxed">
-            Кредитный лимит {{ formatAmount(overdraftAmount) }} активирован для р/с 40702810900000004821. Плановые платежи в пользу ООО «СеверСталь» и ЕНП защищены от срыва, кассовый разрыв ликвидирован.
-          </div>
+      <div v-else class="mt-5 space-y-4 text-center">
+        <div class="text-sm font-medium text-[#121213] font-heading">Лимит овердрафта открыт</div>
+        <div class="text-xs text-[#5F5F66]">
+          {{ formatAmount(offerAmount) }} доступны на счёте {{ companyData.accountNumber || '' }}
         </div>
-
-        <div class="flex justify-end pt-2 border-t border-[#E7E8EB]">
-          <button @click="handleFinish" class="btn-alfa-primary text-xs py-2 px-5">
-            Перейти к дашборду
-          </button>
-        </div>
+        <button @click="handleFinish" class="btn-alfa-primary text-xs py-2 px-5">Готово</button>
       </div>
     </div>
   </div>

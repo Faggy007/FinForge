@@ -16,6 +16,7 @@ def get_forecast(
     ctx: Annotated[BankContext, Depends(get_bank_context)],
     db: Annotated[Session, Depends(get_db)],
     days: Annotated[int, Query()] = 60,
+    stress_percent: Annotated[int, Query(alias="stressPercent")] = 0,
 ):
     if days not in (30, 60, 90):
         raise HTTPException(
@@ -26,8 +27,19 @@ def get_forecast(
                 "correlationId": ctx.correlation_id,
             },
         )
+    if stress_percent not in (0, 10, 20):
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "code": "INVALID_STRESS",
+                "message": "Допустимы значения stressPercent: 0, 10, 20",
+                "correlationId": ctx.correlation_id,
+            },
+        )
     try:
-        return build_forecast_response(db, ctx, days=days)
+        return build_forecast_response(
+            db, ctx, days=days, stress_percent=stress_percent
+        )
     except CustomerDataError as exc:
         raise HTTPException(
             status_code=503,

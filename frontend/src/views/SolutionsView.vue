@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useCabinetState } from '../composables/useCabinetState'
 
 const {
   activeTab,
+  activeScenario,
   overdraftAmount,
   overdraftTerm,
   showExpressModal,
@@ -11,12 +12,21 @@ const {
   toast
 } = useCabinetState()
 
-const mode = ref<'stability' | 'growth'>('stability')
+const mode = ref<'stability' | 'growth'>(activeScenario.value === 'growth' ? 'growth' : 'stability')
+
+watch(activeScenario, (scen) => {
+  mode.value = scen === 'growth' ? 'growth' : 'stability'
+})
 
 const costOverdraft = computed(() => {
   const cost = Math.round(overdraftAmount.value * 0.145 * (overdraftTerm.value / 365))
   return `~${cost.toLocaleString('ru-RU')} ₽`
 })
+
+function setMode(next: 'stability' | 'growth') {
+  mode.value = next
+  activeScenario.value = next === 'growth' ? 'growth' : 'gap'
+}
 
 function selectVkl() {
   toast('Возобновляемая кредитная линия (ВКЛ) выбрана. Переход к заявке...')
@@ -45,13 +55,13 @@ function selectGrowthCredit() {
         <div class="solutions-view__header-actions">
           <div class="solutions-view__header-toggle">
             <button
-              @click="mode = 'stability'"
+              @click="setMode('stability')"
               :class="[mode === 'stability' && 'active']"
             >
               Для устойчивости (разрыв)
             </button>
             <button
-              @click="mode = 'growth'"
+              @click="setMode('growth')"
               :class="[mode === 'growth' && 'active']"
             >
               Для развития бизнеса

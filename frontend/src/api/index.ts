@@ -94,6 +94,12 @@ export interface DashboardData {
     isFactored?: boolean
     isDeficitPeak?: boolean
   }>
+  cashFlowHistory?: Array<{
+    month: string
+    income: number
+    expense: number
+    netCashFlow: number
+  }>
   activeApplication: any
   overrides?: {
     isOverdraftActive?: boolean
@@ -118,8 +124,10 @@ export interface DashboardData {
 }
 
 export const api = {
-  async getDashboard(forecastDays = 60): Promise<DashboardData> {
-    return request<DashboardData>(`/dashboard?forecastDays=${forecastDays}`)
+  async getDashboard(forecastDays = 60, stressPercent = 0): Promise<DashboardData> {
+    return request<DashboardData>(
+      `/dashboard?forecastDays=${forecastDays}&stressPercent=${Math.abs(stressPercent)}`
+    )
   },
 
   async syncDashboard(): Promise<{ status?: string; syncedAt?: string; completedAt?: string }> {
@@ -128,8 +136,10 @@ export const api = {
     })
   },
 
-  async getForecast(days = 60) {
-    return request(`/forecast?days=${days}`)
+  async getForecast(days = 60, stressPercent = 0) {
+    return request(
+      `/forecast?days=${days}&stressPercent=${Math.abs(stressPercent)}`
+    )
   },
 
   async getCashFlowEvents(from?: string, to?: string) {
@@ -201,19 +211,78 @@ export const api = {
     })
   },
 
-  async createApplication(payload: Record<string, any>) {
-    return request('/financing/intents', {
+  async createSimulation(payload: Record<string, any>) {
+    return request<any>('/financing/simulations', {
       method: 'POST',
-      body: JSON.stringify({
-        purpose: payload.purpose || 'CASH_GAP',
-        requestedAmount: payload.amount || 860000,
-        description: payload.productName || 'Заявка на финансирование',
-      }),
+      headers: { 'Idempotency-Key': crypto.randomUUID() },
+      body: JSON.stringify(payload),
+    })
+  },
+
+  async createDraft(payload: Record<string, any>) {
+    return request<any>('/loan-applications/drafts', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': crypto.randomUUID() },
+      body: JSON.stringify(payload),
+    })
+  },
+
+  async createApplication(payload: Record<string, any>) {
+    const simulation = await this.createSimulation({
+      productCode: payload.productType || payload.productCode || 'OVERDRAFT',
+      productName: payload.productName || 'Овердрафт «Экспресс»',
+      amount: payload.amount || 860000,
+      termMonths: payload.termMonths || 1,
+      purpose: payload.purpose || 'CASH_GAP',
+    })
+    return this.createDraft({
+      simulationId: simulation.simulationId,
+      source: payload.source || 'EXPRESS',
+      purposeDescription: payload.description || payload.productName,
+      termDays: payload.termDays,
+    })
+  },
+
+  async patchApplication(applicationId: string, payload: Record<string, any>) {
+    return request(`/loan-applications/${applicationId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    })
+  },
+
+  async acceptConsent(applicationId: string) {
+    return request(`/loan-applications/${applicationId}/consents`, {
+      method: 'POST',
+      headers: { 'Idempotency-Key': crypto.randomUUID() },
+      body: JSON.stringify({ type: 'CREDIT_BUREAU_REQUEST', accepted: true }),
+    })
+  },
+
+  async reviewApplication(applicationId: string) {
+    return request(`/loan-applications/${applicationId}/review`)
+  },
+
+  async submitApplication(applicationId: string) {
+    return request(`/loan-applications/${applicationId}/submit`, {
+      method: 'POST',
+      headers: { 'Idempotency-Key': crypto.randomUUID() },
+    })
+  },
+
+  async getApplication(applicationId: string) {
+    return request(`/loan-applications/${applicationId}`)
+  },
+
+  async signApplication(applicationId: string) {
+    return request(`/loan-applications/${applicationId}/sign`, {
+      method: 'POST',
+      headers: { 'Idempotency-Key': crypto.randomUUID() },
     })
   },
 
   async getActiveApplication() {
-    return request('/credit-applications/active')
+    const data: any = await request('/credit-applications/active')
+    return data?.application || data
   },
 
   async getFeed(limit = 10) {

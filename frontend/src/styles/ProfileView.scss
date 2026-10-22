@@ -1,0 +1,235 @@
+@use './variables' as *;
+@use './mixins' as *;
+
+.profile-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  &__header {
+    @include flex-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  &__title {
+    font-size: 18px;
+    font-weight: 600;
+    color: $alfa-dark-text;
+    font-family: $font-styrene;
+    font-feature-settings: 'ss01';
+  }
+
+  &__subtitle {
+    margin-top: 4px;
+    font-size: 12px;
+    color: $alfa-slate;
+  }
+
+  &__tabs {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    background: #EDEEF0;
+    border: 1px solid $alfa-border;
+    border-radius: 10px;
+    width: fit-content;
+
+    .tab {
+      border: 0;
+      background: transparent;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      color: $alfa-slate;
+      cursor: pointer;
+
+      &.active {
+        background: #fff;
+        color: $alfa-dark-text;
+        box-shadow: 0 1px 2px rgba(18, 18, 19, 0.06);
+      }
+    }
+  }
+
+  &__card {
+    @include card(true);
+    padding: 20px;
+  }
+
+  &__card-head {
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid $alfa-border;
+
+    .eyebrow {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: $alfa-red;
+    }
+
+    .name {
+      margin-top: 4px;
+      font-size: 16px;
+      font-weight: 600;
+      color: $alfa-dark-text;
+      font-family: $font-styrene;
+      font-feature-settings: 'ss01';
+    }
+
+    .meta {
+      margin-top: 2px;
+      font-size: 12px;
+      color: $alfa-slate;
+    }
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 11px;
+      color: $alfa-slate;
+
+      span {
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        font-size: 10px;
+      }
+    }
+
+    @media (max-width: 768px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  &__actions {
+    margin-top: 16px;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  &__add-row {
+    display: grid;
+    grid-template-columns: 1.4fr 0.9fr 0.8fr 1fr auto;
+    gap: 8px;
+    margin-bottom: 14px;
+
+    @media (max-width: 900px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  &__table {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    .row {
+      @include flex-between;
+      gap: 12px;
+      padding: 12px;
+      border: 1px solid $alfa-border;
+      border-radius: 10px;
+      background: #F8F9FA;
+    }
+
+    .row-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: $alfa-dark-text;
+    }
+
+    .row-meta {
+      margin-top: 2px;
+      font-size: 11px;
+      color: $alfa-slate;
+    }
+
+    .row-side {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .role {
+      font-size: 11px;
+      font-weight: 600;
+      color: $alfa-dark-text;
+      background: #fff;
+      border: 1px solid $alfa-border;
+      border-radius: 999px;
+      padding: 4px 8px;
+    }
+
+    .btn-row {
+      border: 0;
+      background: transparent;
+      color: $alfa-slate;
+      font-size: 11px;
+      cursor: pointer;
+      text-decoration: underline;
+
+      &:hover {
+        color: $alfa-red;
+      }
+    }
+  }
+
+  &__sources {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    .source {
+      @include flex-between;
+      gap: 12px;
+      padding: 14px;
+      border: 1px solid $alfa-border;
+      border-radius: 12px;
+      background: #F8F9FA;
+    }
+
+    .source-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: $alfa-dark-text;
+    }
+
+    .source-meta {
+      margin-top: 2px;
+      font-size: 11px;
+      color: $alfa-slate;
+    }
+
+    .source-side {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .status {
+      font-size: 11px;
+      font-weight: 600;
+
+      &.ok {
+        color: #01A53D;
+      }
+
+      &.off {
+        color: $alfa-slate;
+      }
+    }
+  }
+}
