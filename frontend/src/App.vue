@@ -44,48 +44,48 @@ function setTab(tab: Tab) {
 </script>
 
 <template>
-  <div class="min-h-screen flex bg-[#F2F4F7] text-[#0B1F35] font-sans antialiased">
+  <div class="fin-app">
     <Sidebar />
 
-    <div class="main-content-layout flex-1 lg:ml-[260px] min-h-screen flex flex-col min-w-0">
+    <div class="fin-app__body">
       <Header />
 
-      <div class="lg:hidden border-b border-[#E4E6EA] px-4 bg-white overflow-x-auto no-scrollbar">
-        <nav class="flex items-center space-x-1 py-1 text-xs">
+      <div class="lg:hidden fin-app__subnav">
+        <nav class="fin-app__subnav-inner">
           <button
             @click="setTab('radar')"
-            :class="['px-2.5 py-1.5 whitespace-nowrap transition-colors', activeTab === 'radar' ? 'font-bold text-[#0B1F35] border-b-2 border-[#EF3124]' : 'font-medium text-[#505759]']"
+            :class="['fin-app__subnav-tab', activeTab === 'radar' && 'fin-app__subnav-tab--active']"
           >
             Радар
           </button>
           <button
             @click="setTab('solutions')"
-            :class="['px-2.5 py-1.5 whitespace-nowrap transition-colors', activeTab === 'solutions' ? 'font-bold text-[#0B1F35] border-b-2 border-[#EF3124]' : 'font-medium text-[#505759]']"
+            :class="['fin-app__subnav-tab', activeTab === 'solutions' && 'fin-app__subnav-tab--active']"
           >
             Решения
           </button>
           <button
             @click="setTab('application')"
-            :class="['px-2.5 py-1.5 whitespace-nowrap transition-colors', activeTab === 'application' ? 'font-bold text-[#0B1F35] border-b-2 border-[#EF3124]' : 'font-medium text-[#505759]']"
+            :class="['fin-app__subnav-tab', activeTab === 'application' && 'fin-app__subnav-tab--active']"
           >
             Заявка
           </button>
           <button
             @click="setTab('conveyor')"
-            :class="['px-2.5 py-1.5 whitespace-nowrap transition-colors', activeTab === 'conveyor' ? 'font-bold text-[#0B1F35] border-b-2 border-[#EF3124]' : 'font-medium text-[#505759]']"
+            :class="['fin-app__subnav-tab', activeTab === 'conveyor' && 'fin-app__subnav-tab--active']"
           >
             Скоркарта
           </button>
           <button
             @click="setTab('feed')"
-            :class="['px-2.5 py-1.5 whitespace-nowrap transition-colors', activeTab === 'feed' ? 'font-bold text-[#0B1F35] border-b-2 border-[#EF3124]' : 'font-medium text-[#505759]']"
+            :class="['fin-app__subnav-tab', activeTab === 'feed' && 'fin-app__subnav-tab--active']"
           >
             События
           </button>
         </nav>
       </div>
 
-      <main class="flex-1 max-w-[1520px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+      <main class="fin-app__main">
         <CompanyStrip />
         <ProactiveBanner />
         <component :is="currentView" />

@@ -9,7 +9,7 @@
   z-index: 40;
   user-select: none;
   box-shadow: $shadow-xs;
-  padding: 10px 16px;
+  padding: 12px 16px;
   min-height: 64px;
   @include flex-between;
   gap: 12px;
@@ -17,7 +17,7 @@
 
   @media (min-width: 1024px) {
     flex-wrap: nowrap;
-    padding: 10px 24px;
+    padding: 12px 24px;
   }
 
   .brand-mobile {
@@ -31,14 +31,13 @@
     }
 
     .brand-logo {
-      width: 28px;
-      height: 28px;
-      border-radius: $radius-sm;
+      width: 32px;
+      height: 32px;
+      border-radius: $radius-8;
       background: $alfa-red;
       color: $alfa-white;
       @include flex-center;
-      font-weight: 700;
-      font-size: 12px;
+      box-shadow: 0 2px 6px rgba(239, 49, 36, 0.35);
     }
   }
 
@@ -47,18 +46,21 @@
       font-size: 10px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 1.25px;
       color: $alfa-muted;
+      font-family: $font-sans;
     }
 
     .main-heading {
-      font-size: 16px;
-      font-weight: 900;
-      color: $alfa-dark;
-      line-height: 1.2;
+      font-size: 17px;
+      font-weight: 500;
+      color: $alfa-dark-text;
+      line-height: 1.25;
+      font-family: $font-styrene;
+      font-feature-settings: 'ss01';
 
       @media (min-width: 640px) {
-        font-size: 18px;
+        font-size: 19px;
       }
     }
   }
@@ -67,17 +69,18 @@
     display: flex;
     align-items: center;
     background: $alfa-bg-muted;
-    padding: 2px;
-    border-radius: $radius-md;
-    border: 1px solid $alfa-border;
-    font-size: 12px;
+    padding: 3px;
+    border-radius: $radius-10;
+    border: 1px solid transparent;
 
     .scenario-label {
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 500;
       color: $alfa-slate;
-      padding: 0 6px;
+      padding: 0 8px;
       display: none;
+      font-family: $font-styrene;
+      font-feature-settings: 'ss01';
 
       @media (min-width: 1536px) {
         display: inline;
@@ -85,76 +88,54 @@
     }
 
     .scenario-btn {
-      padding: 4px 10px;
-      border-radius: $radius-sm;
+      padding: 6px 12px;
+      border-radius: $radius-8;
       font-weight: 500;
+      font-size: 12px;
+      font-family: $font-styrene;
+      font-feature-settings: 'ss01';
       color: $alfa-slate;
       transition: all $transition-fast;
       border: 1px solid transparent;
       background: transparent;
       cursor: pointer;
+      user-select: none;
 
       &:hover {
-        color: $alfa-dark;
+        color: $alfa-dark-text;
       }
 
       &.active {
         background: $alfa-white;
-        color: $alfa-dark;
-        font-weight: 700;
+        color: $alfa-dark-text;
+        font-weight: 500;
         box-shadow: $shadow-xs;
-        border-color: $alfa-border-hover;
       }
     }
   }
 
-  .api-status-badge {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 12px;
-    color: $alfa-slate;
-    background: $alfa-bg-subtle;
-    padding: 4px 10px;
-    border-radius: $radius-md;
-    border: 1px solid $alfa-border;
+  .notification-btn {
+    position: relative;
+    padding: 8px;
+    border-radius: $radius-10;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: background-color $transition-fast;
 
-    .status-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: $radius-full;
-      transition: background-color $transition-fast;
-
-      &.online {
-        background: $alfa-green;
-        box-shadow: 0 0 0 2px rgba(0, 168, 107, 0.2);
-      }
-
-      &.offline {
-        background: $alfa-red;
-      }
+    &:hover {
+      background-color: $alfa-bg-muted;
     }
 
-    .sync-btn {
-      color: $alfa-slate;
-      padding: 2px;
-      border-radius: $radius-xs;
-      background: transparent;
-      border: none;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      transition: color $transition-fast, background-color $transition-fast;
-
-      &:hover {
-        color: $alfa-dark;
-        background: $alfa-border;
-      }
-
-      svg.spinning {
-        animation: spin 1s linear infinite;
-        color: $alfa-red;
-      }
+    .notification-badge {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 7px;
+      height: 7px;
+      border-radius: $radius-circle;
+      background-color: $alfa-red;
+      border: 1.5px solid $alfa-white;
     }
   }
 
@@ -164,27 +145,57 @@
     gap: 10px;
     cursor: pointer;
 
+    .user-info {
+      text-align: right;
+      line-height: 1.25;
+
+      .user-name {
+        font-size: 13px;
+        font-weight: 500;
+        color: $alfa-dark-text;
+        font-family: $font-styrene;
+        font-feature-settings: 'ss01';
+        transition: color $transition-fast;
+      }
+
+      .user-role {
+        font-size: 10px;
+        color: $alfa-muted;
+        font-weight: 500;
+      }
+
+      .user-account {
+        font-size: 11px;
+        color: $alfa-slate;
+        margin-top: 1px;
+        white-space: nowrap;
+        font-family: $font-styrene;
+        font-variant-numeric: tabular-nums;
+        font-feature-settings: 'ss01';
+
+        .account-divider {
+          color: $alfa-border-strong;
+          margin: 0 4px;
+        }
+
+        .account-balance {
+          color: $alfa-green-dark;
+          font-weight: 700;
+        }
+      }
+    }
+
     .avatar {
-      width: 32px;
-      height: 32px;
-      border-radius: $radius-md;
+      width: 34px;
+      height: 34px;
+      border-radius: $radius-10;
       background: $alfa-dark;
       color: $alfa-white;
       @include flex-center;
-      font-weight: 700;
-      font-size: 12px;
-      flex-shrink: 0;
-      box-shadow: $shadow-xs;
-      transition: background-color $transition-fast;
-    }
-
-    &:hover .avatar {
-      background: $alfa-red;
+      font-weight: 600;
+      font-size: 13px;
+      font-family: $font-styrene;
+      font-feature-settings: 'ss01';
     }
   }
-}
-
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
 }

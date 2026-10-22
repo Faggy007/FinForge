@@ -1,4 +1,5 @@
 @use './variables' as *;
+@use './mixins' as *;
 
 #toast {
   position: fixed;
@@ -6,17 +7,36 @@
   bottom: 24px;
   background: $alfa-dark;
   color: $alfa-white;
-  border: 1px solid $alfa-dark-surface;
-  border-radius: $radius-lg;
-  padding: 12px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: $radius-16;
+  padding: 14px 20px;
   box-shadow: $shadow-xl;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 14px;
+  font-family: $font-styrene;
+  font-feature-settings: 'ss01';
+  font-weight: 500;
+  line-height: 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   transform: translateY(90px);
   opacity: 0;
   transition: all $transition-smooth;
   z-index: 9999;
-  max-width: 380px;
+  max-width: 440px;
+  backdrop-filter: blur(8px);
+
+  .toast-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: $radius-circle;
+    background: $alfa-green-dark;
+    color: $alfa-white;
+    @include flex-center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
 
   &.show {
     transform: translateY(0);

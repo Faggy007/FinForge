@@ -4,28 +4,28 @@
 .conveyor-view {
   display: flex;
   flex-direction: column;
-  gap: $space-5;
+  gap: 20px;
 
   &__card {
-    @include card;
-    padding: $space-5;
+    @include card(false);
+    padding: 20px;
   }
 
   &__title {
-    font-size: $font-xs;
-    font-weight: 900;
-    color: $alfa-dark;
+    font-size: 11px;
+    font-weight: 700;
+    color: $alfa-slate;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
-    font-family: $font-heading;
+    letter-spacing: 1.25px;
+    font-family: $font-sans;
   }
 
   &__pipeline {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
-    margin-top: $space-3;
-    font-size: $font-xs;
+    margin-top: 12px;
+    font-size: 12px;
 
     @media (min-width: 640px) {
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -36,21 +36,24 @@
     }
 
     &-step {
-      padding: 10px;
-      border-radius: $radius-lg;
+      padding: 12px 10px;
+      border-radius: $radius-12;
       border: 1px solid $alfa-border;
       text-align: center;
       transition: all $transition-normal;
 
       .step-num {
-        font-weight: 700;
-        font-family: $font-num;
+        font-weight: 500;
+        font-family: $font-styrene;
+        font-variant-numeric: tabular-nums;
+        font-feature-settings: 'ss01';
         font-size: 11px;
       }
 
       .step-desc {
-        font-size: 10px;
+        font-size: 11px;
         margin-top: 2px;
+        font-family: $font-sans;
       }
 
       &--done {
@@ -58,7 +61,7 @@
         background: $alfa-green-light;
 
         .step-num, .step-desc {
-          color: $alfa-green;
+          color: $alfa-green-dark;
         }
       }
 
@@ -66,18 +69,14 @@
         border-color: $alfa-red;
         background: $alfa-red-light;
 
-        .step-num {
+        .step-num, .step-desc {
           color: $alfa-red;
-        }
-
-        .step-desc {
-          color: $alfa-red-active;
         }
       }
 
-      &--pending {
-        background: $alfa-bg-subtle;
-        opacity: 0.6;
+      &--wait {
+        border-color: $alfa-border;
+        background: $alfa-bg-muted;
 
         .step-num, .step-desc {
           color: $alfa-muted;
@@ -86,75 +85,117 @@
     }
   }
 
-  &__grid {
+  &__score-grid {
     display: grid;
     grid-template-columns: 1fr;
-    gap: $space-5;
+    gap: 20px;
+    margin-top: 16px;
 
     @media (min-width: 1024px) {
       grid-template-columns: repeat(12, minmax(0, 1fr));
     }
   }
 
-  &__score-card {
+  &__score-main {
     grid-column: span 12;
-
-    @media (min-width: 1024px) {
-      grid-column: span 7;
-    }
-  }
-
-  &__signing-card {
-    grid-column: span 12;
-
-    @media (min-width: 1024px) {
-      grid-column: span 5;
-    }
-  }
-
-  &__factors {
     display: flex;
     flex-direction: column;
-    gap: $space-3;
-    margin-top: $space-4;
+    justify-content: center;
+    align-items: center;
+    padding: 24px;
+    background: $alfa-bg-muted;
+    border-radius: $radius-16;
+    border: 1px solid transparent;
+
+    @media (min-width: 1024px) {
+      grid-column: span 4;
+    }
+
+    .gauge-score {
+      font-size: 48px;
+      font-weight: 500;
+      color: $alfa-green-dark;
+      font-family: $font-styrene;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: 'ss01';
+      line-height: 1;
+    }
+
+    .gauge-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.25px;
+      color: $alfa-slate;
+      margin-top: 6px;
+      font-family: $font-sans;
+    }
+
+    .gauge-status {
+      margin-top: 10px;
+      font-size: 12px;
+      font-weight: 500;
+      color: $alfa-green-dark;
+      background: $alfa-white;
+      padding: 4px 12px;
+      border-radius: $radius-pill;
+      font-family: $font-styrene;
+      font-feature-settings: 'ss01';
+      box-shadow: $shadow-xs;
+    }
+  }
+
+  &__score-factors {
+    grid-column: span 12;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    @media (min-width: 1024px) {
+      grid-column: span 8;
+    }
 
     .factor-item {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 6px;
 
-      &-header {
+      &-top {
         @include flex-between;
-        font-size: $font-xs;
+        font-size: 13px;
+        font-family: $font-styrene;
+        font-feature-settings: 'ss01';
 
         .name {
-          color: $alfa-dark;
-          font-weight: 600;
+          color: $alfa-dark-text;
+          font-weight: 500;
         }
 
         .score {
-          font-family: $font-num;
-          font-weight: 700;
+          font-family: $font-styrene;
+          font-variant-numeric: tabular-nums;
+          font-feature-settings: 'ss01';
+          font-weight: 500;
         }
       }
 
       &-bar {
         height: 6px;
         background: $alfa-bg-muted;
-        border-radius: 9999px;
+        border-radius: $radius-full;
         overflow: hidden;
 
         .fill {
           height: 100%;
-          border-radius: 9999px;
+          border-radius: $radius-full;
           transition: width 0.4s ease;
 
           &--high {
-            background: $alfa-green;
+            background: $alfa-green-dark;
           }
 
           &--medium {
-            background: #D97706;
+            background: $alfa-orange;
           }
 
           &--low {
@@ -166,12 +207,12 @@
   }
 
   &__sign-box {
-    background: $alfa-bg-subtle;
-    border: 1px solid $alfa-border;
-    border-radius: $radius-lg;
-    padding: $space-4;
+    background: $alfa-bg-muted;
+    border: 1px solid transparent;
+    border-radius: $radius-12;
+    padding: 16px;
     display: flex;
     flex-direction: column;
-    gap: $space-3;
+    gap: 12px;
   }
 }

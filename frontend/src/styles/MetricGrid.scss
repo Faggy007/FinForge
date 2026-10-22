@@ -1,62 +1,84 @@
 @use './variables' as *;
 @use './mixins' as *;
 
-.metric-grid-container {
+.metric-grid {
   display: grid;
-  grid-template-columns: repeat(1, 1fr);
-  gap: 12px;
+  grid-template-columns: 1fr;
+  gap: 20px;
 
   @media (min-width: 640px) {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   @media (min-width: 1280px) {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  .metric-card {
+  &__card {
     @include card(true);
-    padding: 16px;
+    padding: 20px 22px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    min-height: 130px;
+    transition: transform $transition-fast, box-shadow $transition-fast;
 
-    .metric-label-row {
+    &:hover {
+      box-shadow: $shadow-sm;
+    }
+
+    &--alert {
+      border: 1px solid $alfa-red-border;
+      background: #FFFDFD;
+    }
+
+    .card-header {
       @include flex-between;
-      font-size: 11px;
-      font-weight: 700;
-      color: $alfa-slate;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+      gap: 8px;
 
-      .trend-badge {
-        font-size: 10px;
-        font-weight: 800;
+      .card-title {
+        font-size: 13px;
+        font-weight: 500;
+        color: $alfa-slate;
+      }
 
-        &.positive { color: $alfa-green; }
-        &.negative { color: $alfa-red; }
+      .card-meta {
+        font-size: 12px;
+        font-weight: 400;
+        color: $alfa-slate;
+        font-family: $font-styrene;
+        font-feature-settings: 'ss01';
       }
     }
 
-    .metric-value-row {
-      margin-top: 8px;
+    .card-amount {
+      font-size: 24px;
+      font-weight: 600;
+      font-family: $font-styrene;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: 'ss01';
+      color: $alfa-dark-text;
+      margin: 10px 0;
+      line-height: 1.15;
+    }
 
-      .metric-value {
-        font-size: 20px;
-        font-weight: 900;
-        color: $alfa-dark;
-        letter-spacing: -0.02em;
-        line-height: 1.1;
+    .card-footer {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 11.5px;
+      color: $alfa-slate;
+      font-family: $font-styrene;
+      font-feature-settings: 'ss01';
 
-        @media (min-width: 640px) {
-          font-size: 22px;
+      .sub-item {
+        display: flex;
+        gap: 4px;
+
+        strong {
+          color: $alfa-dark-text;
+          font-variant-numeric: tabular-nums;
         }
-      }
-
-      .metric-subtext {
-        font-size: 11px;
-        color: $alfa-muted;
-        margin-top: 4px;
       }
     }
   }

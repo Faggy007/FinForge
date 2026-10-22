@@ -6,7 +6,8 @@ const { toastMessage, isToastVisible } = useCabinetState()
 
 <template>
   <div id="toast" :class="{ show: isToastVisible }" role="status">
-    {{ toastMessage }}
+    <div class="toast-badge">✓</div>
+    <span>{{ toastMessage }}</span>
   </div>
 </template>
 

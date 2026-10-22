@@ -1,67 +1,106 @@
+
+
 $alfa-red: #EF3124;
-$alfa-red-hover: #D92015;
-$alfa-red-active: #B8180E;
-$alfa-red-light: #FFF5F5;
-$alfa-red-border: #FED7D7;
+$alfa-red-hover: #E32A17;
+$alfa-red-active: #D72505;
+$alfa-red-light: #FFEBEB;
+$alfa-red-border: #F9CCCA;
 
-$alfa-dark: #0B1F35;
-$alfa-dark-surface: #1E344D;
-$alfa-dark-muted: #243B53;
+$alfa-dark: #212124;
+$alfa-dark-hover: #2F2F32;
+$alfa-dark-press: #353539;
+$alfa-dark-text: #121213;
+$alfa-dark-surface: #1C1C1E;
+$alfa-dark-muted: #29292C;
 
-$alfa-slate: #505759;
-$alfa-muted: #718096;
-$alfa-border: #E4E6EA;
-$alfa-border-hover: #CBD5E0;
-$alfa-border-strong: #A0AEC0;
-
-$alfa-bg: #F4F5F7;
-$alfa-bg-subtle: #F8F9FA;
-$alfa-bg-muted: #F2F4F7;
 $alfa-white: #FFFFFF;
+$alfa-bg: #F7F8FA;
+$alfa-bg-subtle: #FAFAFC;
+$alfa-bg-muted: #F2F3F5;
+$alfa-border: #E7E8EB;
+$alfa-border-hover: #D2D3D9;
+$alfa-border-strong: #BABBC2;
+$alfa-muted: #898991;
+$alfa-slate: #5F5F66;
 
-$alfa-green: #00A86B;
-$alfa-green-hover: #008756;
-$alfa-green-light: #EAF7EE;
-$alfa-green-border: #B2E5D0;
+$alfa-green: #17D055;
+$alfa-green-hover: #22E068;
+$alfa-green-press: #01A53D;
+$alfa-green-dark: #0CC44D;
+$alfa-green-light: #DFF8E5;
+$alfa-green-border: #BBE8C3;
 
-$alfa-orange: #D97706;
-$alfa-orange-light: #FEF3C7;
-$alfa-orange-border: #FDE68A;
+$alfa-orange: #FA9313;
+$alfa-orange-hover: #F18D0B;
+$alfa-orange-light: #FFEFD9;
+$alfa-orange-border: #F6D7AF;
 
-$radius-xs: 4px;
-$radius-sm: 6px;
-$radius-md: 8px;
-$radius-lg: 10px;
-$radius-xl: 14px;
-$radius-full: 9999px;
+$alfa-negative: #FF4837;
+$alfa-negative-light: #FFEBEB;
+$alfa-negative-border: #F9CCCA;
 
-$shadow-xs: 0 1px 3px rgba(11, 31, 53, 0.04);
-$shadow-sm: 0 2px 6px rgba(11, 31, 53, 0.06);
-$shadow-md: 0 4px 12px rgba(11, 31, 53, 0.08);
-$shadow-lg: 0 10px 30px rgba(11, 31, 53, 0.14);
-$shadow-xl: 0 20px 40px rgba(0, 0, 0, 0.25);
+$alfa-blue: #2288FA;
+$alfa-blue-hover: #2A77EF;
+$alfa-blue-light: #E4F0FF;
+$alfa-blue-border: #C1DBF7;
+
+$alfa-corp-ruby: #C41400;
+$alfa-corp-grape: #7A63F1;
+$alfa-corp-grenadine: #FF1418;
+
+$radius-0: 0px;
+$radius-2: 2px;
+$radius-4: 4px;
+$radius-6: 6px;
+$radius-8: 8px;
+$radius-10: 10px;
+$radius-12: 12px;
+$radius-14: 14px;
+$radius-16: 16px;
+$radius-20: 20px;
+$radius-24: 24px;
+$radius-32: 32px;
+$radius-pill: 99px;
+$radius-full: 99px;
+$radius-circle: 50%;
+
+$radius-xs: $radius-4;
+$radius-sm: $radius-6;
+$radius-md: $radius-8;
+$radius-lg: $radius-12;
+$radius-xl: $radius-16;
+$radius-2xl: $radius-20;
+
+$shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
+$shadow-sm: 0 4px 8px rgba(0, 0, 0, 0.04), 0 2px 4px rgba(0, 0, 0, 0.02);
+$shadow-md: 0 12px 16px rgba(0, 0, 0, 0.06), 0 4px 8px rgba(0, 0, 0, 0.03);
+$shadow-lg: 0 20px 24px rgba(0, 0, 0, 0.07), 0 8px 12px rgba(0, 0, 0, 0.04);
+$shadow-xl: 0 28px 36px rgba(0, 0, 0, 0.08), 0 12px 16px rgba(0, 0, 0, 0.04);
 
 $transition-fast: 0.15s ease;
-$transition-normal: 0.2s ease;
+$transition-normal: 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 $transition-smooth: 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 
-$font-sans: 'Styrene UI', -apple-system, BlinkMacSystemFont, sans-serif;
-$font-main: $font-sans;
-$font-heading: 'Styrene A', 'Styrene UI', sans-serif;
-$font-mono: 'Styrene UI', -apple-system, monospace;
-$font-num: $font-mono;
+$font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Helvetica, sans-serif;
+$font-styrene: 'Styrene UI', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Helvetica, sans-serif;
+$font-main: $font-styrene;
+$font-heading: $font-styrene;
+$font-num: $font-styrene;
 
-$space-1: 4px;
-$space-2: 8px;
-$space-3: 12px;
-$space-4: 16px;
-$space-5: 20px;
-$space-6: 24px;
-$space-8: 32px;
-
-$font-xs: 12px;
-$font-sm: 13px;
-$font-base: 14px;
-$font-lg: 16px;
-$font-xl: 20px;
-$font-2xl: 24px;
+$gap-0: 0px;
+$gap-2: 2px;
+$gap-4: 4px;
+$gap-6: 6px;
+$gap-8: 8px;
+$gap-10: 10px;
+$gap-12: 12px;
+$gap-16: 16px;
+$gap-20: 20px;
+$gap-24: 24px;
+$gap-32: 32px;
+$gap-40: 40px;
+$gap-48: 48px;
+$gap-64: 64px;
+$gap-80: 80px;
+$gap-96: 96px;
+$gap-128: 128px;

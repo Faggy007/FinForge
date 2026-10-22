@@ -5,49 +5,56 @@
   @include modal-overlay;
 
   .modal-window {
-    @include card(false);
+    background: $alfa-white;
+    border-radius: $radius-24;
     max-width: 540px;
     width: 100%;
     padding: 24px;
     box-shadow: $shadow-xl;
+    border: 1px solid $alfa-border;
 
     .modal-header {
       @include flex-between;
-      padding-bottom: 12px;
+      padding-bottom: 14px;
       border-bottom: 1px solid $alfa-border;
 
       .modal-title {
-        font-size: 14px;
-        font-weight: 900;
-        color: $alfa-dark;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
+        font-size: 16px;
+        font-weight: 500;
+        color: $alfa-dark-text;
+        font-family: $font-styrene;
+        font-feature-settings: 'ss01';
       }
 
       .btn-close {
         color: $alfa-slate;
-        font-size: 14px;
-        font-weight: 700;
+        font-size: 18px;
+        line-height: 1;
+        font-weight: 400;
         background: transparent;
         border: none;
         cursor: pointer;
         padding: 4px;
+        border-radius: $radius-6;
+        transition: color $transition-fast, background-color $transition-fast;
 
         &:hover {
-          color: $alfa-dark;
+          color: $alfa-dark-text;
+          background: $alfa-bg-muted;
         }
       }
     }
 
     .form-group {
-      margin-top: 14px;
+      margin-top: 16px;
 
       label {
-        font-size: 11px;
-        font-weight: 700;
+        font-size: 12px;
+        font-weight: 500;
         color: $alfa-slate;
         display: block;
-        margin-bottom: 4px;
+        margin-bottom: 6px;
+        font-family: $font-sans;
       }
 
       .form-input {
@@ -58,25 +65,27 @@
       .operation-type-toggle {
         display: flex;
         background: $alfa-bg-muted;
-        padding: 2px;
-        border-radius: $radius-md;
-        gap: 2px;
+        padding: 3px;
+        border-radius: $radius-10;
+        gap: 3px;
 
         button {
           flex: 1;
-          padding: 6px;
-          border-radius: $radius-sm;
-          font-size: 11px;
+          padding: 8px;
+          border-radius: $radius-8;
+          font-size: 13px;
           border: none;
           background: transparent;
           color: $alfa-slate;
           cursor: pointer;
+          font-family: $font-styrene;
+          font-feature-settings: 'ss01';
+          font-weight: 500;
           transition: all $transition-fast;
 
           &.active {
             background: $alfa-white;
-            color: $alfa-dark;
-            font-weight: 700;
+            color: $alfa-dark-text;
             box-shadow: $shadow-xs;
           }
         }
@@ -84,19 +93,25 @@
     }
 
     .modal-footer {
-      margin-top: 20px;
-      padding-top: 14px;
+      margin-top: 24px;
+      padding-top: 16px;
       border-top: 1px solid $alfa-border;
       display: flex;
       justify-content: flex-end;
-      gap: 10px;
+      gap: 12px;
 
       .btn-cancel {
         @include button-secondary;
+        min-height: 40px;
+        padding: 0 16px;
+        font-size: 13px;
       }
 
       .btn-submit {
-        @include button-primary;
+        @include button-accent;
+        min-height: 40px;
+        padding: 0 18px;
+        font-size: 13px;
       }
     }
   }

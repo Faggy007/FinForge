@@ -1,53 +1,134 @@
 @use './variables' as *;
 @use './mixins' as *;
 
-.liquidity-levels-card {
+.liquidity-levels {
   @include card(true);
-  padding: 16px;
+  padding: 18px 20px;
 
-  .header {
+  &__header {
     @include flex-between;
-    padding-bottom: 8px;
+    padding-bottom: 10px;
     border-bottom: 1px solid $alfa-border;
 
     .title {
       font-size: 11px;
-      font-weight: 900;
-      color: $alfa-dark;
+      font-weight: 700;
+      color: $alfa-slate;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 1.25px;
+      font-family: $font-sans;
+    }
+
+    .meta {
+      font-size: 11px;
+      color: $alfa-muted;
+      font-family: $font-sans;
     }
   }
 
-  .reserve-scale {
-    position: relative;
-    height: 6px;
-    background: $alfa-border;
-    border-radius: $radius-xs;
-    margin: 12px 0 8px;
-
-    i {
-      position: absolute;
-      width: 72%;
-      height: 100%;
-      background: linear-gradient(90deg, $alfa-red 0 28%, $alfa-orange 28% 55%, $alfa-green 55%);
-      border-radius: $radius-xs;
-    }
-
-    b {
-      position: absolute;
-      left: 64%;
-      top: -4px;
-      width: 3px;
-      height: 14px;
-      background: $alfa-dark;
-      border-radius: 2px;
-    }
+  &__stack {
+    margin-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
   }
 
-  .scale-legend {
-    @include flex-between;
-    font-size: 10px;
-    color: $alfa-muted;
+  &__item {
+    padding: 12px 14px;
+    border-radius: $radius-12;
+    border: 1px solid $alfa-border;
+    background: $alfa-bg-muted;
+    transition: all $transition-fast;
+
+    .item-top {
+      @include flex-between;
+
+      .item-title {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+
+        .roman {
+          font-weight: 700;
+          font-size: 13px;
+          color: $alfa-dark-text;
+          font-family: $font-styrene;
+          font-feature-settings: 'ss01';
+        }
+
+        strong {
+          font-size: 13px;
+          color: $alfa-dark-text;
+          font-weight: 500;
+          font-family: $font-styrene;
+          font-feature-settings: 'ss01';
+        }
+      }
+
+      .badge {
+        font-size: 12px;
+        font-weight: 500;
+        color: $alfa-slate;
+        font-family: $font-styrene;
+        font-variant-numeric: tabular-nums;
+        font-feature-settings: 'ss01';
+      }
+    }
+
+    .item-desc {
+      font-size: 12px;
+      color: $alfa-slate;
+      margin-top: 4px;
+      line-height: 1.4;
+      font-family: $font-sans;
+    }
+
+    &--active-overdraft {
+      border-color: $alfa-border;
+      background: $alfa-white;
+
+      .item-top strong {
+        color: #01A53D;
+      }
+
+      .badge {
+        color: #01A53D;
+        font-weight: 500;
+      }
+    }
+
+    &--danger {
+      border: 1px solid $alfa-red-border;
+      background: #FFFDFD;
+
+      .item-top strong, .item-top .roman {
+        color: $alfa-red;
+      }
+
+      .badge {
+        color: $alfa-red;
+        font-weight: 500;
+      }
+    }
+
+    &--resolved {
+      border-color: $alfa-border;
+      background: $alfa-white;
+
+      .badge {
+        color: #01A53D;
+        font-weight: 500;
+      }
+    }
+
+    .btn-resolve {
+      @include button-accent;
+      width: 100%;
+      margin-top: 10px;
+      font-size: 12px;
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: $radius-8;
+    }
   }
 }

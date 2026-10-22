@@ -1,9 +1,93 @@
 @use './variables' as *;
 
+@mixin styrene-base {
+  font-family: $font-styrene;
+  font-feature-settings: 'ss01';
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@mixin headline-xlarge {
+  @include styrene-base;
+  font-size: 48px;
+  line-height: 64px;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+}
+
+@mixin headline-large {
+  @include styrene-base;
+  font-size: 40px;
+  line-height: 48px;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+}
+
+@mixin headline-medium {
+  @include styrene-base;
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+@mixin headline-small {
+  @include styrene-base;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+@mixin headline-xsmall {
+  @include styrene-base;
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+@mixin paragraph-large {
+  font-family: $font-sans;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 400;
+}
+
+@mixin paragraph-medium {
+  font-family: $font-sans;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+}
+
+@mixin paragraph-small {
+  font-family: $font-sans;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+}
+
+@mixin paragraph-caption {
+  font-family: $font-sans;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+}
+
+@mixin accent-caps {
+  font-family: $font-sans;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 1.25px;
+  text-transform: uppercase;
+}
+
 @mixin card($hover: true) {
   background: $alfa-white;
   border: 1px solid $alfa-border;
-  border-radius: $radius-lg;
+  border-radius: $radius-16;
   box-shadow: $shadow-xs;
   transition: border-color $transition-fast, box-shadow $transition-fast;
 
@@ -12,6 +96,317 @@
       border-color: $alfa-border-hover;
       box-shadow: $shadow-sm;
     }
+  }
+}
+
+@mixin plate($view: 'common') {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 18px 22px;
+  border-radius: $radius-16;
+  box-sizing: border-box;
+  width: 100%;
+  transition: all $transition-fast;
+
+  @if $view == 'positive' {
+    background-color: #F0FDF4;
+    border: 1px solid $alfa-green-border;
+    color: $alfa-dark-text;
+  } @else if $view == 'negative' {
+    background-color: #FFF5F5;
+    border: 1px solid $alfa-red-border;
+    color: $alfa-dark-text;
+  } @else if $view == 'attention' {
+    background-color: #FFFDF5;
+    border: 1px solid $alfa-orange-border;
+    color: $alfa-dark-text;
+  } @else if $view == 'info' {
+    background-color: #F0F7FF;
+    border: 1px solid $alfa-blue-border;
+    color: $alfa-dark-text;
+  } @else {
+    background-color: $alfa-white;
+    border: 1px solid $alfa-border;
+    color: $alfa-dark-text;
+  }
+}
+
+@mixin status-badge($view: 'neutral', $size: 24px) {
+  width: $size;
+  height: $size;
+  border-radius: $radius-circle;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1;
+
+  @if $view == 'positive' {
+    background-color: $alfa-green-dark;
+    color: $alfa-white;
+  } @else if $view == 'negative' {
+    background-color: $alfa-red;
+    color: $alfa-white;
+  } @else if $view == 'attention' {
+    background-color: $alfa-orange;
+    color: $alfa-white;
+  } @else if $view == 'info' {
+    background-color: $alfa-blue;
+    color: $alfa-white;
+  } @else {
+    background-color: $alfa-muted;
+    color: $alfa-white;
+  }
+}
+
+@mixin button-base {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: $font-styrene;
+  font-weight: 500;
+  border-radius: $radius-12;
+  padding: 0 20px;
+  min-height: 48px;
+  font-size: 15px;
+  line-height: 20px;
+  cursor: pointer;
+  user-select: none;
+  text-decoration: none;
+  box-sizing: border-box;
+  font-feature-settings: 'ss01';
+  -webkit-font-smoothing: antialiased;
+  transition: background-color $transition-fast, border-color $transition-fast, color $transition-fast, transform 0.05s ease, box-shadow $transition-fast;
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $alfa-blue;
+    outline-offset: 2px;
+  }
+}
+
+@mixin button-accent {
+  @include button-base;
+  background-color: $alfa-red;
+  color: $alfa-white;
+  border: 1px solid transparent;
+
+  &:hover:not(:disabled) {
+    background-color: $alfa-red-hover;
+  }
+
+  &:active:not(:disabled) {
+    background-color: $alfa-red-active;
+  }
+}
+
+@mixin button-primary {
+  @include button-base;
+  background-color: $alfa-dark;
+  color: $alfa-white;
+  border: 1px solid transparent;
+
+  &:hover:not(:disabled) {
+    background-color: $alfa-dark-hover;
+  }
+
+  &:active:not(:disabled) {
+    background-color: $alfa-dark-press;
+  }
+}
+
+@mixin button-secondary {
+  @include button-base;
+  background-color: $alfa-bg-muted;
+  color: $alfa-dark-text;
+  border: 1px solid transparent;
+
+  &:hover:not(:disabled) {
+    background-color: $alfa-border;
+  }
+
+  &:active:not(:disabled) {
+    background-color: $alfa-border-hover;
+  }
+}
+
+@mixin button-outlined {
+  @include button-base;
+  background-color: transparent;
+  color: $alfa-dark-text;
+  border: 1px solid $alfa-border-strong;
+
+  &:hover:not(:disabled) {
+    background-color: $alfa-bg;
+    border-color: $alfa-dark;
+  }
+
+  &:active:not(:disabled) {
+    background-color: $alfa-bg-muted;
+  }
+}
+
+@mixin button-text {
+  @include button-base;
+  background-color: transparent;
+  color: $alfa-dark-text;
+  border: 1px solid transparent;
+  padding: 0 12px;
+
+  &:hover:not(:disabled) {
+    color: $alfa-red;
+    background-color: rgba(239, 49, 36, 0.04);
+  }
+
+  &:active:not(:disabled) {
+    color: $alfa-red-active;
+  }
+}
+
+@mixin button-size-xs {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+  border-radius: $radius-8;
+  gap: 6px;
+}
+
+@mixin button-size-sm {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+  border-radius: $radius-10;
+  gap: 6px;
+}
+
+@mixin button-size-md {
+  min-height: 48px;
+  padding: 0 20px;
+  font-size: 15px;
+  border-radius: $radius-10;
+}
+
+@mixin button-size-lg {
+  min-height: 56px;
+  padding: 0 24px;
+  font-size: 16px;
+  border-radius: $radius-12;
+}
+
+@mixin input-base {
+  border: 1px solid transparent;
+  border-radius: $radius-10;
+  background-color: $alfa-bg-muted;
+  padding: 12px 16px;
+  font-size: 15px;
+  line-height: 20px;
+  font-family: $font-styrene;
+  color: $alfa-dark-text;
+  font-feature-settings: 'ss01';
+  transition: background-color $transition-fast, box-shadow $transition-fast, border-color $transition-fast;
+
+  &:hover:not(:disabled):not(:focus) {
+    background-color: $alfa-border;
+  }
+
+  &:focus {
+    outline: none;
+    background-color: $alfa-white;
+    border-color: transparent;
+    box-shadow: inset 0 0 0 2px $alfa-dark;
+  }
+
+  &::placeholder {
+    color: $alfa-muted;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+@mixin tag($checked: false) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: $radius-10;
+  font-size: 13px;
+  line-height: 18px;
+  font-family: $font-styrene;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  font-feature-settings: 'ss01';
+  transition: all $transition-fast;
+
+  @if $checked {
+    background-color: $alfa-dark;
+    color: $alfa-white;
+    border: 1px solid transparent;
+  } @else {
+    background-color: $alfa-bg-muted;
+    color: $alfa-slate;
+    border: 1px solid transparent;
+
+    &:hover {
+      background-color: $alfa-border;
+      color: $alfa-dark-text;
+    }
+  }
+}
+
+@mixin modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(18, 18, 19, 0.5);
+  backdrop-filter: blur(4px);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+@mixin modal-container($width: 560px) {
+  background: $alfa-white;
+  border-radius: $radius-24;
+  box-shadow: $shadow-xl;
+  width: 100%;
+  max-width: $width;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+@mixin alfa-fundament {
+  position: relative;
+  display: inline-block;
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: -3px;
+    width: 100%;
+    height: 3px;
+    background-color: $alfa-red;
+    border-radius: 1px;
   }
 }
 
@@ -35,92 +430,6 @@
   }
 }
 
-@mixin button-base {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font-family: $font-main;
-  font-weight: 700;
-  border-radius: $radius-md;
-  padding: 8px 16px;
-  font-size: 13px;
-  cursor: pointer;
-  user-select: none;
-  transition: background-color $transition-fast, border-color $transition-fast, transform 0.05s ease;
-
-  &:active {
-    transform: translateY(1px);
-  }
-}
-
-@mixin button-primary {
-  @include button-base;
-  background-color: $alfa-red;
-  color: $alfa-white;
-  border: 1px solid $alfa-red-hover;
-
-  &:hover {
-    background-color: $alfa-red-hover;
-  }
-}
-
-@mixin button-secondary {
-  @include button-base;
-  background-color: $alfa-white;
-  color: $alfa-dark;
-  border: 1px solid $alfa-border-hover;
-
-  &:hover {
-    background-color: $alfa-bg-subtle;
-    border-color: $alfa-border-strong;
-  }
-}
-
-@mixin input-base {
-  border: 1px solid $alfa-border-hover;
-  border-radius: $radius-md;
-  background: $alfa-white;
-  padding: 8px 12px;
-  font-size: 13px;
-  font-family: $font-main;
-  color: $alfa-dark;
-  transition: border-color $transition-fast, box-shadow $transition-fast;
-
-  &:focus {
-    outline: none;
-    border-color: $alfa-red;
-    box-shadow: 0 0 0 1px $alfa-red;
-  }
-}
-
-@mixin badge($bg, $color, $border: null) {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: $radius-xs;
-  font-size: 11px;
-  font-weight: 700;
-  background-color: $bg;
-  color: $color;
-  @if $border {
-    border: 1px solid $border;
-  }
-}
-
-@mixin modal-overlay {
-  position: fixed;
-  inset: 0;
-  background-color: rgba(11, 31, 53, 0.45);
-  backdrop-filter: blur(2px);
-  z-index: 50;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-}
-
 @mixin truncate {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -136,10 +445,10 @@
     background: transparent;
   }
   &::-webkit-scrollbar-thumb {
-    background: $alfa-border-hover;
+    background: $alfa-border;
     border-radius: $radius-full;
     &:hover {
-      background: $alfa-border-strong;
+      background: $alfa-border-hover;
     }
   }
 }

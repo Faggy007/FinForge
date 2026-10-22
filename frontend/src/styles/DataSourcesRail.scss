@@ -6,99 +6,79 @@
   flex-direction: column;
   gap: 16px;
 
-  .rail-card {
+  &__card {
     @include card(true);
-    padding: 16px;
+    padding: 20px;
 
-    .card-top {
+    .card-header {
       @include flex-between;
-      padding-bottom: 8px;
+      padding-bottom: 12px;
       border-bottom: 1px solid $alfa-border;
+      margin-bottom: 12px;
 
       .title {
-        font-size: 12px;
-        font-weight: 900;
-        color: $alfa-dark;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-      }
-
-      .accuracy-badge {
-        font-size: 10px;
-        font-weight: 700;
-        color: $alfa-green;
+        font-size: 14px;
+        font-weight: 600;
+        color: $alfa-dark-text;
       }
     }
 
-    .horizon-selector {
-      margin-top: 12px;
+    .sources-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
 
-      label {
-        font-size: 11px;
-        font-weight: 700;
-        color: $alfa-slate;
-        display: block;
-        margin-bottom: 4px;
-      }
-
-      .horizon-buttons {
-        display: flex;
-        background: $alfa-bg-muted;
-        padding: 2px;
-        border-radius: $radius-sm;
+      .source-item {
+        @include flex-between;
+        gap: 8px;
+        padding: 8px 10px;
+        background: $alfa-bg;
         border: 1px solid $alfa-border;
+        border-radius: $radius-8;
 
-        button {
-          flex: 1;
-          padding: 4px 6px;
-          border-radius: $radius-xs;
-          font-size: 11px;
-          border: none;
-          background: transparent;
-          color: $alfa-slate;
-          cursor: pointer;
-          transition: all $transition-fast;
-
-          &:hover {
-            color: $alfa-dark;
-          }
-
-          &.active {
-            background: $alfa-white;
-            color: $alfa-dark;
-            font-weight: 700;
-            box-shadow: $shadow-xs;
-          }
+        .name {
+          font-size: 12.5px;
+          font-weight: 500;
+          color: $alfa-dark-text;
         }
-      }
-    }
 
-    .buffer-summary {
-      margin-top: 12px;
-      padding-top: 10px;
-      border-top: 1px solid $alfa-border;
-      @include flex-between;
-      font-size: 11px;
-      color: $alfa-slate;
+        .meta {
+          font-size: 11px;
+          color: $alfa-slate;
+          margin-top: 1px;
+        }
 
-      strong {
-        color: $alfa-dark;
+        .source-meta {
+          font-size: 11.5px;
+          color: $alfa-slate;
+          font-weight: 500;
+          font-family: $font-styrene;
+          font-feature-settings: 'ss01';
+          white-space: nowrap;
+        }
       }
     }
   }
 
-  .action-banner-card {
+  &__add-card {
     @include card(true);
-    padding: 16px;
-    background: linear-gradient(180deg, $alfa-white 0%, $alfa-bg-subtle 100%);
-    border-color: $alfa-border-hover;
+    padding: 18px 20px;
+    background: $alfa-bg-subtle;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
 
-    .add-action-btn {
-      @include button-primary;
-      width: 100%;
-      margin-top: 12px;
-      font-size: 12px;
-      padding: 8px 12px;
+    .title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: $alfa-dark-text;
+    }
+
+    .desc {
+      font-size: 11.5px;
+      color: $alfa-slate;
+      margin-top: 2px;
+      line-height: 1.35;
     }
   }
 }

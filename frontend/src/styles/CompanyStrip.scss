@@ -2,48 +2,55 @@
 @use './mixins' as *;
 
 .company-strip {
-  @include card(true);
-  padding: 16px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  background: $alfa-white;
+  border: 1px solid $alfa-border;
+  border-radius: $radius-12;
+  padding: 10px 18px;
+  box-shadow: $shadow-xs;
 
-  .company-avatar {
-    width: 40px;
-    height: 40px;
-    border-radius: $radius-md;
-    background: $alfa-red;
-    color: $alfa-white;
-    @include flex-center;
-    font-weight: 900;
-    font-size: 18px;
-    box-shadow: $shadow-xs;
-    flex-shrink: 0;
-  }
+  &__inner {
+    @include flex-between;
+    gap: 16px;
+    flex-wrap: wrap;
 
-  .company-details {
-    .company-header {
+    .company-badge {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
 
-      .company-name {
-        font-size: 16px;
-        font-weight: 900;
-        color: $alfa-dark;
-        letter-spacing: -0.02em;
+      .avatar-letter {
+        width: 28px;
+        height: 28px;
+        border-radius: $radius-8;
+        background: $alfa-red;
+        color: $alfa-white;
+        @include flex-center;
+        font-weight: 600;
+        font-size: 13px;
+        font-family: $font-styrene;
+        font-feature-settings: 'ss01';
       }
 
-      .status-pill {
-        @include badge($alfa-green-light, $alfa-green);
+      .company-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: $alfa-dark-text;
+        font-family: $font-styrene;
+        font-feature-settings: 'ss01';
       }
     }
 
     .company-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       font-size: 12px;
       color: $alfa-slate;
-      margin-top: 2px;
-      line-height: 1.4;
+      font-family: $font-sans;
+
+      .dot-sep {
+        color: $alfa-border-strong;
+      }
     }
   }
 }

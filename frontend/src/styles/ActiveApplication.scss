@@ -3,19 +3,20 @@
 
 .active-application-card {
   @include card(true);
-  padding: 16px;
+  padding: 18px 20px;
 
   .card-top {
     @include flex-between;
-    padding-bottom: 8px;
+    padding-bottom: 10px;
     border-bottom: 1px solid $alfa-border;
 
     .card-title {
       font-size: 11px;
-      font-weight: 900;
-      color: $alfa-dark;
+      font-weight: 700;
+      color: $alfa-slate;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 1.25px;
+      font-family: $font-sans;
     }
   }
 
@@ -24,35 +25,38 @@
     align-items: center;
     justify-content: space-between;
     width: 100%;
-    margin: 12px 0 14px;
+    margin: 14px 0 16px;
 
     & > div {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       color: $alfa-muted;
-      font-size: 9px;
+      font-size: 10px;
+      font-family: $font-sans;
       flex-shrink: 0;
-      min-width: 38px;
+      min-width: 42px;
 
       i {
         display: grid;
         place-items: center;
-        width: 22px;
-        height: 22px;
-        border-radius: $radius-full;
+        width: 24px;
+        height: 24px;
+        border-radius: $radius-circle;
         background: $alfa-bg-muted;
         font-style: normal;
-        font-size: 10px;
-        font-weight: 700;
+        font-size: 11px;
+        font-weight: 500;
+        font-family: $font-styrene;
+        font-feature-settings: 'ss01';
         color: $alfa-slate;
         transition: all $transition-fast;
       }
 
       &.done i {
         background: $alfa-green-light;
-        color: $alfa-green;
+        color: $alfa-green-dark;
       }
 
       &.current {
@@ -61,8 +65,8 @@
           color: $alfa-white;
         }
         span {
-          color: $alfa-dark;
-          font-weight: 800;
+          color: $alfa-dark-text;
+          font-weight: 500;
         }
       }
     }
@@ -70,21 +74,23 @@
     & > b {
       flex: 1;
       border-top: 1px solid $alfa-border;
-      margin: 0 4px 12px;
+      margin: 0 4px 14px;
     }
   }
 
   .action-block {
-    margin-top: 12px;
-    padding-top: 10px;
+    margin-top: 14px;
+    padding-top: 12px;
     border-top: 1px solid $alfa-border;
     @include flex-between;
     gap: 8px;
 
     .btn-sign {
-      @include button-primary;
+      @include button-accent;
       font-size: 12px;
-      padding: 6px 12px;
+      min-height: 36px;
+      padding: 0 14px;
+      border-radius: $radius-8;
     }
   }
 }

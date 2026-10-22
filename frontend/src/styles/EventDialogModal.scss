@@ -5,56 +5,90 @@
   @include modal-overlay;
 
   .dialog-box {
-    @include card(false);
-    max-width: 480px;
+    background: $alfa-white;
+    border-radius: $radius-24;
+    max-width: 500px;
     width: 100%;
-    padding: 22px;
+    padding: 24px;
     box-shadow: $shadow-xl;
+    border: 1px solid $alfa-border;
 
     .dialog-header {
       @include flex-between;
-      padding-bottom: 10px;
+      padding-bottom: 14px;
       border-bottom: 1px solid $alfa-border;
 
       .title {
-        font-size: 13px;
-        font-weight: 900;
-        color: $alfa-dark;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
+        font-size: 16px;
+        font-weight: 500;
+        color: $alfa-dark-text;
+        font-family: $font-styrene;
+        font-feature-settings: 'ss01';
+      }
+
+      .btn-close {
+        color: $alfa-slate;
+        font-size: 18px;
+        line-height: 1;
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        padding: 4px;
+        border-radius: $radius-6;
+
+        &:hover {
+          color: $alfa-dark-text;
+          background: $alfa-bg-muted;
+        }
       }
     }
 
     .dialog-body {
-      margin-top: 14px;
+      margin-top: 16px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
 
       .field-row {
         display: flex;
         flex-direction: column;
-        gap: 4px;
+        gap: 6px;
 
         label {
-          font-size: 11px;
-          font-weight: 700;
+          font-size: 12px;
+          font-weight: 500;
           color: $alfa-slate;
+          font-family: $font-sans;
         }
 
         input, select {
           @include input-base;
+          width: 100%;
         }
       }
     }
 
     .dialog-actions {
-      margin-top: 18px;
-      padding-top: 12px;
+      margin-top: 24px;
+      padding-top: 16px;
       border-top: 1px solid $alfa-border;
       display: flex;
       justify-content: flex-end;
-      gap: 8px;
+      gap: 10px;
+
+      .btn-cancel {
+        @include button-secondary;
+        min-height: 40px;
+        padding: 0 16px;
+        font-size: 13px;
+      }
+
+      .btn-save {
+        @include button-accent;
+        min-height: 40px;
+        padding: 0 18px;
+        font-size: 13px;
+      }
     }
   }
 }

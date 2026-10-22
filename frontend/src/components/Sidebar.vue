@@ -8,85 +8,95 @@ function setTab(tab: Tab) {
   activeTab.value = tab
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
-
-function scrollToSection(id: string) {
-  activeTab.value = 'radar'
-  setTimeout(() => {
-    const el = document.getElementById(id)
-    if (el) el.scrollIntoView({ behavior: 'smooth' })
-  }, 100)
-}
 </script>
 
 <template>
   <aside class="sidebar select-none">
-    <a href="#" class="flex items-center gap-2.5 px-2 py-1 mb-6 group">
-      <div class="w-8 h-8 rounded-lg bg-[#EF3124] text-white flex flex-col items-center justify-center font-bold tracking-tight shrink-0 shadow-xs">
-        <span class="text-base font-black leading-none" style="font-family: 'Styrene A', 'Styrene UI', sans-serif;">А</span>
-        <span class="w-3.5 h-[2px] bg-white mt-[1px] rounded-full"></span>
+    <div class="sidebar-logo-card">
+      <div class="logo-badge" title="Альфа-Банк">
+        <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor">
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M11.9829 5.01168L10.1399 10.4906H13.7919L12.0511 5.01168H11.9829ZM12.1194 2C13.599 2 14.0308 2.88273 14.4054 4.00026L18.28 15.56H15.413L14.5427 12.8118H9.35483L8.41625 15.56H5.71997L9.7858 4.00026C10.1803 2.8791 10.6398 2 12.1194 2ZM5.5 19H18.5V22H5.5V19Z" />
+        </svg>
       </div>
-      <div class="flex items-center gap-1.5 whitespace-nowrap">
-        <span class="font-black text-sm tracking-tight text-white">АЛЬФА-БАНК</span>
-        <span class="text-[11px] font-black tracking-widest text-[#EF3124] uppercase ml-0.5">БИЗНЕС</span>
+      <div>
+        <div class="brand-title">Альфа-Бизнес</div>
+        <div class="brand-subtitle">Кабинет ФинДиректора</div>
       </div>
-    </a>
+    </div>
 
-    <nav class="space-y-1 flex-1">
-      <div class="text-[10px] font-bold uppercase tracking-wider text-[#718096] px-3 mb-2">Навигация</div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-title">
+        Управление
+      </div>
 
       <button @click="setTab('radar')" :class="['sidebar-nav-btn', activeTab === 'radar' && 'tab-active']">
-        <span class="flex items-center gap-2.5">
-          <span class="w-4 text-center font-bold">⌂</span>
+        <span class="flex items-center gap-3">
+          <svg class="w-4 h-4 shrink-0 text-current" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="9" rx="1.5"/>
+            <rect x="14" y="3" width="7" height="5" rx="1.5"/>
+            <rect x="14" y="12" width="7" height="9" rx="1.5"/>
+            <rect x="3" y="16" width="7" height="5" rx="1.5"/>
+          </svg>
           <span>Радар ликвидности</span>
         </span>
       </button>
 
       <button @click="setTab('solutions')" :class="['sidebar-nav-btn', activeTab === 'solutions' && 'tab-active']">
-        <span class="flex items-center gap-2.5">
-          <span class="w-4 text-center font-bold">₽</span>
-          <span>Подбор решений</span>
+        <span class="flex items-center gap-3">
+          <svg class="w-4 h-4 shrink-0 text-current" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 7v10M9 9h4.5a2 2 0 0 1 0 4H9"/>
+          </svg>
+          <span>Финансирование</span>
         </span>
       </button>
 
       <button @click="setTab('application')" :class="['sidebar-nav-btn', activeTab === 'application' && 'tab-active']">
-        <span class="flex items-center gap-2.5">
-          <span class="w-4 text-center font-bold">↗</span>
+        <span class="flex items-center gap-3">
+          <svg class="w-4 h-4 shrink-0 text-current" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+            <polyline points="10 9 9 9 8 9"/>
+          </svg>
           <span>Онлайн-заявка</span>
         </span>
       </button>
 
       <button @click="setTab('conveyor')" :class="['sidebar-nav-btn', activeTab === 'conveyor' && 'tab-active']">
-        <span class="flex items-center gap-2.5">
-          <span class="w-4 text-center font-bold">◫</span>
-          <span>Конвейер и Скоркарта</span>
+        <span class="flex items-center gap-3">
+          <svg class="w-4 h-4 shrink-0 text-current" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+          <span>Скоринг и конвейер</span>
         </span>
-        <span class="font-num text-xs font-bold text-[#00A86B]">842</span>
+        <span class="badge-num badge-num--green">842</span>
       </button>
 
       <button @click="setTab('feed')" :class="['sidebar-nav-btn', activeTab === 'feed' && 'tab-active']">
-        <span class="flex items-center gap-2.5">
-          <span class="w-4 text-center font-bold">⌁</span>
+        <span class="flex items-center gap-3">
+          <svg class="w-4 h-4 shrink-0 text-current" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+          </svg>
           <span>Лента событий</span>
         </span>
-        <span class="font-num text-xs font-bold text-[#EF3124]">4</span>
+        <span class="badge-num badge-num--red">2</span>
       </button>
 
-      <div class="pt-3 pb-1 border-t border-[#1E344D] mt-3">
-        <div class="text-[10px] font-bold uppercase tracking-wider text-[#718096] px-3 mb-2">Инструменты</div>
+      <div class="nav-tools-divider">
+        <div class="nav-section-title">
+          Организация
+        </div>
         
-        <button @click="scrollToSection('calendar')" class="sidebar-nav-btn">
-          <span class="flex items-center gap-2.5">
-            <span class="w-4 text-center font-bold">▦</span>
-            <span>Платёжный календарь</span>
-          </span>
-        </button>
-
-        <button @click="scrollToSection('analytics')" class="sidebar-nav-btn">
-          <span class="flex items-center gap-2.5">
-            <span class="w-4 text-center font-bold">▥</span>
-            <span>Динамика потоков</span>
-          </span>
-        </button>
+        <div class="sidebar-company-card">
+          <div class="company-name">ООО «Вектор»</div>
+          <div class="company-sub">ИНН 5401234567 · р/с •4821</div>
+          <div class="company-status">
+            <span>Клиент с 2022 года</span>
+          </div>
+        </div>
       </div>
     </nav>
   </aside>

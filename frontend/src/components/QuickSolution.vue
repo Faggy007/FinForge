@@ -20,42 +20,42 @@ function formatAmount(val: number) {
 </script>
 
 <template>
-  <div class="alfa-card p-5 border border-[#E4E6EA] bg-white relative shadow-xs">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-[#E4E6EA] gap-3">
+  <div class="quick-solution">
+    <div class="quick-solution__header">
       <div>
-        <div class="text-[11px] font-bold uppercase tracking-wider text-[#EF3124]">
-          Рекомендованное решение банка
+        <div class="quick-solution__tag">
+          Предодобренное решение Альфа-Банка
         </div>
-        <h3 class="text-base font-black text-[#0B1F35] mt-0.5 font-heading">
-          Овердрафт «Экспресс» на {{ formatAmount(overdraftAmount) }}
+        <h3 class="quick-solution__title font-heading">
+          Овердрафт «Экспресс»
         </h3>
-        <p class="text-xs text-[#505759] mt-1">
+        <p class="quick-solution__desc">
           <template v-if="!isOverdraftActive">
-            Ликвидирует прогнозируемый кассовый разрыв. Автоматическое погашение при поступлении средств от контрагентов.
+            Автоматическое покрытие кассового дефицита на расчетном счете •4821 с погашением при первых поступлениях выручки.
           </template>
           <template v-else>
-            Лимит активирован. Средства доступны на счете •4821, платежи защищены.
+            Лимит овердрафта успешно подключен. Платежи контрагентам защищены от задержек.
           </template>
         </p>
       </div>
 
-      <div class="text-left sm:text-right shrink-0">
-        <div class="text-[11px] text-[#505759]">Переплата за {{ overdraftTerm }} дней:</div>
-        <div class="text-xl font-black font-num text-[#EF3124]">
-          {{ costOverdraft }}
+      <div class="quick-solution__stat">
+        <div>
+          <div class="label">Ориентир переплаты:</div>
+          <div class="sub">14.5% годовых · {{ overdraftTerm }} дней</div>
         </div>
-        <div class="text-[10px] text-[#505759] font-num">Ставка 14.5%, без залога</div>
+        <div class="amount">{{ costOverdraft }}</div>
       </div>
     </div>
 
-    <div class="mt-4 flex flex-col 2xl:flex-row items-stretch 2xl:items-center justify-between gap-3">
-      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 bg-[#F8F9FA] px-3.5 py-2.5 rounded-lg border border-[#E4E6EA] flex-1">
-        <div class="flex-1 min-w-0">
-          <div class="flex items-center justify-between text-xs">
-            <span class="text-[11px] font-medium text-[#505759]">Сумма</span>
-            <span class="font-black font-num text-[#0B1F35]">{{ formatAmount(overdraftAmount) }}</span>
+    <div class="quick-solution__controls">
+      <div class="quick-solution__sliders-box">
+        <div class="slider-col">
+          <div class="col-header">
+            <span class="lbl">Сумма лимита</span>
+            <span class="val">{{ formatAmount(overdraftAmount) }}</span>
           </div>
-          <div class="mt-1.5 flex items-center">
+          <div class="slider-track">
             <input
               type="range"
               min="200000"
@@ -67,14 +67,14 @@ function formatAmount(val: number) {
           </div>
         </div>
 
-        <div class="h-6 w-[1px] bg-[#E4E6EA] hidden sm:block"></div>
+        <div class="divider"></div>
 
-        <div class="flex-1 min-w-0">
-          <div class="flex items-center justify-between text-xs">
-            <span class="text-[11px] font-medium text-[#505759]">Срок</span>
-            <span class="font-black font-num text-[#0B1F35]">{{ overdraftTerm }} дней</span>
+        <div class="slider-col">
+          <div class="col-header">
+            <span class="lbl">Срок пользования</span>
+            <span class="val">{{ overdraftTerm }} дней</span>
           </div>
-          <div class="mt-1.5 flex items-center">
+          <div class="slider-track">
             <input
               type="range"
               min="7"
@@ -90,15 +90,15 @@ function formatAmount(val: number) {
       <button
         v-if="!isOverdraftActive"
         @click="showExpressModal = true"
-        class="btn-alfa-primary text-xs py-2.5 px-4 shrink-0 whitespace-nowrap justify-center"
+        class="quick-solution__btn-action"
       >
-        Подписать СМС и активировать (45 сек)
+        Подключить овердрафт онлайн
       </button>
       <div
         v-else
-        class="px-4 py-2.5 rounded-lg bg-[#EAF7EE] text-[#00A86B] font-bold text-xs flex items-center justify-center gap-1.5 shrink-0"
+        class="quick-solution__status-active"
       >
-        <span>✓</span> Лимит активен на счете
+        <span>✓</span> Лимит активен на счете •4821
       </div>
     </div>
   </div>

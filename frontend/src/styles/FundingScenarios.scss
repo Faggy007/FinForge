@@ -1,65 +1,98 @@
 @use './variables' as *;
 @use './mixins' as *;
 
-.funding-scenarios-card {
-  @include card(true);
-  padding: 16px;
+.funding-scenarios {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
 
-  .header {
-    @include flex-between;
-    padding-bottom: 8px;
-    border-bottom: 1px solid $alfa-border;
-
-    .title {
-      font-size: 11px;
-      font-weight: 900;
-      color: $alfa-dark;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
+  @media (min-width: 640px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .scenario-list {
-    margin-top: 12px;
+  &__card {
+    @include card(true);
+    padding: 18px 20px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    justify-content: space-between;
 
-    .scenario-item {
+    .tag-stability {
+      font-size: 11px;
+      font-weight: 700;
+      color: $alfa-red;
+      text-transform: uppercase;
+      letter-spacing: 1.25px;
+      font-family: $font-sans;
+    }
+
+    .tag-growth {
+      font-size: 11px;
+      font-weight: 700;
+      color: $alfa-green-dark;
+      text-transform: uppercase;
+      letter-spacing: 1.25px;
+      font-family: $font-sans;
+    }
+
+    .title {
+      font-size: 15px;
+      font-weight: 500;
+      color: $alfa-dark-text;
+      margin-top: 4px;
+      font-family: $font-styrene;
+      font-feature-settings: 'ss01';
+    }
+
+    .desc {
+      font-size: 13px;
+      line-height: 18px;
+      color: $alfa-slate;
+      margin-top: 4px;
+      font-family: $font-sans;
+    }
+
+    .meta-box {
+      margin-top: 14px;
       padding: 10px 12px;
-      border-radius: $radius-md;
-      border: 1px solid $alfa-border;
-      background: $alfa-white;
-      cursor: pointer;
-      transition: all $transition-fast;
+      background: $alfa-bg-muted;
+      border: 1px solid transparent;
+      border-radius: $radius-10;
+      font-size: 12px;
+      @include flex-between;
+      font-family: $font-styrene;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: 'ss01';
 
-      &:hover {
-        border-color: $alfa-border-hover;
-        background: $alfa-bg-subtle;
+      .val-red {
+        color: $alfa-red;
+        font-weight: 500;
       }
 
-      &.active {
-        border-color: $alfa-red;
-        background: $alfa-red-light;
+      .val-green {
+        color: $alfa-green-dark;
+        font-weight: 500;
       }
+    }
 
-      .name-row {
-        @include flex-between;
-        font-size: 12px;
-        font-weight: 700;
-        color: $alfa-dark;
+    .btn-action-sec {
+      @include button-secondary;
+      margin-top: 16px;
+      width: 100%;
+      font-size: 13px;
+      min-height: 40px;
+      padding: 0 16px;
+      border-radius: $radius-10;
+    }
 
-        .rate-badge {
-          font-size: 10px;
-          color: $alfa-green;
-        }
-      }
-
-      .desc {
-        font-size: 11px;
-        color: $alfa-slate;
-        margin-top: 2px;
-      }
+    .btn-action-pri {
+      @include button-accent;
+      margin-top: 16px;
+      width: 100%;
+      font-size: 13px;
+      min-height: 40px;
+      padding: 0 16px;
+      border-radius: $radius-10;
     }
   }
 }

@@ -4,186 +4,44 @@
 .radar-view {
   display: flex;
   flex-direction: column;
-  gap: $space-5;
+  gap: 24px;
 
   &__grid {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: $space-5;
+    gap: 24px;
     align-items: start;
   }
 
-  &__rail {
-    grid-column: span 12;
-    min-width: 0;
-
-    @media (min-width: 1024px) {
-      grid-column: span 4;
-    }
-
-    @media (min-width: 1280px) {
-      grid-column: span 3;
-    }
-  }
-
-  &__center {
+  &__main {
     grid-column: span 12;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: $space-5;
+    gap: 24px;
 
     @media (min-width: 1024px) {
+      grid-column: span 12;
+    }
+
+    @media (min-width: 1280px) {
       grid-column: span 8;
     }
-
-    @media (min-width: 1280px) {
-      grid-column: span 6;
-    }
   }
 
-  &__aside {
+  &__sidebar {
     grid-column: span 12;
     min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+
+    @media (min-width: 1024px) {
+      grid-column: span 12;
+    }
 
     @media (min-width: 1280px) {
-      grid-column: span 3;
-    }
-
-    &-stack {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: $space-4;
-
-      @media (min-width: 768px) and (max-width: 1279px) {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-  }
-
-  &__current-card {
-    @include card;
-    padding: $space-4;
-
-    &-header {
-      @include flex-between;
-      padding-bottom: $space-2;
-      border-bottom: 1px solid $alfa-border;
-    }
-
-    &-title {
-      font-size: $font-xs;
-      font-weight: 900;
-      color: $alfa-dark;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      font-family: $font-heading;
-    }
-
-    &-meta {
-      font-size: 10px;
-      color: $alfa-slate;
-      font-family: $font-num;
-    }
-
-    &-amount {
-      margin-top: 10px;
-
-      .val {
-        font-size: $font-xl;
-        font-weight: 900;
-        font-family: $font-num;
-        color: $alfa-dark;
-      }
-
-      .sub {
-        font-size: 11px;
-        color: $alfa-green;
-        font-weight: 700;
-        margin-top: 2px;
-      }
-    }
-
-    &-rows {
-      margin-top: $space-3;
-      padding-top: 10px;
-      border-top: 1px solid $alfa-border;
-      display: flex;
-      flex-direction: column;
-      gap: $space-2;
-      font-size: $font-xs;
-      font-family: $font-num;
-
-      .row {
-        @include flex-between;
-
-        &-lbl {
-          color: $alfa-slate;
-          font-weight: 500;
-        }
-
-        &-val-pos {
-          color: $alfa-green;
-          font-weight: 700;
-        }
-
-        &-val-neg {
-          color: $alfa-red;
-          font-weight: 700;
-        }
-      }
-    }
-  }
-
-  &__notice {
-    padding: 14px;
-    border-radius: $radius-lg;
-    background: $alfa-white;
-    border: 1px solid $alfa-border;
-    display: flex;
-    align-items: center;
-    gap: $space-3;
-    font-size: $font-xs;
-    color: $alfa-slate;
-
-    &-icon {
-      width: 24px;
-      height: 24px;
-      border-radius: $radius-md;
-      background: $alfa-bg-muted;
-      color: $alfa-slate;
-      @include flex-center;
-      font-weight: 700;
-      flex-shrink: 0;
-    }
-
-    &-content {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-
-      @media (min-width: 640px) {
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
-      }
-    }
-
-    &-badge {
-      font-size: 11px;
-      font-weight: 500;
-      color: $alfa-muted;
-      background: $alfa-bg-muted;
-      padding: 2px 8px;
-      border-radius: $radius-sm;
-      border: 1px solid $alfa-border;
-      flex-shrink: 0;
-      align-self: flex-start;
-
-      @media (min-width: 640px) {
-        align-self: center;
-      }
+      grid-column: span 4;
     }
   }
 }

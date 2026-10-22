@@ -1,82 +1,239 @@
 @use './variables' as *;
 @use './mixins' as *;
 
-.payment-calendar-card {
+.payment-calendar {
   @include card(true);
-  padding: 16px;
+  padding: 24px;
 
-  .header {
+  &__header {
     @include flex-between;
-    padding-bottom: 8px;
+    padding-bottom: 16px;
     border-bottom: 1px solid $alfa-border;
+    gap: 16px;
+    flex-wrap: wrap;
 
-    .title {
-      font-size: 11px;
-      font-weight: 900;
-      color: $alfa-dark;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
+    .title-group {
+      .title {
+        font-size: 16px;
+        font-weight: 600;
+        color: $alfa-dark-text;
+        font-family: $font-styrene;
+        font-feature-settings: 'ss01';
+      }
+
+      .subtitle {
+        font-size: 12px;
+        color: $alfa-slate;
+        margin-top: 3px;
+        font-family: $font-sans;
+      }
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+
+      .mode-toggle {
+        display: flex;
+        align-items: center;
+        background: $alfa-bg-muted;
+        padding: 3px;
+        border-radius: $radius-10;
+        font-size: 12px;
+
+        button {
+          padding: 5px 12px;
+          border-radius: $radius-8;
+          font-weight: 500;
+          font-family: $font-styrene;
+          font-feature-settings: 'ss01';
+          color: $alfa-slate;
+          transition: all $transition-fast;
+          cursor: pointer;
+          border: none;
+          background: transparent;
+
+          &:hover {
+            color: $alfa-dark-text;
+          }
+
+          &.active {
+            background: $alfa-white;
+            color: $alfa-dark-text;
+            font-weight: 600;
+            box-shadow: $shadow-xs;
+          }
+        }
+      }
     }
   }
 
-  .weekdays, .days {
+  &__table-wrap {
+    overflow-x: auto;
+    margin-top: 12px;
+    @include custom-scrollbar;
+
+    .payment-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+
+      thead th {
+        padding: 10px 14px;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: $alfa-muted;
+        border-bottom: 1px solid $alfa-border;
+        white-space: nowrap;
+      }
+
+      &__row {
+        border-bottom: 1px solid $alfa-border;
+        transition: background-color $transition-fast;
+
+        &:hover {
+          background-color: $alfa-bg-subtle;
+        }
+
+        td {
+          padding: 12px 14px;
+          vertical-align: middle;
+        }
+
+        .source-tag {
+          display: inline-block;
+          font-size: 11px;
+          color: $alfa-slate;
+          background: $alfa-bg;
+          padding: 2px 8px;
+          border-radius: $radius-6;
+          border: 1px solid $alfa-border;
+        }
+
+        .btn-row-action {
+          font-size: 11px;
+          font-weight: 500;
+          font-family: $font-styrene;
+          font-feature-settings: 'ss01';
+          padding: 4px 10px;
+          border-radius: $radius-6;
+          border: 1px solid $alfa-border;
+          background: $alfa-white;
+          color: $alfa-dark-text;
+          cursor: pointer;
+          transition: all $transition-fast;
+
+          &:hover {
+            background: $alfa-bg;
+            border-color: $alfa-border-hover;
+          }
+
+          &--active {
+            background: $alfa-green-light;
+            border-color: $alfa-green-border;
+            color: #01A53D;
+          }
+        }
+      }
+
+      &__peak-row {
+        border-bottom: 1px solid $alfa-border;
+
+        &.peak-danger {
+          background-color: #FFF5F5;
+          color: $alfa-dark-text;
+        }
+
+        &.peak-resolved {
+          background-color: #F0FDF4;
+          color: $alfa-dark-text;
+        }
+
+        td {
+          padding: 14px;
+          vertical-align: middle;
+        }
+      }
+    }
+  }
+
+  .weekdays {
     display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 4px;
-    width: 100%;
-  }
-
-  .weekdays span {
+    grid-template-columns: repeat(7, 1fr);
     text-align: center;
-    color: $alfa-muted;
     font-size: 11px;
-    font-weight: 700;
-    padding: 6px 0;
+    font-weight: 600;
+    color: $alfa-muted;
+    padding-bottom: 8px;
   }
 
-  .day {
-    height: 48px;
-    border: 1px solid $alfa-border;
-    border-radius: $radius-md;
-    padding: 5px;
-    font-size: 11px;
-    color: $alfa-slate;
-    background: $alfa-white;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    transition: border-color $transition-fast, background-color $transition-fast;
+  .days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
 
-    &:hover {
-      border-color: $alfa-border-hover;
+    .day {
+      min-height: 54px;
+      padding: 6px;
+      background: $alfa-bg;
+      border: 1px solid $alfa-border;
+      border-radius: $radius-8;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-size: 12px;
+
+      &.muted {
+        opacity: 0.35;
+      }
+
+      &.has-income {
+        border-color: $alfa-green-border;
+        background: $alfa-green-light;
+        small {
+          color: #01A53D;
+          font-weight: 600;
+          font-size: 10px;
+        }
+      }
+
+      &.has-expense {
+        border-color: $alfa-red-border;
+        background: $alfa-red-light;
+        small {
+          color: $alfa-red;
+          font-weight: 600;
+          font-size: 10px;
+        }
+      }
     }
+  }
 
-    &.muted {
-      opacity: 0.35;
-      background: #FAFAFA;
-    }
+  &__footer {
+    @include flex-between;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid $alfa-border;
+    flex-wrap: wrap;
+    gap: 12px;
 
-    &.has-expense {
-      background: $alfa-red-light;
-      border-color: $alfa-red-border;
-      color: #C53030;
-    }
+    .btn-export {
+      font-size: 12px;
+      color: $alfa-slate;
+      cursor: pointer;
+      font-family: $font-styrene;
+      font-feature-settings: 'ss01';
+      background: none;
+      border: none;
+      transition: color $transition-fast;
 
-    &.has-income {
-      background: $alfa-green-light;
-      border-color: $alfa-green-border;
-      color: $alfa-green;
-    }
-
-    b {
-      font-size: 11px;
-      font-family: $font-main;
-    }
-
-    small {
-      font-size: 8px;
-      line-height: 1;
-      font-weight: 700;
+      &:hover {
+        color: $alfa-dark-text;
+        text-decoration: underline;
+      }
     }
   }
 }

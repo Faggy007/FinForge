@@ -5,124 +5,154 @@
   @include modal-overlay;
 
   .express-card {
-    @include card(false);
-    max-width: 500px;
+    background: $alfa-white;
+    border-radius: $radius-24;
+    max-width: 520px;
     width: 100%;
     padding: 24px;
     box-shadow: $shadow-xl;
+    border: 1px solid $alfa-border;
 
     .header-bar {
       @include flex-between;
-      padding-bottom: 12px;
+      padding-bottom: 14px;
       border-bottom: 1px solid $alfa-border;
 
       .brand-title {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 10px;
 
         .icon {
-          width: 24px;
-          height: 24px;
-          border-radius: $radius-xs;
+          width: 28px;
+          height: 28px;
+          border-radius: $radius-8;
           background: $alfa-red;
           color: $alfa-white;
           @include flex-center;
-          font-weight: 700;
-          font-size: 11px;
+          box-shadow: 0 2px 6px rgba(239, 49, 36, 0.35);
         }
 
         h3 {
-          font-size: 13px;
-          font-weight: 900;
-          color: $alfa-dark;
-          text-transform: uppercase;
+          font-size: 15px;
+          font-weight: 500;
+          color: $alfa-dark-text;
+          font-family: $font-styrene;
+          font-feature-settings: 'ss01';
+        }
+      }
+
+      .btn-close {
+        color: $alfa-slate;
+        font-size: 18px;
+        line-height: 1;
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        padding: 4px;
+        border-radius: $radius-6;
+
+        &:hover {
+          color: $alfa-dark-text;
+          background: $alfa-bg-muted;
         }
       }
     }
 
     .terms-summary {
       margin-top: 16px;
-      padding: 14px;
+      padding: 16px;
       background: $alfa-red-light;
       border: 1px solid $alfa-red-border;
-      border-radius: $radius-md;
-      font-size: 12px;
+      border-radius: $radius-12;
+      font-size: 13px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
 
       .row {
         @include flex-between;
 
         .label {
           color: $alfa-slate;
+          font-family: $font-sans;
         }
 
         .val {
-          font-weight: 700;
-          color: $alfa-dark;
+          font-weight: 500;
+          color: $alfa-dark-text;
+          font-family: $font-styrene;
+          font-variant-numeric: tabular-nums;
+          font-feature-settings: 'ss01';
 
           &.highlight {
             color: $alfa-red;
+            font-weight: 700;
           }
         }
       }
     }
 
     .checks-box {
-      margin-top: 12px;
-      padding: 12px;
-      background: $alfa-bg-subtle;
-      border: 1px solid $alfa-border;
-      border-radius: $radius-md;
-      font-size: 11px;
+      margin-top: 14px;
+      padding: 14px;
+      background: $alfa-bg-muted;
+      border: 1px solid transparent;
+      border-radius: $radius-12;
+      font-size: 12px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 6px;
 
       .check-item {
         display: flex;
         align-items: center;
-        gap: 6px;
-        color: $alfa-green;
-        font-weight: 700;
+        gap: 8px;
+        color: $alfa-green-dark;
+        font-weight: 500;
+        font-family: $font-styrene;
+        font-feature-settings: 'ss01';
       }
     }
 
     .sms-confirmation {
-      margin-top: 16px;
+      margin-top: 18px;
 
       .sms-input-group {
         display: flex;
-        gap: 8px;
-        margin-top: 6px;
+        gap: 10px;
+        margin-top: 8px;
 
         input.code {
           @include input-base;
-          width: 100px;
+          width: 120px;
           text-align: center;
-          font-weight: 700;
-          font-size: 16px;
+          font-weight: 500;
+          font-size: 18px;
           letter-spacing: 0.25em;
+          font-family: $font-styrene;
+          font-variant-numeric: tabular-nums;
         }
 
         .btn-confirm {
-          @include button-primary;
+          @include button-accent;
           flex: 1;
+          font-size: 14px;
         }
       }
     }
 
     .success-alert {
       margin-top: 16px;
-      padding: 12px;
+      padding: 14px;
       background: $alfa-green-light;
       border: 1px solid $alfa-green-border;
-      border-radius: $radius-md;
-      font-size: 12px;
-      color: $alfa-green;
-      font-weight: 700;
+      border-radius: $radius-12;
+      font-size: 13px;
+      color: $alfa-green-dark;
+      font-weight: 500;
+      font-family: $font-styrene;
+      font-feature-settings: 'ss01';
     }
   }
 }

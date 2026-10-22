@@ -3,19 +3,35 @@
 
 .recent-events-card {
   @include card(true);
-  padding: 16px;
+  padding: 18px 20px;
 
   .header {
     @include flex-between;
-    padding-bottom: 8px;
+    padding-bottom: 10px;
     border-bottom: 1px solid $alfa-border;
 
     .title {
       font-size: 11px;
-      font-weight: 900;
-      color: $alfa-dark;
+      font-weight: 700;
+      color: $alfa-slate;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 1.25px;
+      font-family: $font-sans;
+    }
+
+    .link-all {
+      font-size: 12px;
+      font-weight: 500;
+      font-family: $font-styrene;
+      font-feature-settings: 'ss01';
+      color: $alfa-red;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+
+      &:hover {
+        color: $alfa-red-hover;
+      }
     }
   }
 
@@ -23,39 +39,43 @@
     margin-top: 10px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
 
     .event-row {
+      padding: 10px 0;
+      border-bottom: 1px solid $alfa-border;
       @include flex-between;
-      font-size: 12px;
-      padding: 6px 0;
-      border-bottom: 1px dashed $alfa-border;
+      gap: 12px;
 
       &:last-child {
         border-bottom: none;
       }
 
-      .event-info {
-        display: flex;
-        flex-direction: column;
+      .event-title {
+        font-weight: 500;
+        font-size: 13px;
+        color: $alfa-dark-text;
+        font-family: $font-styrene;
+        font-feature-settings: 'ss01';
 
-        .name {
-          font-weight: 700;
-          color: $alfa-dark;
-        }
-
-        .meta {
-          font-size: 10px;
-          color: $alfa-muted;
+        &--alert {
+          color: $alfa-red;
         }
       }
 
-      .amount {
-        font-weight: 800;
-        font-family: $font-main;
+      .event-sub {
+        font-size: 11px;
+        color: $alfa-muted;
+        margin-top: 2px;
+        font-family: $font-sans;
+      }
 
-        &.income { color: $alfa-green; }
-        &.expense { color: $alfa-red; }
+      .event-time {
+        font-size: 11px;
+        font-family: $font-styrene;
+        font-variant-numeric: tabular-nums;
+        font-feature-settings: 'ss01';
+        color: $alfa-slate;
+        flex-shrink: 0;
       }
     }
   }

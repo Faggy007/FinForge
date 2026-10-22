@@ -1,55 +1,91 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useCabinetState } from '../composables/useCabinetState'
 
-const { activeScenario, isOverdraftActive } = useCabinetState()
+const { activeScenario, isOverdraftActive, showExpressModal } = useCabinetState()
+
+const bannerType = computed(() => {
+  if (isOverdraftActive.value) return 'positive'
+  if (activeScenario.value === 'gap') return 'negative'
+  if (activeScenario.value === 'stable') return 'positive'
+  return 'common'
+})
 </script>
 
 <template>
   <div 
     id="findingBanner" 
     :class="[
-      'bg-white rounded-lg border p-5 shadow-xs transition-colors',
-      isOverdraftActive ? 'border-[#B2E5D0] bg-[#FAFCFB]' : 'border-[#E4E6EA]'
-    ]"
-  >
-    <div class="text-xs text-[#505759] font-medium">
-      {{ isOverdraftActive ? 'Статус мониторинга ликвидности' : 'Прогноз дефицита за 12 дней (финансовый мониторинг)' }}
-    </div>
+      'proactive-banner',
+      `proactive-banner--${bannerType}`
+    ]
+  ">
+    <div class="proactive-banner__content">
+      <div 
+        :class="[
+          'proactive-banner__badge',
+          `proactive-banner__badge--${bannerType}`
+        ]
+      ">
+        <svg v-if="bannerType === 'negative'" class="w-4 h-4" viewBox="0 0 16 16" fill="currentColor">
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M8 1.5C8.41421 1.5 8.75 1.83579 8.75 2.25V9C8.75 9.41421 8.41421 9.75 8 9.75C7.58579 9.75 7.25 9.41421 7.25 9V2.25C7.25 1.83579 7.58579 1.5 8 1.5ZM8 11.5C8.55228 11.5 9 11.9477 9 12.5C9 13.0523 8.55228 13.5 8 13.5C7.44772 13.5 7 13.0523 7 12.5C7 11.9477 7.44772 11.5 8 11.5Z"/>
+        </svg>
+        <svg v-else-if="bannerType === 'positive'" class="w-4 h-4" viewBox="0 0 16 16" fill="currentColor">
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M13.2071 4.79289C13.5976 5.18342 13.5976 5.81658 13.2071 6.20711L6.70711 12.7071C6.31658 13.0976 5.68342 13.0976 5.29289 12.7071L2.79289 10.2071C2.40237 9.81658 2.40237 9.18342 2.79289 8.79289C3.18342 8.40237 3.81658 8.40237 4.20711 8.79289L6 10.5858L11.7929 4.79289C12.1834 4.40237 12.8166 4.40237 13.2071 4.79289Z"/>
+        </svg>
+        <svg v-else class="w-4 h-4" viewBox="0 0 16 16" fill="currentColor">
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M8 1.5C4.41015 1.5 1.5 4.41015 1.5 8C1.5 11.5899 4.41015 14.5 8 14.5C11.5899 14.5 14.5 11.5899 14.5 8C14.5 4.41015 11.5899 1.5 8 1.5ZM7.25 4.75C7.25 4.33579 7.58579 4 8 4C8.41421 4 8.75 4.33579 8.75 4.75C8.75 5.16421 8.41421 5.5 8 5.5C7.58579 5.5 7.25 5.16421 7.25 4.75ZM7.25 7.25C7.25 6.83579 7.58579 6.5 8 6.5C8.41421 6.5 8.75 6.83579 8.75 7.25V11.25C8.75 11.6642 8.41421 12 8 12C7.58579 12 7.25 11.6642 7.25 11.25V7.25Z"/>
+        </svg>
+      </div>
 
-    <div v-if="!isOverdraftActive && activeScenario === 'gap'">
-      <h1 class="text-xl sm:text-2xl font-black text-[#000000] mt-1.5 tracking-tight font-heading">
-        03 ноября прогнозируется <span class="alfa-fundament text-[#EF3124]">кассовый разрыв</span> 860 000 ₽
-      </h1>
-      <p class="text-xs sm:text-sm text-[#505759] mt-1.5 max-w-4xl leading-relaxed">
-        <strong>Факторы риска:</strong> списание 1 240 000 ₽ за металлопрокат (ООО «СеверСталь», 28 октября) + налог ЕНП 420 000 ₽ при задержке дебиторки ООО «Вектор-Снаб» на 14 дней (ожидается только 08 ноября).
-      </p>
-    </div>
+      <div class="proactive-banner__body flex-1">
+        <div class="eyebrow">
+          {{ isOverdraftActive ? 'Статус мониторинга ликвидности' : 'Мониторинг кассовых разрывов Альфа-Банка' }}
+        </div>
 
-    <div v-else-if="isOverdraftActive">
-      <h1 class="text-xl sm:text-2xl font-black text-[#00A86B] mt-1.5 tracking-tight font-heading">
-        Кассовый разрыв 03 ноября успешно ликвидирован
-      </h1>
-      <p class="text-xs sm:text-sm text-[#505759] mt-1.5 max-w-4xl leading-relaxed">
-        <strong>Статус:</strong> Лимит овердрафта 860 000 ₽ зачислен на расчетный счет. Все платежи обеспечены день в день без просрочек.
-      </p>
-    </div>
+        <div v-if="!isOverdraftActive && activeScenario === 'gap'">
+          <h2 class="title font-heading">
+            03 ноября прогнозируется кассовый дефицит 860 000 ₽
+          </h2>
+          <p class="desc">
+            Списание 1 240 000 ₽ (ООО «СеверСталь») и налог ЕНП 420 000 ₽ превышают остаток из-за задержки дебиторки ООО «Вектор-Снаб».
+          </p>
+        </div>
 
-    <div v-else-if="activeScenario === 'stable'">
-      <h1 class="text-xl sm:text-2xl font-black text-[#00A86B] mt-1.5 tracking-tight font-heading">
-        Финансовое состояние в норме: запас ликвидности на 48 дней
-      </h1>
-      <p class="text-xs sm:text-sm text-[#505759] mt-1.5 max-w-4xl leading-relaxed">
-        Все обязательства обеспечены остатками и регулярным потоком эквайринга. Рисков кассового разрыва не выявлено.
-      </p>
-    </div>
+        <div v-else-if="isOverdraftActive">
+          <h2 class="title font-heading">
+            Кассовый разрыв 03 ноября ликвидирован
+          </h2>
+          <p class="desc">
+            Лимит овердрафта активирован. Все платежи обеспечены, списание пройдет день в день.
+          </p>
+        </div>
 
-    <div v-else>
-      <h1 class="text-xl sm:text-2xl font-black text-[#0B1F35] mt-1.5 tracking-tight font-heading">
-        Инвестиционный кейс: Закупка оборудования (3 500 000 ₽)
-      </h1>
-      <p class="text-xs sm:text-sm text-[#505759] mt-1.5 max-w-4xl leading-relaxed">
-        <strong>Модель:</strong> Инвестиционный кредит на 36 месяцев под 14.9%. Окупаемость проекта: 22 месяца, прирост чистой прибыли: +420 000 ₽/мес.
-      </p>
+        <div v-else-if="activeScenario === 'stable'">
+          <h2 class="title font-heading">
+            Финансовое состояние в норме: запас ликвидности на 48 дней
+          </h2>
+          <p class="desc">
+            Все обязательства обеспечены остатками и регулярным потоком эквайринга.
+          </p>
+        </div>
+
+        <div v-else>
+          <h2 class="title font-heading">
+            Инвестиционный кейс: Закупка оборудования на 3 500 000 ₽
+          </h2>
+          <p class="desc">
+            Инвестиционный кредит на 36 месяцев под 14.9%. Окупаемость проекта: 22 месяца.
+          </p>
+        </div>
+      </div>
+
+      
+      <div v-if="!isOverdraftActive && activeScenario === 'gap'" class="shrink-0 self-center">
+        <button @click="showExpressModal = true" class="btn-alfa-primary text-xs py-2 px-3.5">
+          Покрыть овердрафтом
+        </button>
+      </div>
     </div>
   </div>
 </template>

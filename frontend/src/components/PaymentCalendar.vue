@@ -18,7 +18,7 @@ const {
 const mode = ref<'list' | 'grid'>('list')
 
 function exportToExcel() {
-  toast('Платёжный календарь выгружен в формате Excel (1С)')
+  toast('Платёжный календарь выгружен в формате Excel (1С:Предприятие)')
 }
 
 const markedDays: Record<number, 'income' | 'expense'> = {
@@ -55,107 +55,138 @@ const calendarDays = computed(() => {
 </script>
 
 <template>
-  <div class="alfa-card p-5" id="calendar">
-    <div class="flex items-center justify-between pb-3 border-b border-[#E4E6EA]">
-      <div>
-        <h3 class="text-xs font-black text-[#0B1F35] uppercase tracking-wide font-heading">
-          Платёжный календарь
+  <div class="payment-calendar" id="calendar">
+    <div class="payment-calendar__header">
+      <div class="title-group">
+        <h3 class="title font-heading">
+          Реестр и календарь платежей
         </h3>
-        <div class="text-[10px] text-[#505759]">Октябрь — ноябрь · Синхронизация с 1С</div>
+        <div class="subtitle">Период: Октябрь — Ноябрь 2026 · Синхронизировано с 1С и выпиской р/с •4821</div>
       </div>
-      <div class="flex items-center gap-2">
-        <div class="flex items-center bg-[#F2F4F7] p-0.5 rounded text-xs border border-[#E4E6EA]">
+      <div class="controls">
+        <div class="mode-toggle">
           <button
             @click="mode = 'list'"
-            :class="['px-2.5 py-1 rounded transition-colors', mode === 'list' ? 'font-bold bg-white text-[#0B1F35] shadow-xs' : 'font-medium text-[#505759] hover:text-[#0B1F35]']"
+            :class="[mode === 'list' ? 'active' : '']"
           >
-            Список
+            Таблица
           </button>
           <button
             @click="mode = 'grid'"
-            :class="['px-2.5 py-1 rounded transition-colors', mode === 'grid' ? 'font-bold bg-white text-[#0B1F35] shadow-xs' : 'font-medium text-[#505759] hover:text-[#0B1F35]']"
+            :class="[mode === 'grid' ? 'active' : '']"
           >
-            Календарь
+            Сетка дней
           </button>
         </div>
         <button
           @click="showEventDialog = true"
-          class="w-7 h-7 rounded bg-[#EF3124] text-white flex items-center justify-center font-bold text-base shadow-xs hover:bg-[#D92015] transition-colors"
-          title="Добавить событие"
+          class="btn-alfa-secondary text-xs"
         >
-          +
+          + Добавить платеж
         </button>
       </div>
     </div>
 
-    <div v-if="mode === 'list'" class="divide-y divide-[#E4E6EA] mt-2 text-xs">
-      <template v-for="item in payments" :key="item.id">
-        <div v-if="!item.isDeficitPeak" class="py-2.5 space-y-1.5">
-          <div class="flex items-start justify-between">
-            <div>
-              <div class="font-bold text-[#0B1F35]">
-                <span class="text-xs font-semibold text-[#505759] mr-1.5">{{ item.date }}</span>
-                {{ item.name }}
-              </div>
-              <div :class="['text-[11px]', item.canFactor ? 'text-amber-700 font-semibold' : 'text-[#505759]']">
-                {{ item.subtitle }}
-              </div>
-            </div>
-            <span :class="['font-num font-bold', item.type === 'income' ? 'text-[#00A86B]' : 'text-[#EF3124]']">
-              {{ item.amount > 0 ? '+' : '' }}{{ item.amount.toLocaleString('ru-RU') }} ₽
-            </span>
-          </div>
+    <div v-if="mode === 'list'" class="payment-calendar__table-wrap">
+      <table class="payment-table">
+        <thead>
+          <tr>
+            <th class="w-24">Дата</th>
+            <th>Контрагент и назначение</th>
+            <th class="hidden sm:table-cell">Основание</th>
+            <th class="text-right">Сумма</th>
+            <th class="text-right w-48">Действие</th>
+          </tr>
+        </thead>
+        <tbody>
+          <template v-for="item in payments" :key="item.id">
+            <tr v-if="!item.isDeficitPeak" class="payment-table__row">
+              <td class="font-num text-xs font-semibold text-alfa-dark-text whitespace-nowrap">
+                {{ item.date }}
+              </td>
+              <td>
+                <div class="font-medium text-xs text-alfa-dark-text">{{ item.name }}</div>
+                <div class="text-[11px] text-alfa-slate mt-0.5 sm:hidden">{{ item.subtitle }}</div>
+              </td>
+              <td class="hidden sm:table-cell text-xs text-alfa-slate">
+                <span class="source-tag">{{ item.subtitle }}</span>
+              </td>
+              <td class="text-right whitespace-nowrap">
+                <span :class="['font-num font-semibold text-xs', item.type === 'income' ? 'text-[#01A53D]' : 'text-alfa-dark-text']">
+                  {{ item.amount > 0 ? '+' : '' }}{{ item.amount.toLocaleString('ru-RU') }} ₽
+                </span>
+              </td>
+              <td class="text-right whitespace-nowrap">
+                <div class="flex items-center justify-end gap-1.5">
+                  <button
+                    v-if="item.canSplit"
+                    @click="toggleSplit"
+                    class="btn-row-action"
+                  >
+                    {{ isPaymentSplit ? 'Отменить сплит' : 'Разбить 50%' }}
+                  </button>
+                  <button
+                    v-if="item.canFactor"
+                    @click="toggleFactoring"
+                    :class="['btn-row-action', isFactored && 'btn-row-action--active']"
+                  >
+                    {{ isFactored ? 'Факторинг ✓' : 'В факторинг' }}
+                  </button>
+                  <button
+                    v-if="!item.canSplit && !item.canFactor"
+                    @click="showEventDialog = true"
+                    class="btn-row-action text-alfa-slate"
+                  >
+                    Изменить
+                  </button>
+                </div>
+              </td>
+            </tr>
 
-          <div v-if="item.canSplit" class="flex gap-1.5 text-[10px]">
-            <button
-              @click="toggleSplit"
-              :class="['px-2 py-0.5 rounded font-bold border transition-colors', isPaymentSplit ? 'bg-[#0B1F35] text-white border-[#0B1F35]' : 'bg-[#F2F4F7] hover:bg-[#E4E6EA] text-[#0B1F35] border-[#CBD5E0]']"
+            <tr
+              v-else
+              :class="['payment-table__peak-row', isOverdraftActive ? 'peak-resolved' : 'peak-danger']"
             >
-              {{ isPaymentSplit ? 'Отменить разбивку' : 'Разбить 50% на 15.11' }}
-            </button>
-            <button
-              v-if="!isOverdraftActive"
-              @click="showExpressModal = true"
-              class="px-2 py-0.5 rounded bg-[#FEECEC] hover:bg-[#FCDAD7] text-[#EF3124] font-bold transition-colors"
-            >
-              Покрыть овердрафтом
-            </button>
-          </div>
-
-          <div v-if="item.canFactor" class="flex gap-1.5 text-[10px]">
-            <button
-              @click="toggleFactoring"
-              :class="['px-2 py-0.5 rounded font-bold border transition-colors', isFactored ? 'bg-[#00A86B] text-white border-[#00A86B]' : 'bg-[#EAF7EE] hover:bg-[#D4EFE3] text-[#00A86B] border-[#B2E5D0]']"
-            >
-              {{ isFactored ? 'Отменить факторинг' : 'Уступить факторингу (деньги сегодня)' }}
-            </button>
-          </div>
-        </div>
-
-        <div
-          v-else
-          :class="[
-            'py-2.5 flex items-start justify-between -mx-2 px-2 rounded-lg',
-            isOverdraftActive ? 'bg-[#EAF7EE]' : 'bg-[#FFF5F5]'
-          ]"
-        >
-          <div>
-            <div :class="['font-bold', isOverdraftActive ? 'text-[#00A86B]' : 'text-[#EF3124]']">
-              <span class="text-xs font-semibold mr-1.5">03 ноя</span>
-              {{ isOverdraftActive ? 'Кассовый разрыв ликвидирован' : 'Пик кассового разрыва' }}
-            </div>
-            <div :class="['text-[11px]', isOverdraftActive ? 'text-[#00A86B]' : 'text-[#EF3124]']">
-              {{ isOverdraftActive ? 'Овердрафт активен, счета исполняются' : 'Кассовый разрыв без кредита' }}
-            </div>
-          </div>
-          <span :class="['font-num font-black', isOverdraftActive ? 'text-[#00A86B]' : 'text-[#EF3124]']">
-            {{ isOverdraftActive ? '+420 000 ₽' : currentDeficitSum.toLocaleString('ru-RU') + ' ₽' }}
-          </span>
-        </div>
-      </template>
+              <td class="font-num text-xs font-bold whitespace-nowrap">
+                03 ноя
+              </td>
+              <td>
+                <div>
+                  <span class="font-semibold text-xs">
+                    {{ isOverdraftActive ? 'Кассовый разрыв ликвидирован овердрафтом' : 'Прогнозируемый кассовый дефицит (пик выплат)' }}
+                  </span>
+                </div>
+                <div class="text-[11px] text-alfa-slate mt-0.5">
+                  {{ isOverdraftActive ? 'Платежи ООО «СеверСталь» и ЕНП защищены от срыва' : 'Списания за металл (1.24 млн ₽) + ЕНП (420 тыс ₽) превышают остаток' }}
+                </div>
+              </td>
+              <td class="hidden sm:table-cell text-xs text-alfa-slate">
+                <span class="source-tag">1С + Налоговая</span>
+              </td>
+              <td class="text-right whitespace-nowrap">
+                <span :class="['font-num font-bold text-xs', isOverdraftActive ? 'text-[#01A53D]' : 'text-alfa-red']">
+                  {{ isOverdraftActive ? '+420 000 ₽' : currentDeficitSum.toLocaleString('ru-RU') + ' ₽' }}
+                </span>
+              </td>
+              <td class="text-right whitespace-nowrap">
+                <button
+                  v-if="!isOverdraftActive"
+                  @click="showExpressModal = true"
+                  class="btn-alfa-primary text-xs py-1 px-2.5"
+                >
+                  Покрыть овердрафтом
+                </button>
+                <span v-else class="text-xs font-medium text-[#01A53D]">
+                  Овердрафт подключен
+                </span>
+              </td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
     </div>
 
-    <div v-else class="mt-3">
+    <div v-else class="mt-4">
       <div class="weekdays">
         <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
       </div>
@@ -171,12 +202,12 @@ const calendarDays = computed(() => {
       </div>
     </div>
 
-    <div class="mt-4 pt-3 border-t border-[#E4E6EA] flex justify-between items-center text-xs">
-      <button @click="showEventDialog = true" class="btn-alfa-secondary text-xs py-1.5 px-3">
-        + Добавить событие в календарь
-      </button>
-      <button @click="exportToExcel" class="text-xs text-[#505759] hover:text-[#0B1F35] font-bold">
-        Выгрузить в 1С / Excel →
+    <div class="payment-calendar__footer">
+      <div class="text-xs text-alfa-slate">
+        Всего плановых операций: <strong>5</strong> на сумму <strong>3 080 000 ₽</strong>
+      </div>
+      <button @click="exportToExcel" class="btn-export">
+        Выгрузить реестр в 1С / Excel →
       </button>
     </div>
   </div>

@@ -21,35 +21,35 @@ function handleSubmit() {
 <template>
   <div
     v-if="showEventDialog"
-    class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 animate-in fade-in duration-150"
+    class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 animate-in fade-in duration-150 backdrop-blur-[2px]"
   >
     <div class="alfa-card max-w-md w-full p-6 shadow-2xl">
-      <div class="flex items-center justify-between pb-3 border-b border-[#E4E6EA]">
+      <div class="flex items-center justify-between pb-3 border-b border-[#E7E8EB]">
         <div>
-          <span class="text-[10px] font-bold uppercase tracking-wider text-[#EF3124]">Платёжный календарь</span>
-          <h2 class="text-base font-black text-[#0B1F35] font-heading mt-0.5">Добавить счет или платеж</h2>
+          <span class="text-[10px] font-semibold uppercase tracking-wider text-[#EF3124]">Платёжный календарь</span>
+          <h2 class="text-base font-medium text-[#121213] font-heading mt-0.5">Добавить счет или платеж</h2>
         </div>
         <button
           type="button"
           @click="showEventDialog = false"
-          class="text-[#505759] hover:text-[#0B1F35] font-bold text-lg p-1"
+          class="text-[#5F5F66] hover:text-[#121213] font-bold text-lg p-1"
           aria-label="Закрыть"
         >
           ✕
         </button>
       </div>
 
-      <form @submit.prevent="handleSubmit" class="space-y-3 mt-4 text-xs">
+      <form @submit.prevent="handleSubmit" class="space-y-3.5 mt-4 text-xs">
         <div>
-          <label class="font-bold text-[#505759] block mb-1">Тип операции:</label>
-          <select v-model="eventType" class="input-alfa w-full font-bold">
+          <label class="font-medium text-[#5F5F66] block mb-1">Тип операции:</label>
+          <select v-model="eventType" class="input-alfa w-full font-medium">
             <option value="expense">Расход (списание)</option>
             <option value="income">Поступление (приход)</option>
           </select>
         </div>
 
         <div>
-          <label class="font-bold text-[#505759] block mb-1">Название / Контрагент:</label>
+          <label class="font-medium text-[#5F5F66] block mb-1">Название / Контрагент:</label>
           <input
             v-model="eventName"
             required
@@ -60,18 +60,18 @@ function handleSubmit() {
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="font-bold text-[#505759] block mb-1">Сумма (₽):</label>
+            <label class="font-medium text-[#5F5F66] block mb-1">Сумма (₽):</label>
             <input
               v-model.number="eventAmount"
               required
               type="number"
               min="1"
               placeholder="250000"
-              class="input-alfa w-full font-num font-bold"
+              class="input-alfa w-full font-num font-semibold"
             />
           </div>
           <div>
-            <label class="font-bold text-[#505759] block mb-1">Дата платежа:</label>
+            <label class="font-medium text-[#5F5F66] block mb-1">Дата платежа:</label>
             <input
               v-model="eventDate"
               required
@@ -82,7 +82,7 @@ function handleSubmit() {
         </div>
 
         <div>
-          <label class="font-bold text-[#505759] block mb-1">Обязательность:</label>
+          <label class="font-medium text-[#5F5F66] block mb-1">Обязательность:</label>
           <select class="input-alfa w-full">
             <option>Обязательное (нельзя перенести)</option>
             <option>Можно перенести при необходимости</option>
@@ -90,7 +90,7 @@ function handleSubmit() {
           </select>
         </div>
 
-        <div class="mt-5 flex justify-end gap-2 pt-3 border-t border-[#E4E6EA]">
+        <div class="mt-6 flex justify-end gap-2.5 pt-4 border-t border-[#E7E8EB]">
           <button type="button" @click="showEventDialog = false" class="btn-alfa-secondary text-xs">
             Отмена
           </button>

@@ -1,11 +1,11 @@
 <template>
-  <div class="alfa-card p-4" id="applications">
-    <div class="flex items-center justify-between pb-2 border-b border-[#E4E6EA]">
+  <div class="active-application-card" id="applications">
+    <div class="card-top">
       <div>
-        <h3 class="text-xs font-black text-[#0B1F35] uppercase tracking-wide font-heading">
+        <h3 class="card-title font-heading">
           Активная заявка
         </h3>
-        <div class="text-[10px] text-[#505759]">Инвестиционный кредит</div>
+        <div class="text-[10px] text-[#5F5F66]">Инвестиционный кредит</div>
       </div>
       <span class="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
         На рассмотрении
@@ -13,11 +13,11 @@
     </div>
 
     <div class="mt-2.5 flex items-baseline justify-between font-num">
-      <strong class="text-lg font-black text-[#0B1F35]">2 800 000 ₽</strong>
-      <span class="text-xs text-[#505759]">на 36 месяцев</span>
+      <strong class="text-lg font-black text-[#121213]">2 800 000 ₽</strong>
+      <span class="text-xs text-[#5F5F66]">на 36 месяцев</span>
     </div>
 
-    <div class="steps mt-3">
+    <div class="steps">
       <div class="done"><i>✓</i><span>Заявка</span></div>
       <b></b>
       <div class="done"><i>✓</i><span>Проверка</span></div>
@@ -27,10 +27,10 @@
       <div><i>4</i><span>Выдача</span></div>
     </div>
 
-    <div class="p-2 bg-[#F8F9FA] rounded text-[11px] text-[#505759] flex items-center gap-2 mt-3">
+    <div class="p-2.5 bg-[#F8F9FA] rounded-lg border border-[#E7E8EB] text-[11px] text-[#5F5F66] flex items-center gap-2.5 mt-3">
       <span class="text-base">⏳</span>
       <div>
-        <strong class="text-[#0B1F35] block">Решение ожидается сегодня</strong>
+        <strong class="text-[#121213] block">Решение ожидается сегодня</strong>
         <span>Дополнительных документов не требуется</span>
       </div>
     </div>

@@ -4,8 +4,10 @@
 .fin-app {
   min-height: 100vh;
   background-color: $alfa-bg;
-  color: $alfa-dark;
-  font-family: $font-sans;
+  color: $alfa-dark-text;
+  font-family: $font-styrene;
+  font-feature-settings: 'ss01';
+  -webkit-font-smoothing: antialiased;
 
   &__body {
     transition: margin-left $transition-normal;
@@ -19,42 +21,45 @@
     background: $alfa-white;
     border-bottom: 1px solid $alfa-border;
     position: sticky;
-    top: 57px;
+    top: 64px;
     z-index: 30;
 
     &-inner {
       max-width: 1520px;
       margin: 0 auto;
-      padding: 0 $space-4;
+      padding: 0 16px;
       display: flex;
       align-items: center;
-      gap: $space-2;
+      gap: 8px;
       overflow-x: auto;
-      font-size: $font-sm;
+      font-size: 14px;
 
       @include custom-scrollbar;
 
       @media (min-width: 640px) {
-        padding: 0 $space-6;
+        padding: 0 24px;
       }
     }
 
     &-tab {
-      padding: 6px 10px;
+      padding: 12px 14px;
       white-space: nowrap;
       transition: color $transition-fast, border-color $transition-fast;
       border-bottom: 2px solid transparent;
       font-weight: 500;
+      font-family: $font-styrene;
+      font-feature-settings: 'ss01';
       color: $alfa-slate;
       cursor: pointer;
+      user-select: none;
 
       &:hover {
-        color: $alfa-dark;
+        color: $alfa-dark-text;
       }
 
       &--active {
-        font-weight: 700;
-        color: $alfa-dark;
+        font-weight: 500;
+        color: $alfa-dark-text;
         border-bottom-color: $alfa-red;
       }
     }
@@ -65,13 +70,13 @@
     max-width: 1520px;
     width: 100%;
     margin: 0 auto;
-    padding: $space-5 $space-4;
+    padding: 20px 16px;
     display: flex;
     flex-direction: column;
-    gap: $space-5;
+    gap: 20px;
 
     @media (min-width: 640px) {
-      padding: $space-5 $space-6;
+      padding: 24px;
     }
   }
 }

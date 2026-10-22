@@ -1,61 +1,152 @@
 @use './variables' as *;
 @use './mixins' as *;
 
-.quick-solution-card {
+.quick-solution {
   @include card(true);
-  padding: 18px;
-  background: linear-gradient(135deg, $alfa-white 0%, $alfa-bg-subtle 100%);
+  padding: 20px;
+  position: relative;
 
-  .card-top {
-    @include flex-between;
-    padding-bottom: 10px;
+  &__header {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 14px;
     border-bottom: 1px solid $alfa-border;
+    gap: 12px;
+  }
 
-    .title {
-      font-size: 13px;
-      font-weight: 900;
-      color: $alfa-dark;
-      text-transform: uppercase;
-      letter-spacing: -0.01em;
+  &__tag {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.25px;
+    color: $alfa-red;
+    font-family: $font-sans;
+  }
+
+  &__title {
+    font-size: 18px;
+    font-weight: 500;
+    color: $alfa-dark-text;
+    margin-top: 3px;
+    font-family: $font-styrene;
+    font-feature-settings: 'ss01';
+    letter-spacing: -0.015em;
+  }
+
+  &__desc {
+    font-size: 12.5px;
+    line-height: 18px;
+    color: $alfa-slate;
+    margin-top: 4px;
+    font-family: $font-sans;
+  }
+
+  &__stat {
+    background: $alfa-bg;
+    border: 1px solid $alfa-border;
+    border-radius: $radius-8;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    .label {
+      font-size: 11.5px;
+      color: $alfa-slate;
+      font-family: $font-sans;
     }
 
-    .badge-approved {
-      @include badge($alfa-green-light, $alfa-green, $alfa-green-border);
+    .amount {
+      font-size: 18px;
+      font-weight: 600;
+      font-family: $font-styrene;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: 'ss01';
+      color: $alfa-red;
+      line-height: 1.2;
+    }
+
+    .sub {
+      font-size: 11px;
+      color: $alfa-muted;
+      font-family: $font-styrene;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: 'ss01';
+      margin-top: 2px;
     }
   }
 
-  .params-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-    margin-top: 12px;
+  &__controls {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
 
-    .param-box {
-      background: $alfa-white;
-      border: 1px solid $alfa-border;
-      border-radius: $radius-md;
-      padding: 8px 10px;
+  &__sliders-box {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: $alfa-bg-muted;
+    padding: 14px 16px;
+    border-radius: $radius-10;
 
-      .label {
-        font-size: 10px;
-        color: $alfa-slate;
-        text-transform: uppercase;
+    .slider-col {
+      width: 100%;
+
+      .col-header {
+        @include flex-between;
+        font-size: 12px;
+
+        .lbl {
+          font-size: 11.5px;
+          font-weight: 500;
+          color: $alfa-slate;
+          font-family: $font-sans;
+        }
+
+        .val {
+          font-weight: 600;
+          font-family: $font-styrene;
+          font-variant-numeric: tabular-nums;
+          font-feature-settings: 'ss01';
+          color: $alfa-dark-text;
+        }
       }
 
-      .value {
-        font-size: 13px;
-        font-weight: 800;
-        color: $alfa-dark;
-        margin-top: 2px;
+      .slider-track {
+        margin-top: 8px;
+        display: flex;
+        align-items: center;
       }
+    }
+
+    .divider {
+      width: 100%;
+      height: 1px;
+      background: $alfa-border;
     }
   }
 
-  .btn-activate {
-    @include button-primary;
+  &__btn-action {
+    @include button-accent;
     width: 100%;
-    margin-top: 14px;
-    font-size: 13px;
-    padding: 10px 16px;
+    min-height: 44px;
+    font-size: 14px;
+    border-radius: $radius-10;
+  }
+
+  &__status-active {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 14px;
+    border-radius: $radius-10;
+    font-size: 12px;
+    font-weight: 500;
+    color: #01A53D;
+    background: $alfa-green-light;
+    border: 1px solid $alfa-green-border;
   }
 }
