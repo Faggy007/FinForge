@@ -9,6 +9,7 @@ from app.api.routes import (
     financing,
     forecast,
     loan_applications,
+    organization,
 )
 
 api_router = APIRouter(prefix="/api")
@@ -20,3 +21,4 @@ api_router.include_router(applications.router)
 api_router.include_router(feed.router)
 api_router.include_router(financing.router)
 api_router.include_router(loan_applications.router)
+api_router.include_router(organization.router)

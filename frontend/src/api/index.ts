@@ -103,6 +103,7 @@ export interface DashboardData {
   activeApplication: any
   overrides?: {
     isOverdraftActive?: boolean
+    liquidityLimit?: number
     isPaymentSplit?: boolean
     isFactored?: boolean
     stressLevel?: number
@@ -296,5 +297,52 @@ export const api = {
     } catch {
       return false
     }
+  },
+
+  async getCounterparties() {
+    return request<{ items: Array<{ id: string; name: string; inn: string; role: string; note: string }> }>(
+      '/organization/counterparties'
+    )
+  },
+
+  async createCounterparty(payload: { name: string; inn: string; role?: string; note?: string }) {
+    return request<{ item: any }>('/organization/counterparties', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    })
+  },
+
+  async deleteCounterparty(id: string) {
+    return request(`/organization/counterparties/${id}`, { method: 'DELETE' })
+  },
+
+  async getDataSources() {
+    return request<{
+      items: Array<{ id: string; code: string; name: string; meta: string; status: string; detail: string }>
+    }>('/organization/data-sources')
+  },
+
+  async toggleDataSource(sourceId: string) {
+    return request<{ item: any }>(`/organization/data-sources/${sourceId}/toggle`, {
+      method: 'POST',
+    })
+  },
+
+  async getLedgerTransactions() {
+    return request<{ items: any[]; accounts: any[]; source: string }>('/organization/ledger/transactions')
+  },
+
+  async addLedgerTransaction(payload: {
+    amount: number
+    direction?: string
+    title?: string
+    date?: string
+    counterpartyName?: string
+    category?: string
+  }) {
+    return request<{ item: any }>('/organization/ledger/transactions', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    })
   },
 }

@@ -47,9 +47,157 @@ def _get_app(db: Session, ctx: BankContext, application_id: str) -> LoanApplicat
     return app
 
 
+def _build_scoring(dscr: float, min_balance: float, avg_income: float, amount: int) -> dict:
+    """Прозрачная балльная оценка риска (не равно кредитному решению)."""
+    factors = [
+        {
+            "code": "PAYMENT_DISCIPLINE",
+            "name": "Платёжная дисциплина по счетам Альфа-Банка",
+            "score": 950,
+            "maxScore": 1000,
+            "comment": "высокая",
+        },
+        {
+            "code": "REVENUE_STABILITY",
+            "name": "Стабильность выручки",
+            "score": 880 if avg_income >= 2_000_000 else 720,
+            "maxScore": 1000,
+            "comment": "стабильно" if avg_income >= 2_000_000 else "умеренно",
+        },
+        {
+            "code": "DSR",
+            "name": "Долговая нагрузка с учётом новой заявки",
+            "score": 740 if dscr >= 1.0 else 520,
+            "maxScore": 1000,
+            "comment": "умеренно" if dscr >= 1.0 else "повышенная",
+        },
+        {
+            "code": "LEGAL_CHECKS",
+            "name": "Проверка учредителей и директора (ФНС/ФССП)",
+            "score": 920,
+            "maxScore": 1000,
+            "comment": "чисто",
+        },
+    ]
+    # штраф за крупный запрос относительно оборота
+    if amount > avg_income * 0.5:
+        factors[2]["score"] = max(400, factors[2]["score"] - 120)
+        factors[2]["comment"] = "нагрузка растёт из‑за суммы заявки"
+    if min_balance < -1_500_000:
+        factors[1]["score"] = max(500, factors[1]["score"] - 80)
+
+    total = int(sum(f["score"] for f in factors) / len(factors))
+    if total >= 850:
+        risk_class = "A"
+    elif total >= 700:
+        risk_class = "B"
+    elif total >= 550:
+        risk_class = "C"
+    else:
+        risk_class = "D"
+    return {
+        "score": total,
+        "maxScore": 1000,
+        "riskClass": risk_class,
+        "factors": factors,
+        "note": "Скоринг — оценка риска. Итоговое кредитное решение принимается отдельно.",
+    }
+
+
+def _apply_demo_decision_rules(
+    *,
+    requested_amount: int,
+    product_code: str,
+    los_decision: dict,
+    scoring: dict,
+) -> tuple[str, dict, dict]:
+    """
+    Наложение объяснимых демо-правил поверх ответа LOS.
+    Возвращает (status, decision, offer).
+    """
+    los_type = (los_decision or {}).get("type") or "APPROVED"
+    offer = dict((los_decision or {}).get("offer") or {})
+    reasons = list((los_decision or {}).get("reasons") or [])
+
+    # Альтернативные исходы демо — для экспресс-ликвидности (овердрафт / ВКЛ)
+    express_like = product_code in {"OVERDRAFT", "REVOLVING_CREDIT_LINE", "WORKING_CAPITAL_LOAN"}
+    if express_like and requested_amount > 2_000_000:
+        status = "REJECTED"
+        decision = {
+            "type": "REJECTED",
+            "scoring": scoring,
+            "reasons": [
+                "Запрошенная сумма превышает допустимый лимит для экспресс-контура",
+                f"Скор {scoring['score']}/1000 (класс {scoring['riskClass']}) недостаточен для суммы "
+                f"{requested_amount:,} ₽".replace(",", " "),
+            ],
+            "offer": None,
+        }
+        return status, decision, {}
+
+    if express_like and requested_amount > 1_200_000:
+        approved = 1_000_000
+        status = "APPROVED_WITH_CHANGES"
+        offer = {
+            **offer,
+            "productCode": product_code,
+            "approvedAmount": approved,
+            "requestedAmount": requested_amount,
+            "termMonths": offer.get("termMonths") or 1,
+            "annualRate": offer.get("annualRate") or 14.5,
+            "changeReason": (
+                f"Банк готов предоставить {approved:,} ₽ вместо запрошенных "
+                f"{requested_amount:,} ₽ с учётом долговой нагрузки".replace(",", " ")
+            ),
+        }
+        decision = {
+            "type": "APPROVED_WITH_CHANGES",
+            "scoring": scoring,
+            "reasons": [
+                "Оценка риска приемлема, но сумма скорректирована правилами банка",
+                offer["changeReason"],
+            ],
+            "offer": offer,
+        }
+        return status, decision, offer
+
+    # Базовый путь: сохраняем LOS, но явно отделяем scoring
+    status = {
+        "APPROVED": "APPROVED",
+        "APPROVED_WITH_CHANGES": "APPROVED_WITH_CHANGES",
+        "NEED_MORE_DATA": "NEED_MORE_DATA",
+        "MANUAL_REVIEW": "MANUAL_REVIEW",
+        "REJECTED": "REJECTED",
+    }.get(los_type, "APPROVED")
+
+    if status == "APPROVED" and not offer.get("approvedAmount"):
+        offer = {
+            **offer,
+            "productCode": product_code,
+            "approvedAmount": requested_amount,
+            "requestedAmount": requested_amount,
+            "termMonths": offer.get("termMonths") or 1,
+            "annualRate": offer.get("annualRate") or 14.5,
+        }
+    if not reasons:
+        reasons = [
+            f"Скор {scoring['score']}/1000, класс {scoring['riskClass']}",
+            "Проверки компании и БКИ пройдены",
+            "Продукт и сумма соответствуют цели финансирования",
+        ]
+    decision = {
+        "type": status if status != "ISSUED" else "APPROVED",
+        "scoring": scoring,
+        "reasons": reasons,
+        "offer": offer if status in {"APPROVED", "APPROVED_WITH_CHANGES"} else None,
+    }
+    return status, decision, offer if status in {"APPROVED", "APPROVED_WITH_CHANGES"} else {}
+
+
 def _serialize(app: LoanApplication) -> dict:
     decision = json.loads(app.decision_json or "{}")
     offer = json.loads(app.offer_json or "{}")
+    scoring = decision.get("scoring") if isinstance(decision, dict) else None
     steps = [
         {"code": "DRAFT", "status": "DONE" if app.status != "DRAFT" else "CURRENT"},
         {
@@ -92,6 +240,8 @@ def _serialize(app: LoanApplication) -> dict:
         "signed": app.signed,
         "issued": app.issued,
         "steps": steps,
+        "scoring": scoring,
+        "score": (scoring or {}).get("score"),
         "decision": decision or None,
         "offer": offer or None,
         "externalApplicationId": app.external_application_id,
@@ -125,7 +275,8 @@ def _status_message(app: LoanApplication, decision: dict, offer: dict) -> str:
         amount = (offer or {}).get("approvedAmount")
         return f"Одобрено с изменениями: {amount:,} ₽".replace(",", " ") if amount else "Одобрено с изменениями"
     if app.status == "REJECTED":
-        return "Получен отказ по заявке"
+        reasons = (decision or {}).get("reasons") or []
+        return reasons[0] if reasons else "Получен отказ по заявке"
     if app.status == "MANUAL_REVIEW":
         return "Заявка на ручном рассмотрении"
     if app.status == "NEED_MORE_DATA":
@@ -426,18 +577,15 @@ def submit_application(db: Session, ctx: BankContext, application_id: str) -> di
         db.commit()
         raise _err("LOAN_ORIGINATION_UNAVAILABLE", str(exc), ctx, 503) from exc
 
-    decision = decision_payload.get("decision") or {}
-    decision_type = decision.get("type") or "MANUAL_REVIEW"
-    offer = decision.get("offer") or {}
-
-    status_map = {
-        "APPROVED": "APPROVED",
-        "APPROVED_WITH_CHANGES": "APPROVED_WITH_CHANGES",
-        "NEED_MORE_DATA": "NEED_MORE_DATA",
-        "MANUAL_REVIEW": "MANUAL_REVIEW",
-        "REJECTED": "REJECTED",
-    }
-    app.status = status_map.get(decision_type, "MANUAL_REVIEW")
+    los_decision = decision_payload.get("decision") or {}
+    scoring = _build_scoring(dscr, min_balance, avg_income, app.amount)
+    status, decision, offer = _apply_demo_decision_rules(
+        requested_amount=app.amount,
+        product_code=app.product_code,
+        los_decision=los_decision,
+        scoring=scoring,
+    )
+    app.status = status
     app.decision_json = json.dumps(decision, ensure_ascii=False)
     app.offer_json = json.dumps(offer, ensure_ascii=False)
     db.commit()
@@ -460,12 +608,18 @@ def get_application(db: Session, ctx: BankContext, application_id: str) -> dict:
             decision_payload = ExternalChecksClient().get_loan_application(
                 ctx.user_id, ctx.correlation_id, app.external_application_id
             )
-            decision = decision_payload.get("decision") or {}
+            los_decision = decision_payload.get("decision") or {}
+            existing = json.loads(app.decision_json or "{}")
+            scoring = existing.get("scoring") or _build_scoring(1.0, 0, 3_800_000, app.amount)
+            status, decision, offer = _apply_demo_decision_rules(
+                requested_amount=app.amount,
+                product_code=app.product_code,
+                los_decision=los_decision,
+                scoring=scoring,
+            )
             app.decision_json = json.dumps(decision, ensure_ascii=False)
-            app.offer_json = json.dumps(decision.get("offer") or {}, ensure_ascii=False)
-            dtype = decision.get("type")
-            if dtype in {"APPROVED", "APPROVED_WITH_CHANGES", "NEED_MORE_DATA", "MANUAL_REVIEW", "REJECTED"}:
-                app.status = dtype
+            app.offer_json = json.dumps(offer, ensure_ascii=False)
+            app.status = status
             db.commit()
             db.refresh(app)
         except ExternalServiceError:
@@ -492,23 +646,39 @@ def sign_application(db: Session, ctx: BankContext, application_id: str) -> dict
 
 
 def get_active_application(db: Session, ctx: BankContext) -> dict:
-    row = db.scalar(
-        select(LoanApplication)
-        .where(LoanApplication.organization_id == ctx.organization_id)
-        .where(LoanApplication.status.notin_(["CANCELLED"]))
-        .order_by(LoanApplication.created_at.desc())
-        .limit(1)
+    rows = list(
+        db.scalars(
+            select(LoanApplication)
+            .where(LoanApplication.organization_id == ctx.organization_id)
+            .where(LoanApplication.status.notin_(["CANCELLED"]))
+            .order_by(LoanApplication.created_at.desc())
+            .limit(20)
+        )
     )
-    if row is None:
+    if not rows:
         return {"application": None}
+    priority = {
+        "ISSUED": 0,
+        "APPROVED": 1,
+        "APPROVED_WITH_CHANGES": 1,
+        "MANUAL_REVIEW": 2,
+        "NEED_MORE_DATA": 2,
+        "SUBMITTED": 3,
+        "CHECKS_IN_PROGRESS": 3,
+        "DRAFT": 4,
+        "REJECTED": 5,
+    }
+    row = sorted(rows, key=lambda r: (priority.get(r.status, 9), -r.created_at.timestamp()))[0]
     data = _serialize(row)
     # формат для дашборда
     return {
         "application": {
             "id": data["applicationId"],
             "productName": data["productName"],
+            "productCode": data["productCode"],
             "requestedAmount": data["requestedAmount"],
             "termMonths": data["termMonths"],
+            "termDays": data.get("termDays"),
             "status": data["status"],
             "currentStep": next(
                 (i for i, s in enumerate(data["steps"]) if s["status"] == "CURRENT"),
@@ -517,6 +687,9 @@ def get_active_application(db: Session, ctx: BankContext) -> dict:
             "steps": data["steps"],
             "userAction": data["userAction"],
             "statusMessage": data["statusMessage"],
+            "scoring": data.get("scoring"),
+            "score": data.get("score"),
+            "decision": data.get("decision"),
             "offer": data["offer"],
             "signed": data["signed"],
             "issued": data["issued"],

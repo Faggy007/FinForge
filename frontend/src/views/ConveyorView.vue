@@ -13,32 +13,86 @@ const {
   toast
 } = useCabinetState()
 
-const smsCode = ref('1234')
+const confirmCode = ref('1234')
 const signing = ref(false)
 const restarting = ref(false)
 
-const status = computed(() => String(activeApplication.value?.status || (isOverdraftActive.value ? 'ISSUED' : 'APPROVED')))
-const approvedAmount = computed(() => {
-  const offer = activeApplication.value?.offer
-  return Number(offer?.approvedAmount || overdraftAmount.value)
+const status = computed(() =>
+  String(activeApplication.value?.status || (isOverdraftActive.value ? 'ISSUED' : ''))
+)
+
+const scoring = computed(() => activeApplication.value?.scoring || activeApplication.value?.decision?.scoring || null)
+const score = computed(() => Number(scoring.value?.score || activeApplication.value?.score || 842))
+const riskClass = computed(() => scoring.value?.riskClass || 'A')
+const factors = computed(() => {
+  const list = scoring.value?.factors
+  if (list?.length) return list
+  return [
+    { name: 'Платёжная дисциплина по счетам Альфа-Банка', score: 950, maxScore: 1000, comment: 'высокая' },
+    { name: 'Стабильность выручки', score: 880, maxScore: 1000, comment: 'стабильно' },
+    { name: 'Долговая нагрузка с учётом новой заявки', score: 740, maxScore: 1000, comment: 'умеренно' },
+    { name: 'Проверка учредителей и директора', score: 920, maxScore: 1000, comment: 'чисто' }
+  ]
 })
-const score = computed(() => Number(activeApplication.value?.score || activeApplication.value?.scoring?.score || 842))
+
+const decision = computed(() => activeApplication.value?.decision || null)
+const decisionReasons = computed(() => decision.value?.reasons || [])
+const offer = computed(() => activeApplication.value?.offer || decision.value?.offer || null)
+const approvedAmount = computed(() =>
+  Number(offer.value?.approvedAmount || overdraftAmount.value)
+)
+const requestedAmount = computed(() =>
+  Number(activeApplication.value?.requestedAmount || overdraftAmount.value)
+)
+const changeReason = computed(() => offer.value?.changeReason || '')
+
+const isRejected = computed(() => status.value === 'REJECTED')
+const isChanged = computed(() => status.value === 'APPROVED_WITH_CHANGES')
+const canSign = computed(() =>
+  ['APPROVED', 'APPROVED_WITH_CHANGES'].includes(status.value) && !isOverdraftActive.value
+)
+
+const decisionTitle = computed(() => {
+  if (status.value === 'ISSUED' || isOverdraftActive.value) return 'Лимит выдан'
+  if (isRejected.value) return 'Отказ'
+  if (isChanged.value) return 'Одобрено с изменениями'
+  if (status.value === 'APPROVED') return 'Одобрено'
+  if (status.value === 'MANUAL_REVIEW') return 'На ручном рассмотрении'
+  return 'Ожидает решения'
+})
 
 const stepDone = computed(() => {
   const s = status.value
+  const decided = ['APPROVED', 'APPROVED_WITH_CHANGES', 'REJECTED', 'ISSUED', 'NEED_MORE_DATA', 'MANUAL_REVIEW'].includes(s)
   return {
     draft: true,
-    checks: ['SUBMITTED', 'IN_REVIEW', 'APPROVED', 'APPROVED_WITH_CHANGES', 'ISSUED', 'REJECTED'].includes(s) || !!activeApplication.value,
-    scoring: ['APPROVED', 'APPROVED_WITH_CHANGES', 'ISSUED', 'REJECTED'].includes(s) || isOverdraftActive.value,
+    checks: decided || ['SUBMITTED', 'CHECKS_IN_PROGRESS', 'IN_REVIEW'].includes(s) || !!activeApplication.value,
+    scoring: decided || isOverdraftActive.value,
     approved: ['APPROVED', 'APPROVED_WITH_CHANGES', 'ISSUED'].includes(s) || isOverdraftActive.value,
+    rejected: s === 'REJECTED',
     signed: s === 'ISSUED' || isOverdraftActive.value,
     issued: s === 'ISSUED' || isOverdraftActive.value
   }
 })
 
+function factorWidth(f: { score: number; maxScore?: number }) {
+  const max = f.maxScore || 1000
+  return Math.round((f.score / max) * 100) + '%'
+}
+
+function factorTone(score: number) {
+  if (score >= 850) return 'text-[#17D055]'
+  if (score >= 650) return 'text-[#FA9313]'
+  return 'text-[#EF3124]'
+}
+
 async function handleSign() {
-  if (smsCode.value.length < 4) {
-    toast('Введите код из СМС')
+  if (confirmCode.value.length < 4) {
+    toast('Введите код подтверждения')
+    return
+  }
+  if (isRejected.value) {
+    toast('Подписание недоступно при отказе')
     return
   }
   signing.value = true
@@ -47,10 +101,10 @@ async function handleSign() {
       await startExpressApplication()
       await submitCurrentApplication()
     }
-    if (status.value !== 'ISSUED') {
+    if (status.value !== 'ISSUED' && status.value !== 'REJECTED') {
       await signCurrentApplication()
     }
-    toast('Договор подписан простой электронной подписью (СМС). Средства зачислены.')
+    toast('Договор подписан (симуляция ПЭП). Лимит активирован.')
   } catch (err: any) {
     console.warn(err)
     toast(err?.message || 'Подписание не удалось')
@@ -64,7 +118,7 @@ async function retriggerSimulation() {
   try {
     await startExpressApplication()
     await submitCurrentApplication()
-    toast(`Симуляция скоринга перезапущена. Балл: ${score.value} / 1000.`)
+    toast(`Симуляция перезапущена. Скор: ${score.value} / 1000. Решение: ${decisionTitle.value}`)
   } catch {
     toast('Не удалось перезапустить симуляцию')
   } finally {
@@ -90,8 +144,8 @@ async function retriggerSimulation() {
             stepDone.checks ? 'conveyor-view__pipeline-step--done' : 'conveyor-view__pipeline-step--current'
           ]"
         >
-          <div class="step-num">2. ПРОВЕРКА ДАННЫХ</div>
-          <div class="step-desc">ФНС пройден</div>
+          <div class="step-num">2. ПРОВЕРКИ</div>
+          <div class="step-desc">ФНС / БКИ</div>
         </div>
         <div
           :class="[
@@ -100,26 +154,26 @@ async function retriggerSimulation() {
           ]"
         >
           <div class="step-num">3. СКОРИНГ</div>
-          <div class="step-desc">Скор: {{ score }} / 1000</div>
+          <div class="step-desc">{{ score }} / 1000</div>
         </div>
         <div
           :class="[
             'conveyor-view__pipeline-step',
-            stepDone.approved ? 'conveyor-view__pipeline-step--done' : stepDone.scoring ? 'conveyor-view__pipeline-step--current' : 'conveyor-view__pipeline-step--pending'
+            stepDone.rejected ? 'conveyor-view__pipeline-step--done' : stepDone.approved ? 'conveyor-view__pipeline-step--done' : stepDone.scoring ? 'conveyor-view__pipeline-step--current' : 'conveyor-view__pipeline-step--pending'
           ]"
         >
-          <div class="step-num">4. ОДОБРЕНО</div>
-          <div class="step-desc">Лимит: {{ approvedAmount.toLocaleString('ru-RU') }} ₽</div>
+          <div class="step-num">4. РЕШЕНИЕ</div>
+          <div class="step-desc">{{ decisionTitle }}</div>
         </div>
         <div
           :class="[
             'conveyor-view__pipeline-step',
-            stepDone.signed ? 'conveyor-view__pipeline-step--done' : stepDone.approved ? 'conveyor-view__pipeline-step--current' : 'conveyor-view__pipeline-step--pending'
+            stepDone.signed ? 'conveyor-view__pipeline-step--done' : canSign ? 'conveyor-view__pipeline-step--current' : 'conveyor-view__pipeline-step--pending'
           ]"
         >
           <div class="step-num">5. ПОДПИСАНИЕ</div>
           <div class="step-desc">
-            {{ stepDone.signed ? 'Подписано СМС' : 'Ожидает подписи' }}
+            {{ stepDone.signed ? 'Подписано' : canSign ? 'Ожидает подписи' : '—' }}
           </div>
         </div>
         <div
@@ -140,55 +194,33 @@ async function retriggerSimulation() {
       <div class="conveyor-view__score-card conveyor-view__card">
         <div class="flex items-center justify-between pb-3 border-b border-[#E7E8EB]">
           <div>
-            <div class="text-[10px] font-semibold uppercase tracking-wider text-[#17D055]">Автоматический скоринг</div>
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-[#17D055]">Оценка риска</div>
             <h3 class="text-base font-medium text-[#121213] tracking-tight font-heading mt-0.5">
-              Скоркарта риска компании
+              Скоринг — не решение банка
             </h3>
+            <p class="text-[11px] text-[#5F5F66] mt-1">
+              {{ scoring?.note || 'Балл показывает уровень риска. Итог по заявке принимается отдельно.' }}
+            </p>
           </div>
           <div class="text-right">
             <div class="text-2xl font-semibold font-num text-[#17D055]">{{ score }}</div>
-            <div class="text-[10px] text-[#5F5F66]">из 1000 баллов (класс А)</div>
+            <div class="text-[10px] text-[#5F5F66]">из 1000 · класс {{ riskClass }}</div>
           </div>
         </div>
 
         <div class="conveyor-view__factors">
-          <div class="factor-item">
+          <div v-for="(f, idx) in factors" :key="idx" class="factor-item">
             <div class="factor-item-header">
-              <span class="name">Платежная дисциплина по счетам Альфа-Банка (4 года):</span>
-              <span class="score text-[#17D055]">950 / 1000 (высокая)</span>
+              <span class="name">{{ f.name }}:</span>
+              <span :class="['score', factorTone(f.score)]">
+                {{ f.score }} / {{ f.maxScore || 1000 }}{{ f.comment ? ` (${f.comment})` : '' }}
+              </span>
             </div>
             <div class="factor-item-bar">
-              <div class="fill fill--high" style="width: 95%"></div>
-            </div>
-          </div>
-
-          <div class="factor-item">
-            <div class="factor-item-header">
-              <span class="name">Стабильность выручки (эквайринг + контрагенты):</span>
-              <span class="score text-[#17D055]">880 / 1000</span>
-            </div>
-            <div class="factor-item-bar">
-              <div class="fill fill--high" style="width: 88%"></div>
-            </div>
-          </div>
-
-          <div class="factor-item">
-            <div class="factor-item-header">
-              <span class="name">Долговая нагрузка DSR (с учетом нового овердрафта):</span>
-              <span class="score text-[#FA9313]">740 / 1000 (умеренно)</span>
-            </div>
-            <div class="factor-item-bar">
-              <div class="fill fill--medium" style="width: 74%"></div>
-            </div>
-          </div>
-
-          <div class="factor-item">
-            <div class="factor-item-header">
-              <span class="name">Проверка учредителей и директора по ФНС/ФССП:</span>
-              <span class="score text-[#17D055]">920 / 1000 (чисто)</span>
-            </div>
-            <div class="factor-item-bar">
-              <div class="fill fill--high" style="width: 92%"></div>
+              <div
+                :class="['fill', f.score >= 850 ? 'fill--high' : f.score >= 650 ? 'fill--medium' : 'fill--low']"
+                :style="{ width: factorWidth(f) }"
+              ></div>
             </div>
           </div>
         </div>
@@ -197,59 +229,69 @@ async function retriggerSimulation() {
       <div class="conveyor-view__signing-card conveyor-view__card flex flex-col justify-between">
         <div>
           <div class="pb-3 border-b border-[#E7E8EB]">
-            <div class="text-[10px] font-semibold uppercase text-[#EF3124]">Шаг 5 из 6</div>
+            <div class="text-[10px] font-semibold uppercase text-[#EF3124]">Кредитное решение</div>
             <h3 class="text-sm font-medium text-[#121213] uppercase tracking-wide mt-0.5 font-heading">
-              Подписание договора кодом из СМС
+              {{ decisionTitle }}
             </h3>
           </div>
-          <div class="conveyor-view__sign-box mt-3 text-xs font-num">
+
+          <div class="conveyor-view__sign-box mt-3 text-xs font-num space-y-1.5">
             <div class="flex justify-between">
-              <span class="text-[#5F5F66]">Лимит овердрафта:</span>
-              <span class="font-semibold text-[#121213]">{{ approvedAmount.toLocaleString('ru-RU') }} ₽</span>
+              <span class="text-[#5F5F66]">Запрошено:</span>
+              <span class="font-semibold text-[#121213]">{{ requestedAmount.toLocaleString('ru-RU') }} ₽</span>
             </div>
             <div class="flex justify-between">
-              <span class="text-[#5F5F66]">Ставка годовых:</span>
-              <span class="font-semibold text-[#121213]">14.5%</span>
+              <span class="text-[#5F5F66]">Одобренный лимит:</span>
+              <span :class="['font-semibold', isRejected ? 'text-[#EF3124]' : 'text-[#121213]']">
+                {{ isRejected ? '—' : `${approvedAmount.toLocaleString('ru-RU')} ₽` }}
+              </span>
             </div>
             <div class="flex justify-between">
-              <span class="text-[#5F5F66]">Счет зачисления:</span>
-              <span class="font-semibold text-[#121213]">{{ companyData.accountNumber || 'счет •4821' }}</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-[#5F5F66]">Статус заявки:</span>
-              <span class="font-semibold text-[#121213]">{{ status }}</span>
+              <span class="text-[#5F5F66]">Счёт:</span>
+              <span class="font-semibold text-[#121213]">{{ companyData.accountNumber || '•4821' }}</span>
             </div>
           </div>
 
-          <div v-if="!stepDone.issued" class="mt-4 space-y-2">
+          <ul v-if="decisionReasons.length" class="mt-3 text-xs text-[#5F5F66] space-y-1 list-disc pl-4">
+            <li v-for="(r, i) in decisionReasons" :key="i">{{ r }}</li>
+          </ul>
+          <p v-if="changeReason" class="mt-2 text-xs text-[#FA9313]">{{ changeReason }}</p>
+
+          <div v-if="isRejected" class="mt-4 p-3.5 bg-[#FFF0F0] border border-[#F5C6C6] rounded-xl text-xs text-[#EF3124]">
+            Подписание недоступно. Измените сумму или продукт и подайте заявку снова.
+          </div>
+
+          <div v-else-if="canSign" class="mt-4 space-y-2">
             <label class="text-xs font-medium text-[#121213] block">
-              Код подтверждения из СМС:
+              Код подтверждения (симуляция ПЭП):
             </label>
             <div class="flex gap-2">
               <input
                 type="text"
                 maxlength="4"
-                v-model="smsCode"
+                v-model="confirmCode"
                 class="input-alfa w-24 text-center font-num font-semibold text-base tracking-widest text-[#121213]"
               />
               <button @click="handleSign" class="btn-alfa-primary flex-1 text-xs" :disabled="signing">
                 {{ signing ? 'Подписание...' : 'Подписать и активировать лимит' }}
               </button>
             </div>
-            <div class="text-[11px] text-[#5F5F66]">СМС отправлено на номер генерального директора: +7 (913) •••-45-89</div>
+            <div class="text-[11px] text-[#5F5F66]">Реальная SMS не отправляется — код только для демо-сценария.</div>
           </div>
 
-          <div v-else class="mt-4 p-3.5 bg-[#DFF8E5] border border-[#BBE8C3] rounded-xl text-xs">
-            <div class="text-[#01A53D] font-semibold">Лимит овердрафта {{ approvedAmount.toLocaleString('ru-RU') }} ₽ успешно активирован!</div>
+          <div v-else-if="stepDone.issued" class="mt-4 p-3.5 bg-[#DFF8E5] border border-[#BBE8C3] rounded-xl text-xs">
+            <div class="text-[#01A53D] font-semibold">
+              Лимит {{ approvedAmount.toLocaleString('ru-RU') }} ₽ активирован
+            </div>
             <p class="text-[#01A53D] mt-1 text-[11px] leading-relaxed">
-              Платежи компании будут исполнены без задержек. Риск кассового разрыва ликвидирован.
+              Прогноз пересчитан с учётом доступного лимита. Риск кассового разрыва закрыт.
             </p>
           </div>
         </div>
 
         <div class="mt-5 pt-3 border-t border-[#E7E8EB] text-center">
           <button @click="retriggerSimulation" class="text-xs text-[#5F5F66] hover:text-[#121213] underline" :disabled="restarting">
-            {{ restarting ? 'Перезапуск...' : 'Перезапустить симуляцию скоринга' }}
+            {{ restarting ? 'Перезапуск...' : 'Перезапустить симуляцию (текущая сумма слайдера)' }}
           </button>
         </div>
       </div>

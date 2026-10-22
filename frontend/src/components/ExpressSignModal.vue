@@ -34,6 +34,17 @@ const offerAmount = computed(() => {
   return Number(offer?.approvedAmount || overdraftAmount.value)
 })
 
+const appStatus = computed(() => String(activeApplication.value?.status || ''))
+const isRejected = computed(() => appStatus.value === 'REJECTED')
+const isChanged = computed(() => appStatus.value === 'APPROVED_WITH_CHANGES')
+const decisionReasons = computed(() => activeApplication.value?.decision?.reasons || [])
+const decisionLabel = computed(() => {
+  if (isRejected.value) return 'Отказ'
+  if (isChanged.value) return 'Одобрено с изменениями'
+  if (appStatus.value === 'ISSUED') return 'Выдано'
+  return 'Одобрено'
+})
+
 function formatAmount(val: number) {
   return `${val.toLocaleString('ru-RU')} ₽`
 }
@@ -165,32 +176,43 @@ function handleClose() {
       <div v-else-if="step === 'decision'" class="mt-4 space-y-4">
         <div class="p-3.5 rounded-xl border border-[#E7E8EB] bg-[#F8F9FA] text-xs space-y-2">
           <div class="font-medium text-[#121213]">
-            Статус: {{ activeApplication?.status || 'APPROVED' }}
+            Решение: {{ decisionLabel }}
           </div>
-          <div class="font-num">
+          <div v-if="!isRejected" class="font-num">
             Одобренный лимит:
-            <strong class="text-[#17D055]">{{ formatAmount(offerAmount) }}</strong>
+            <strong :class="isChanged ? 'text-[#FA9313]' : 'text-[#17D055]'">{{ formatAmount(offerAmount) }}</strong>
+            <span v-if="isChanged" class="text-[#5F5F66] ml-1">
+              (запрошено {{ formatAmount(overdraftAmount) }})
+            </span>
           </div>
           <div class="text-[#5F5F66]">
-            {{ activeApplication?.statusMessage || 'Можно подписать предложение банка' }}
+            {{ activeApplication?.statusMessage || decisionReasons[0] || 'Можно подписать предложение банка' }}
           </div>
+          <ul v-if="decisionReasons.length > 1" class="text-[#5F5F66] list-disc pl-4 space-y-0.5">
+            <li v-for="(r, i) in decisionReasons.slice(1)" :key="i">{{ r }}</li>
+          </ul>
         </div>
 
-        <label class="flex items-start gap-2.5 text-xs cursor-pointer">
-          <input v-model="agreeOffer" type="checkbox" class="mt-0.5 rounded text-[#EF3124]" />
-          <span>Принимаю условия оферты и подписываю простой электронной подписью.</span>
-        </label>
-        <div>
-          <label class="text-[10px] uppercase text-[#5F5F66] font-semibold">Код из СМС</label>
-          <input v-model="smsCode" class="input-alfa w-full mt-1 font-num" maxlength="6" />
-        </div>
+        <template v-if="!isRejected">
+          <label class="flex items-start gap-2.5 text-xs cursor-pointer">
+            <input v-model="agreeOffer" type="checkbox" class="mt-0.5 rounded text-[#EF3124]" />
+            <span>Принимаю условия оферты и подтверждаю простой электронной подписью (симуляция).</span>
+          </label>
+          <div>
+            <label class="text-[10px] uppercase text-[#5F5F66] font-semibold">Код подтверждения</label>
+            <input v-model="smsCode" class="input-alfa w-full mt-1 font-num" maxlength="6" />
+          </div>
+        </template>
 
         <div class="flex justify-end gap-2.5">
-          <button @click="handleClose" class="btn-alfa-secondary text-xs">Позже</button>
+          <button @click="handleClose" class="btn-alfa-secondary text-xs">
+            {{ isRejected ? 'Закрыть' : 'Позже' }}
+          </button>
           <button
+            v-if="!isRejected"
             @click="handleSign"
             class="btn-alfa-primary text-xs"
-            :disabled="!agreeOffer || activeApplication?.status === 'REJECTED'"
+            :disabled="!agreeOffer"
           >
             Подписать и открыть лимит
           </button>

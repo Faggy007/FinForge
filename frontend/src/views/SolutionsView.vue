@@ -9,10 +9,13 @@ const {
   overdraftTerm,
   showExpressModal,
   toggleFactoring,
+  startGrowthApplication,
+  submitCurrentApplication,
   toast
 } = useCabinetState()
 
 const mode = ref<'stability' | 'growth'>(activeScenario.value === 'growth' ? 'growth' : 'stability')
+const growthSubmitting = ref(false)
 
 watch(activeScenario, (scen) => {
   mode.value = scen === 'growth' ? 'growth' : 'stability'
@@ -33,9 +36,21 @@ function selectVkl() {
   activeTab.value = 'application'
 }
 
-function selectGrowthCredit() {
-  toast('Инвестиционный кредит на оборудование выбран. Переход к заявке...')
-  activeTab.value = 'application'
+async function selectGrowthCredit() {
+  if (growthSubmitting.value) return
+  growthSubmitting.value = true
+  try {
+    await startGrowthApplication()
+    await submitCurrentApplication()
+    toast('Инвесткредит: заявка ушла в конвейер. Смотрите решение банка.')
+    activeTab.value = 'conveyor'
+  } catch (err: any) {
+    console.warn(err)
+    toast(err?.message || 'Не удалось создать заявку на развитие')
+    activeTab.value = 'application'
+  } finally {
+    growthSubmitting.value = false
+  }
 }
 </script>
 
@@ -241,8 +256,8 @@ function selectGrowthCredit() {
           </div>
         </div>
         <div class="solutions-view__product-card-footer">
-          <button @click="selectGrowthCredit" class="btn-alfa-primary w-full">
-            Подать заявку на кредит развития
+          <button @click="selectGrowthCredit" class="btn-alfa-primary w-full" :disabled="growthSubmitting">
+            {{ growthSubmitting ? 'Отправка...' : 'Подать заявку на кредит развития' }}
           </button>
           <div class="text-center text-[10px] text-alfa-neutral-500 mt-1.5 font-num">Предварительное одобрение онлайн</div>
         </div>

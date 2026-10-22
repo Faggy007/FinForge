@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.adapters.customer_data import CustomerDataClient, CustomerDataError
 from app.db.models import CalendarEvent, SyncState
 from app.deps import BankContext
+from app.services import ledger_service
 from app.services.seed import seed_cash_gap_calendar, upsert_loan_schedule_events
 
 NOVOSIBIRSK = timezone(timedelta(hours=7))
@@ -15,6 +16,12 @@ NOVOSIBIRSK = timezone(timedelta(hours=7))
 
 def sync_organization(db: Session, ctx: BankContext) -> dict:
     client = CustomerDataClient()
+    organization: dict = {"organizationId": ctx.organization_id}
+    accounts: list[dict] = []
+    obligations: list[dict] = []
+    transactions: list[dict] = []
+    mock_ok = True
+
     try:
         organization = client.get_organization(
             ctx.organization_id, ctx.user_id, ctx.correlation_id
@@ -25,7 +32,6 @@ def sync_organization(db: Session, ctx: BankContext) -> dict:
         obligations = client.get_credit_obligations(
             ctx.organization_id, ctx.user_id, ctx.correlation_id
         )
-        transactions: list[dict] = []
         for account in accounts:
             if account.get("status") and account["status"] != "ACTIVE":
                 continue
@@ -38,7 +44,17 @@ def sync_organization(db: Session, ctx: BankContext) -> dict:
                 )
             )
     except CustomerDataError:
-        raise
+        mock_ok = False
+
+    # --- SQLite ledger: счета и фактические операции ---
+    if accounts:
+        ledger_service.upsert_accounts_from_mock(db, ctx.organization_id, accounts)
+    if transactions:
+        ledger_service.upsert_transactions_from_mock(db, ctx.organization_id, transactions)
+    ledger_service.seed_synthetic_ledger(db, ctx.organization_id)
+    ledger_service.seed_counterparties(db, ctx.organization_id)
+    local_accounts = ledger_service.list_accounts_as_mock(db, ctx.organization_id)
+    ledger_service.seed_data_sources(db, ctx.organization_id, accounts_count=len(local_accounts))
 
     upsert_loan_schedule_events(db, ctx.organization_id, obligations)
 
@@ -61,10 +77,14 @@ def sync_organization(db: Session, ctx: BankContext) -> dict:
     state.last_sync_at = now
     db.commit()
 
+    # Ответ дашборду: предпочитаем локальный ledger
+    local_txns = ledger_service.list_transactions_as_mock(db, ctx.organization_id)
     return {
         "organization": organization,
-        "accounts": accounts,
-        "transactions": transactions,
+        "accounts": local_accounts or accounts,
+        "transactions": local_txns or transactions,
         "obligations": obligations,
         "syncedAt": now,
+        "stale": not mock_ok,
+        "ledgerSource": "sqlite",
     }

@@ -206,6 +206,70 @@
     }
   }
 
+  &__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+
+    @media (min-width: 1024px) {
+      grid-template-columns: 1.2fr 1fr;
+    }
+  }
+
+  &__score-card,
+  &__signing-card {
+    @include card(false);
+    padding: 20px;
+  }
+
+  &__factors {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 14px;
+
+    .factor-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+
+      &-header {
+        @include flex-between;
+        gap: 8px;
+        font-size: 12px;
+        font-family: $font-styrene;
+        font-feature-settings: 'ss01';
+
+        .name {
+          color: $alfa-dark-text;
+          font-weight: 500;
+        }
+
+        .score {
+          font-variant-numeric: tabular-nums;
+          font-weight: 500;
+          white-space: nowrap;
+        }
+      }
+
+      &-bar {
+        height: 6px;
+        background: $alfa-bg-muted;
+        border-radius: $radius-full;
+        overflow: hidden;
+
+        .fill {
+          height: 100%;
+          border-radius: $radius-full;
+
+          &--high { background: $alfa-green-dark; }
+          &--medium { background: $alfa-orange; }
+          &--low { background: $alfa-red; }
+        }
+      }
+    }
+  }
+
   &__sign-box {
     background: $alfa-bg-muted;
     border: 1px solid transparent;
@@ -213,6 +277,15 @@
     padding: 16px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 8px;
+  }
+
+  &__pipeline-step--pending {
+    border-color: $alfa-border;
+    background: $alfa-bg-muted;
+
+    .step-num, .step-desc {
+      color: $alfa-muted;
+    }
   }
 }

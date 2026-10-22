@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
+import { api } from '../api'
 import { useCabinetState } from '../composables/useCabinetState'
 
 const { companyData, balancesData, toast, syncWithBackend, lastSyncTime, isLoading } = useCabinetState()
 
 const profileTab = ref<'org' | 'counterparties' | 'sources'>('org')
+const profileLoading = ref(false)
 
 const orgForm = ref({
   name: companyData.value.name || '',
@@ -19,37 +21,12 @@ const orgForm = ref({
   bankName: companyData.value.bankName || 'АО «АЛЬФА-БАНК»'
 })
 
-const counterparties = ref([
-  { id: 'cp-1', name: 'ООО «Вектор-Снаб»', inn: '5401987654', role: 'Дебитор', note: 'Накладная № 104' },
-  { id: 'cp-2', name: 'ООО «СеверСталь»', inn: '7701234567', role: 'Поставщик', note: 'Металлопрокат' },
-  { id: 'cp-3', name: 'ООО «Продукт-Сибирь»', inn: '5402112233', role: 'Покупатель', note: 'Регулярные отгрузки' }
-])
+type Counterparty = { id: string; name: string; inn: string; role: string; note: string }
+type DataSource = { id: string; code?: string; name: string; meta: string; status: string; detail: string }
 
+const counterparties = ref<Counterparty[]>([])
 const newCp = ref({ name: '', inn: '', role: 'Поставщик', note: '' })
-
-const dataSources = ref([
-  {
-    id: 'bank',
-    name: 'Выписки Альфа-Банка',
-    meta: 'Расчетный и налоговый счета',
-    status: 'connected',
-    detail: `${(balancesData.value.accounts || []).length || 2} счёта`
-  },
-  {
-    id: '1c',
-    name: '1С:Предприятие 8.3',
-    meta: 'Плановые начисления и зарплата',
-    status: 'connected',
-    detail: 'Подключено'
-  },
-  {
-    id: 'edo',
-    name: 'ЭДО Диадок / СБИС',
-    meta: 'Входящие/исходящие УПД',
-    status: 'connected',
-    detail: '14 счетов'
-  }
-])
+const dataSources = ref<DataSource[]>([])
 
 const accountShort = computed(() => {
   const acc = companyData.value.accountNumber || orgForm.value.accountNumber || ''
@@ -57,6 +34,19 @@ const accountShort = computed(() => {
   if (acc.includes('•')) return acc
   return acc.length > 8 ? `•••• ${acc.slice(-4)}` : acc
 })
+
+async function loadProfileExtras() {
+  profileLoading.value = true
+  try {
+    const [cp, sources] = await Promise.all([api.getCounterparties(), api.getDataSources()])
+    counterparties.value = cp.items || []
+    dataSources.value = sources.items || []
+  } catch {
+    toast('Не удалось загрузить профиль из SQLite')
+  } finally {
+    profileLoading.value = false
+  }
+}
 
 function saveOrg() {
   companyData.value = {
@@ -66,34 +56,52 @@ function saveOrg() {
   toast('Данные организации сохранены')
 }
 
-function addCounterparty() {
+async function addCounterparty() {
   if (!newCp.value.name.trim() || !newCp.value.inn.trim()) {
     toast('Укажите название и ИНН контрагента')
     return
   }
-  counterparties.value.unshift({
-    id: `cp-${Date.now()}`,
-    name: newCp.value.name.trim(),
-    inn: newCp.value.inn.trim(),
-    role: newCp.value.role,
-    note: newCp.value.note.trim()
-  })
-  newCp.value = { name: '', inn: '', role: 'Поставщик', note: '' }
-  toast('Контрагент добавлен')
+  try {
+    const res = await api.createCounterparty({
+      name: newCp.value.name.trim(),
+      inn: newCp.value.inn.trim(),
+      role: newCp.value.role,
+      note: newCp.value.note.trim(),
+    })
+    if (res.item) {
+      counterparties.value.unshift(res.item)
+    }
+    newCp.value = { name: '', inn: '', role: 'Поставщик', note: '' }
+    toast('Контрагент добавлен')
+  } catch {
+    toast('Ошибка сохранения контрагента')
+  }
 }
 
-function removeCounterparty(id: string) {
-  counterparties.value = counterparties.value.filter((c) => c.id !== id)
-  toast('Контрагент удалён')
+async function removeCounterparty(id: string) {
+  try {
+    await api.deleteCounterparty(id)
+    counterparties.value = counterparties.value.filter((c) => c.id !== id)
+    toast('Контрагент удалён')
+  } catch {
+    toast('Не удалось удалить контрагента')
+  }
 }
 
-function toggleSource(id: string) {
-  const src = dataSources.value.find((s) => s.id === id)
-  if (!src) return
-  src.status = src.status === 'connected' ? 'disconnected' : 'connected'
-  src.detail = src.status === 'connected' ? 'Подключено' : 'Отключено'
-  toast(src.status === 'connected' ? `${src.name}: подключено` : `${src.name}: отключено`)
+async function toggleSource(id: string) {
+  try {
+    const res = await api.toggleDataSource(id)
+    if (res.item) {
+      const idx = dataSources.value.findIndex((s) => s.id === id)
+      if (idx >= 0) dataSources.value[idx] = res.item
+      toast(res.item.status === 'connected' ? `${res.item.name}: подключено` : `${res.item.name}: отключено`)
+    }
+  } catch {
+    toast('Не удалось переключить источник')
+  }
 }
+
+onMounted(loadProfileExtras)
 </script>
 
 <template>
@@ -102,7 +110,7 @@ function toggleSource(id: string) {
       <div>
         <h2 class="profile-view__title font-heading">Личный кабинет организации</h2>
         <p class="profile-view__subtitle">
-          Реквизиты, контрагенты и источники данных для прогноза ликвидности
+          Реквизиты, контрагенты и источники данных · операции в SQLite
         </p>
       </div>
       <button
@@ -178,9 +186,11 @@ function toggleSource(id: string) {
     <div v-else-if="profileTab === 'counterparties'" class="profile-view__card">
       <div class="profile-view__card-head">
         <div>
-          <div class="eyebrow">Справочник</div>
+          <div class="eyebrow">Справочник · SQLite</div>
           <div class="name">Контрагенты</div>
-          <div class="meta">Используются в календаре платежей и факторинге</div>
+          <div class="meta">
+            {{ profileLoading ? 'Загрузка...' : 'Используются в календаре платежей и факторинге' }}
+          </div>
         </div>
       </div>
 
@@ -216,9 +226,11 @@ function toggleSource(id: string) {
     <div v-else class="profile-view__card">
       <div class="profile-view__card-head">
         <div>
-          <div class="eyebrow">Интеграции</div>
+          <div class="eyebrow">Интеграции · SQLite</div>
           <div class="name">Источники данных</div>
-          <div class="meta">Отсюда подтягиваются остатки, планы 1С и документы ЭДО</div>
+          <div class="meta">
+            Выписки ({{ (balancesData.accounts || []).length || '—' }} сч.), планы 1С и документы ЭДО
+          </div>
         </div>
       </div>
 

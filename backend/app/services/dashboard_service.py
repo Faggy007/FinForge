@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy import select
@@ -11,6 +12,8 @@ from app.db.models import CalendarEvent, FeedEvent, LoanApplication, SyncState
 from app.deps import BankContext
 from app.domain.analytics import monthly_cash_flow
 from app.domain.forecast_engine import (
+    ForecastPoint,
+    ForecastResult,
     PotentialEvent,
     build_forecast,
     recommend_reserve,
@@ -111,24 +114,105 @@ def _event_subtitle(row: CalendarEvent) -> str:
     return _CATEGORY_SUBTITLE.get(row.category, "План платежного календаря")
 
 
-def _active_application(db: Session, organization_id: str) -> dict | None:
+def _issued_liquidity_limit(db: Session, organization_id: str) -> int:
+    """Доступный лимит по выданному овердрафту/линии для корректировки прогноза."""
     row = db.scalar(
         select(LoanApplication)
         .where(LoanApplication.organization_id == organization_id)
-        .where(LoanApplication.status.notin_(["CANCELLED"]))
+        .where(LoanApplication.status == "ISSUED")
+        .where(LoanApplication.issued.is_(True))
         .order_by(LoanApplication.created_at.desc())
         .limit(1)
     )
     if row is None:
+        return 0
+    if row.product_code not in {"OVERDRAFT", "REVOLVING_CREDIT_LINE"}:
+        return 0
+    offer = json.loads(row.offer_json or "{}")
+    return int(offer.get("approvedAmount") or row.amount or 0)
+
+
+def _apply_liquidity_to_forecast(forecast: ForecastResult, limit: int) -> tuple[ForecastResult, bool]:
+    """Сдвигает точки прогноза на величину открытого лимита."""
+    if limit <= 0:
+        return forecast, False
+    points = [ForecastPoint(date=p.date, balance=int(p.balance) + limit) for p in forecast.points]
+    min_balance = int(forecast.minimum_balance) + limit
+    min_date = forecast.minimum_balance_date
+    cash_gap_amount = None
+    cash_gap_date = None
+    for p in points:
+        if cash_gap_date is None and p.balance < 0:
+            cash_gap_date = p.date
+            cash_gap_amount = p.balance
+    if cash_gap_amount is None:
+        alarm = "READY_FOR_GROWTH" if min_balance >= forecast.recommended_reserve else "LOW_RESERVE"
+        summary = (
+            f"С учётом лимита {limit:,} ₽ кассовый разрыв закрыт; "
+            f"минимум прогноза {min_balance:,} ₽".replace(",", " ")
+        )
+    else:
+        alarm = forecast.alarm_level
+        summary = forecast.summary
+    updated = ForecastResult(
+        alarm_level=alarm,
+        horizon_days=forecast.horizon_days,
+        recommended_reserve=forecast.recommended_reserve,
+        minimum_balance=min_balance,
+        minimum_balance_date=min_date,
+        cash_gap_amount=cash_gap_amount,
+        cash_gap_date=cash_gap_date,
+        points=points,
+        drivers=forecast.drivers,
+        summary=summary,
+        limitations=list(forecast.limitations)
+        + [f"Учтён открытый лимит финансирования {limit:,} ₽".replace(",", " ")],
+    )
+    return updated, True
+
+
+def _active_application(db: Session, organization_id: str) -> dict | None:
+    # Приоритет: выданная → одобренная → прочие (отказы не перекрывают успешный лимит)
+    rows = list(
+        db.scalars(
+            select(LoanApplication)
+            .where(LoanApplication.organization_id == organization_id)
+            .where(LoanApplication.status.notin_(["CANCELLED"]))
+            .order_by(LoanApplication.created_at.desc())
+            .limit(20)
+        )
+    )
+    if not rows:
         return None
+    priority = {
+        "ISSUED": 0,
+        "APPROVED": 1,
+        "APPROVED_WITH_CHANGES": 1,
+        "MANUAL_REVIEW": 2,
+        "NEED_MORE_DATA": 2,
+        "SUBMITTED": 3,
+        "CHECKS_IN_PROGRESS": 3,
+        "DRAFT": 4,
+        "REJECTED": 5,
+    }
+    row = sorted(rows, key=lambda r: (priority.get(r.status, 9), -r.created_at.timestamp()))[0]
+    decision = json.loads(row.decision_json or "{}")
+    offer = json.loads(row.offer_json or "{}")
+    scoring = decision.get("scoring") if isinstance(decision, dict) else None
     return {
         "id": row.id,
         "productName": row.product_name,
+        "productCode": row.product_code,
         "requestedAmount": row.amount,
         "termMonths": row.term_months,
+        "termDays": row.term_days,
         "status": row.status,
         "userAction": None,
         "statusMessage": row.status,
+        "scoring": scoring,
+        "score": (scoring or {}).get("score") if scoring else None,
+        "decision": decision or None,
+        "offer": offer or None,
         "signed": row.signed,
         "issued": row.issued,
     }
@@ -192,13 +276,45 @@ def _load_bank_snapshot(ctx: BankContext) -> dict:
 
 
 def ensure_synced(db: Session, ctx: BankContext) -> dict:
+    from app.services import ledger_service
+
     state = db.get(SyncState, ctx.organization_id)
     if state is None or not state.seeded or state.last_sync_at is None:
         return sync_organization(db, ctx)
+
+    # Основной источник операций — SQLite ledger (эмуляция выписки)
+    local_accounts = ledger_service.list_accounts_as_mock(db, ctx.organization_id)
+    local_txns = ledger_service.list_transactions_as_mock(db, ctx.organization_id)
+    if local_accounts and local_txns:
+        try:
+            live = _load_bank_snapshot(ctx)
+            org = live["organization"]
+            obligations = live["obligations"]
+            stale = False
+        except CustomerDataError:
+            org = {
+                "organizationId": ctx.organization_id,
+                "fullName": "Организация",
+                "inn": "",
+                "industry": {"name": ""},
+                "status": "UNKNOWN",
+                "registrationDate": None,
+            }
+            obligations = []
+            stale = True
+        return {
+            "organization": org,
+            "accounts": local_accounts,
+            "transactions": local_txns,
+            "obligations": obligations,
+            "syncedAt": state.last_sync_at,
+            "stale": stale,
+            "ledgerSource": "sqlite",
+        }
+
     try:
-        return _load_bank_snapshot(ctx) | {"syncedAt": state.last_sync_at}
+        return _load_bank_snapshot(ctx) | {"syncedAt": state.last_sync_at, "ledgerSource": "mock"}
     except CustomerDataError:
-        # отдадим то, что можем пересчитать из локальных событий
         return {
             "organization": {
                 "organizationId": ctx.organization_id,
@@ -208,11 +324,12 @@ def ensure_synced(db: Session, ctx: BankContext) -> dict:
                 "status": "UNKNOWN",
                 "registrationDate": None,
             },
-            "accounts": [],
-            "transactions": [],
+            "accounts": local_accounts,
+            "transactions": local_txns,
             "obligations": [],
             "syncedAt": state.last_sync_at,
             "stale": True,
+            "ledgerSource": "sqlite",
         }
 
 
@@ -254,6 +371,8 @@ def build_dashboard(
         recommended_reserve=recommended,
         stress_percent=stress_percent,
     )
+    liquidity_limit = _issued_liquidity_limit(db, ctx.organization_id)
+    forecast, overdraft_active = _apply_liquidity_to_forecast(forecast, liquidity_limit)
 
     potential_income = [
         e for e in events if e.type == "INCOME" and e.match_status not in {"MATCHED", "CANCELLED"}
@@ -423,6 +542,12 @@ def build_dashboard(
         "cashFlowHistory": analytics["periods"],
         "analytics": analytics,
         "activeApplication": _active_application(db, ctx.organization_id),
+        "overrides": {
+            "isOverdraftActive": overdraft_active,
+            "liquidityLimit": liquidity_limit if overdraft_active else 0,
+            "stressLevel": stress_percent,
+            "horizonDays": forecast_days,
+        },
         "feed": [
             {
                 "id": row.id,

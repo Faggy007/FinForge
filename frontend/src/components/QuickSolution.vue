@@ -6,7 +6,9 @@ const {
   isOverdraftActive,
   overdraftAmount,
   overdraftTerm,
-  showExpressModal
+  showExpressModal,
+  forecastData,
+  formatMoney
 } = useCabinetState()
 
 const costOverdraft = computed(() => {
@@ -17,6 +19,22 @@ const costOverdraft = computed(() => {
 function formatAmount(val: number) {
   return `${val.toLocaleString('ru-RU')} ₽`
 }
+
+const gapAmount = computed(() => Math.abs(Number(forecastData.value.cashGapAmount || 860000)))
+const gapDateLabel = computed(() => {
+  const raw = forecastData.value.cashGapDate || forecastData.value.minimumBalanceDate || ''
+  if (!raw.includes('-')) return 'в ближайшие дни'
+  const parts = raw.split('-')
+  const months = ['', 'янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек']
+  return `${parseInt(parts[2], 10)} ${months[parseInt(parts[1], 10)] || ''}`
+})
+
+const whyReasons = computed(() => [
+  `Разрыв ${formatMoney(gapAmount.value)} на ${gapDateLabel.value}`,
+  'Короткий горизонт — овердрафт закрывает пик выплат',
+  'Без залога и поручительства',
+  'Погашение при поступлении выручки на р/с'
+])
 </script>
 
 <template>
@@ -31,7 +49,7 @@ function formatAmount(val: number) {
         </h3>
         <p class="quick-solution__desc">
           <template v-if="!isOverdraftActive">
-            Автоматическое покрытие кассового дефицита на расчетном счете •4821 с погашением при первых поступлениях выручки.
+            Автоматическое покрытие кассового дефицита на расчётном счёте с погашением при первых поступлениях выручки.
           </template>
           <template v-else>
             Лимит овердрафта успешно подключен. Платежи контрагентам защищены от задержек.
@@ -46,6 +64,13 @@ function formatAmount(val: number) {
         </div>
         <div class="amount">{{ costOverdraft }}</div>
       </div>
+    </div>
+
+    <div v-if="!isOverdraftActive" class="quick-solution__why">
+      <div class="why-title">Почему этот продукт</div>
+      <ul>
+        <li v-for="(reason, idx) in whyReasons" :key="idx">{{ reason }}</li>
+      </ul>
     </div>
 
     <div class="quick-solution__controls">
@@ -98,7 +123,7 @@ function formatAmount(val: number) {
         v-else
         class="quick-solution__status-active"
       >
-        <span>✓</span> Лимит активен на счете •4821
+        <span>✓</span> Лимит активен
       </div>
     </div>
   </div>

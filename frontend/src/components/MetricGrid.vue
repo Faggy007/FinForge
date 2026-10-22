@@ -30,8 +30,9 @@ const taxBalance = computed(() => {
 })
 
 const gapAmount = computed(() => {
+  // После выдачи прогноз с сервера уже включает лимит
   if (isOverdraftActive.value) {
-    return Number(forecastData.value.minimumBalance || 0) + overdraftAmount.value
+    return Number(forecastData.value.minimumBalance || 0)
   }
   return Number(
     cashFlowSummary.value.currentDeficitSum ?? forecastData.value.cashGapAmount ?? 0

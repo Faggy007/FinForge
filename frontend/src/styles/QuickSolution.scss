@@ -76,6 +76,36 @@
     }
   }
 
+  &__why {
+    margin-top: 12px;
+    padding: 12px;
+    background: $alfa-bg-muted;
+    border-radius: $radius-10;
+
+    .why-title {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: $alfa-slate;
+      margin-bottom: 8px;
+    }
+
+    ul {
+      margin: 0;
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    li {
+      font-size: 12px;
+      color: $alfa-dark-text;
+      line-height: 1.35;
+    }
+  }
+
   &__controls {
     margin-top: 16px;
     display: flex;

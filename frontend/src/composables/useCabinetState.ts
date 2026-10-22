@@ -146,7 +146,12 @@ function applyDashboardPayload(data: DashboardData) {
     if (data.activeApplication?.id) currentApplicationId.value = data.activeApplication.id
     if (data.activeApplication?.issued || data.activeApplication?.status === 'ISSUED') {
       isOverdraftActive.value = true
+    } else if (data.activeApplication?.status === 'REJECTED') {
+      isOverdraftActive.value = false
     }
+  }
+  if (data.overrides?.isOverdraftActive) {
+    isOverdraftActive.value = true
   }
   if (data.feed && data.feed.length > 0) {
     feedItems.value = data.feed.map((f: any) => {
@@ -320,6 +325,24 @@ export function useCabinetState() {
     return applicationId as string
   }
 
+  async function startGrowthApplication() {
+    const draft = await api.createApplication({
+      productName: 'Кредит на развитие бизнеса',
+      productType: 'INVESTMENT_LOAN',
+      productCode: 'INVESTMENT_LOAN',
+      amount: 2_800_000,
+      termMonths: 36,
+      purpose: 'INVESTMENT',
+      source: 'GROWTH',
+      description: 'Покупка ЧПУ-оборудования и модернизация цеха (3.5 млн ₽, взнос 700 тыс ₽)'
+    })
+    const applicationId = draft.applicationId || draft.application?.applicationId
+    currentApplicationId.value = applicationId
+    activeApplication.value = draft.application || { id: applicationId, status: 'DRAFT' }
+    activeScenario.value = 'growth'
+    return applicationId as string
+  }
+
   async function submitCurrentApplication() {
     if (!currentApplicationId.value) {
       await startExpressApplication()
@@ -446,9 +469,9 @@ export function useCabinetState() {
   }
 
   const currentDeficitSum = computed(() => {
+    // После выдачи сервер уже учитывает лимит в minimumBalance / cashGapAmount
     if (isOverdraftActive.value) {
-      const minBal = Number(forecastData.value.minimumBalance || 0)
-      return minBal + overdraftAmount.value
+      return Number(forecastData.value.minimumBalance ?? 0)
     }
     const fromApi = cashFlowSummary.value.currentDeficitSum ?? forecastData.value.cashGapAmount
     if (fromApi != null) return Number(fromApi)
@@ -498,6 +521,7 @@ export function useCabinetState() {
     toggleFactoring,
     activateOverdraft,
     startExpressApplication,
+    startGrowthApplication,
     submitCurrentApplication,
     signCurrentApplication,
     openAdjustModal,
