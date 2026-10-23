@@ -94,6 +94,7 @@ const cashFlowHistory = ref<
 >([])
 
 const payments = ref<PaymentItem[]>([])
+const calendarOperations = ref<PaymentItem[]>([])
 
 const activeApplication = ref<any>(null)
 const currentApplicationId = ref<string | null>(null)
@@ -102,7 +103,7 @@ const feedItems = ref<FeedEvent[]>([])
 
 let hasInitialized = false
 
-function mapUpcomingEvents(events: DashboardData['upcomingEvents']): PaymentItem[] {
+function mapUpcomingEvents(events: DashboardData['upcomingEvents'] | DashboardData['calendarOperations']): PaymentItem[] {
   return (events || []).map((e: any) => {
     const isIncome = e.type === 'INCOME' || e.type === 'income'
     return {
@@ -127,6 +128,11 @@ function mapUpcomingEvents(events: DashboardData['upcomingEvents']): PaymentItem
       canFactor: Boolean(e.canFactor || e.id === 'event-income-001'),
       isFactored: Boolean(e.isFactored),
       isDeficitPeak: Boolean(e.isDeficitPeak),
+      kind: e.kind || (e.financialLayer === 'FACT' ? 'bank' : e.isDeficitPeak ? 'forecast' : 'potential'),
+      source: e.source || '',
+      accountId: e.accountId,
+      accountNumber: e.accountNumber,
+      transactionId: e.transactionId,
     }
   })
 }
@@ -145,6 +151,7 @@ function applyDashboardPayload(data: DashboardData) {
   }
   if (data.cashFlowHistory) cashFlowHistory.value = data.cashFlowHistory
   if (data.upcomingEvents) payments.value = mapUpcomingEvents(data.upcomingEvents)
+  if (data.calendarOperations) calendarOperations.value = mapUpcomingEvents(data.calendarOperations)
   if (data.activeApplication !== undefined) {
     activeApplication.value = data.activeApplication
     currentApplicationId.value = data.activeApplication?.id ?? null
@@ -552,6 +559,7 @@ export function useCabinetState() {
     overdraftAmount,
     overdraftTerm,
     payments,
+    calendarOperations,
     currentDeficitSum,
     formatMoney,
     toast,

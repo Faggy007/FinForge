@@ -45,3 +45,35 @@ def test_simulation_clock_changes_dashboard_as_of_date() -> None:
     finally:
         simulation_service.set_clock(previous)
 
+
+def test_bank_only_simulation_matches_existing_event_and_is_cleared_on_restart() -> None:
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    db = Session(engine)
+    ctx = BankContext("user-1", "org-1", "session-1", "correlation-1")
+    existing = CalendarEvent(
+        id="existing-tax", organization_id="org-1", date="2026-10-24",
+        type="EXPENSE", title="Единый налоговый платёж · ЕНП за октябрь 2026",
+        amount=280_000, currency="RUB", category="TAX", source="USER",
+        financial_layer="POTENTIAL_EXPENSE", requirement="MANDATORY",
+        flexibility="FIXED", match_status="POTENTIAL", matched_amount=0,
+        counterparty_name="ФНС России",
+    )
+    db.add(existing)
+    db.commit()
+
+    result = simulation_service.run_scenario(db, ctx, {
+        "scenario": "tax", "potentialDate": "2026-10-24", "bankDate": "2026-10-24",
+        "amount": 280_000, "title": "Единый налоговый платёж",
+        "counterpartyName": "ФНС России", "reference": "ЕНП за октябрь 2026",
+        "autoMatch": True, "createPotential": False,
+    })
+    assert result["autoMatched"] is True
+    assert result["potential"]["id"] == "existing-tax"
+    assert db.get(CalendarEvent, "existing-tax").match_status == "MATCHED"
+
+    removed = simulation_service.clear_temporary_data(db)
+    assert removed == {"transactions": 1, "events": 0, "matches": 1}
+    assert db.get(CalendarEvent, "existing-tax").match_status == "POTENTIAL"
+    assert db.scalar(select(LedgerTransaction)) is None
+

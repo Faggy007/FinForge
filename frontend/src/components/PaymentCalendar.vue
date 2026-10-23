@@ -4,6 +4,7 @@ import { useCabinetState } from '../composables/useCabinetState'
 
 const {
   payments,
+  calendarOperations,
   isOverdraftActive,
   isPaymentSplit,
   isFactored,
@@ -20,9 +21,16 @@ const {
 const mode = ref<'list' | 'grid'>('list')
 
 const calendarStats = computed(() => {
-  const items = payments.value.filter((p) => !p.isDeficitPeak)
+  const items = calendarOperations.value
   const total = items.reduce((sum, p) => sum + Math.abs(p.amount), 0)
   return { count: items.length, total }
+})
+
+const calendarRows = computed(() => {
+  const peak = payments.value.find((item) => item.isDeficitPeak)
+  const rows = [...calendarOperations.value]
+  if (peak) rows.push(peak)
+  return rows.sort((a, b) => (a.rawDate || '').localeCompare(b.rawDate || ''))
 })
 
 const markedDays: Record<number, 'income' | 'expense'> = {
@@ -103,7 +111,7 @@ const calendarDays = computed(() => {
           </tr>
         </thead>
         <tbody>
-          <template v-for="item in payments" :key="item.id">
+          <template v-for="item in calendarRows" :key="item.id">
             <tr v-if="!item.isDeficitPeak" class="payment-table__row">
               <td class="font-num text-xs font-semibold text-alfa-dark-text whitespace-nowrap">
                 {{ item.date }}
@@ -113,7 +121,9 @@ const calendarDays = computed(() => {
                 <div class="text-[11px] text-alfa-slate mt-0.5 sm:hidden">{{ item.subtitle }}</div>
               </td>
               <td class="hidden sm:table-cell text-xs text-alfa-slate">
-                <span class="source-tag">{{ item.subtitle }}</span>
+                <span :class="['source-tag', item.kind === 'bank' ? 'source-tag--fact' : 'source-tag--potential']">
+                  {{ item.kind === 'bank' ? 'Факт' : 'Потенциал' }} · {{ item.subtitle }}
+                </span>
               </td>
               <td class="text-right whitespace-nowrap">
                 <span :class="['font-num font-semibold text-xs', item.type === 'income' ? 'text-[#01A53D]' : 'text-alfa-dark-text']">
@@ -137,7 +147,14 @@ const calendarDays = computed(() => {
                     {{ isFactored ? 'Факторинг ✓' : 'В факторинг' }}
                   </button>
                   <button
-                    v-if="!item.canSplit && !item.canFactor"
+                    v-if="item.kind === 'bank'"
+                    class="btn-row-action btn-row-action--readonly"
+                    disabled
+                  >
+                    Из выписки
+                  </button>
+                  <button
+                    v-else-if="!item.canSplit && !item.canFactor"
                     @click="openAdjustModal(item.id)"
                     class="btn-row-action text-alfa-slate"
                   >
@@ -208,7 +225,7 @@ const calendarDays = computed(() => {
 
     <div class="payment-calendar__footer">
       <div class="text-xs text-alfa-slate">
-        Всего плановых операций: <strong>{{ calendarStats.count }}</strong> на сумму
+        Последние операции (факт + потенциал): <strong>{{ calendarStats.count }}</strong> на сумму
         <strong>{{ formatMoney(calendarStats.total) }}</strong>
       </div>
       <button @click="exportCalendarCsv" class="btn-export">

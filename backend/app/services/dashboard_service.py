@@ -244,7 +244,92 @@ def serialize_event(row: CalendarEvent) -> dict:
         "isSplit": False,
         "isFactored": False,
         "isDeficitPeak": False,
+        "kind": "potential",
     }
+
+
+def _calendar_operations(
+    events: list[CalendarEvent],
+    transactions: list[dict],
+    accounts: list[dict],
+    as_of: date,
+    limit: int = 15,
+) -> list[dict]:
+    """Build a balanced, date-nearest register of planned and factual operations."""
+    account_numbers = {
+        str(account.get("accountId")): account.get("accountNumber")
+        for account in accounts
+        if account.get("accountId")
+    }
+    potentials = [
+        serialize_event(event)
+        for event in events
+        if event.match_status not in {"MATCHED", "CANCELLED"}
+    ]
+    facts: list[dict] = []
+    for transaction in transactions:
+        booking_date = str(transaction.get("bookingDate") or transaction.get("documentDate") or "")[:10]
+        if not booking_date:
+            continue
+        amount_payload = transaction.get("amount")
+        if isinstance(amount_payload, dict):
+            amount = int(amount_payload.get("value") or 0)
+            currency = amount_payload.get("currency") or "RUB"
+        else:
+            amount = int(amount_payload or 0)
+            currency = "RUB"
+        direction = str(transaction.get("direction") or "DEBIT").upper()
+        account_id = str(transaction.get("accountId") or "")
+        counterparty = transaction.get("counterparty") or {}
+        counterparty_name = transaction.get("counterpartyName") or counterparty.get("name")
+        title = transaction.get("purpose") or transaction.get("title") or "Банковская операция"
+        transaction_id = str(transaction.get("transactionId") or transaction.get("id") or booking_date)
+        facts.append(
+            {
+                "id": f"bank-{transaction_id}",
+                "transactionId": transaction_id,
+                "date": booking_date,
+                "type": "INCOME" if direction == "CREDIT" else "EXPENSE",
+                "title": title,
+                "name": title,
+                "subtitle": counterparty_name or "Банковская выписка",
+                "amount": abs(amount),
+                "currency": currency,
+                "category": transaction.get("category") or "OTHER",
+                "source": transaction.get("source") or "BANK",
+                "financialLayer": "FACT",
+                "matchStatus": "FACT",
+                "counterpartyName": counterparty_name,
+                "accountId": account_id,
+                "accountNumber": account_numbers.get(account_id),
+                "direction": direction,
+                "canSplit": False,
+                "canFactor": False,
+                "isSplit": False,
+                "isFactored": False,
+                "isDeficitPeak": False,
+                "kind": "bank",
+            }
+        )
+
+    def proximity(item: dict) -> tuple[int, str, str]:
+        try:
+            distance = abs((date.fromisoformat(str(item.get("date"))[:10]) - as_of).days)
+        except ValueError:
+            distance = 10**9
+        return distance, str(item.get("date") or ""), str(item.get("id") or "")
+
+    potentials.sort(key=proximity)
+    facts.sort(key=proximity)
+    selected = potentials[:8] + facts[:7]
+    selected_ids = {item["id"] for item in selected}
+    remainder = [item for item in potentials[8:] + facts[7:] if item["id"] not in selected_ids]
+    if len(selected) < limit:
+        selected.extend(sorted(remainder, key=proximity)[: limit - len(selected)])
+    return sorted(
+        selected[:limit],
+        key=lambda item: (item.get("date") or "", item.get("id") or ""),
+    )
 
 
 def _load_bank_snapshot(ctx: BankContext) -> dict:
@@ -431,6 +516,7 @@ def build_dashboard(
 
     upcoming.sort(key=lambda item: (item.get("date") or "", item.get("id") or ""))
     upcoming = upcoming[:12]
+    calendar_operations = _calendar_operations(events, transactions, accounts, as_of, limit=15)
 
     feed_rows = list(
         db.scalars(
@@ -539,6 +625,7 @@ def build_dashboard(
             "limitations": forecast.limitations,
         },
         "upcomingEvents": upcoming,
+        "calendarOperations": calendar_operations,
         "cashFlowHistory": analytics["periods"],
         "analytics": analytics,
         "activeApplication": _active_application(db, ctx.organization_id),

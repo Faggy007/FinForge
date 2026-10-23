@@ -4,9 +4,10 @@ from uuid import uuid4
 from datetime import date
 
 from fastapi import HTTPException
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from app.db.models import CalendarEvent, LedgerTransaction
+from app.db.models import CalendarEvent, EventMatch, FeedEvent, LedgerTransaction
 from app.deps import BankContext
 from app.services import event_service
 from app.config import settings
@@ -90,23 +91,25 @@ def run_scenario(db: Session, ctx: BankContext, payload: dict) -> dict:
     reference = payload["reference"].strip()
     full_title = " · ".join(part for part in (title, reference) if part)
     suffix = uuid4().hex[:10]
-    event = CalendarEvent(
-        id=f"simulation-event-{suffix}",
-        organization_id=ctx.organization_id,
-        date=payload["potentialDate"],
-        type=spec["type"],
-        title=full_title,
-        amount=amount,
-        currency="RUB",
-        category=spec["category"],
-        source="USER",
-        financial_layer="POTENTIAL_INCOME" if spec["type"] == "INCOME" else "POTENTIAL_EXPENSE",
-        requirement="MANDATORY" if spec["type"] == "EXPENSE" else "PLANNED",
-        flexibility="FIXED" if scenario_id in {"loan", "tax", "salary"} else "MOVABLE",
-        match_status="POTENTIAL",
-        matched_amount=0,
-        counterparty_name=counterparty,
-    )
+    event = None
+    if payload.get("createPotential", True):
+        event = CalendarEvent(
+            id=f"simulation-event-{suffix}",
+            organization_id=ctx.organization_id,
+            date=payload["potentialDate"],
+            type=spec["type"],
+            title=full_title,
+            amount=amount,
+            currency="RUB",
+            category=spec["category"],
+            source="SIMULATION_USER",
+            financial_layer="POTENTIAL_INCOME" if spec["type"] == "INCOME" else "POTENTIAL_EXPENSE",
+            requirement="MANDATORY" if spec["type"] == "EXPENSE" else "PLANNED",
+            flexibility="FIXED" if scenario_id in {"loan", "tax", "salary"} else "MOVABLE",
+            match_status="POTENTIAL",
+            matched_amount=0,
+            counterparty_name=counterparty,
+        )
     transaction = LedgerTransaction(
         id=f"simulation-bank-{suffix}",
         organization_id=ctx.organization_id,
@@ -120,24 +123,73 @@ def run_scenario(db: Session, ctx: BankContext, payload: dict) -> dict:
         category=spec["category"],
         source="BANK_SIMULATION",
     )
-    db.add_all([event, transaction])
+    if event is not None:
+        db.add(event)
+    db.add(transaction)
     db.commit()
 
-    candidates = event_service.list_match_candidates(db, ctx, event.id)["items"]
-    candidate = next((item for item in candidates if item["transactionId"] == transaction.id), None)
+    candidate = None
+    matched_event = event
+    events = [event] if event is not None else list(db.scalars(
+        select(CalendarEvent)
+        .where(CalendarEvent.organization_id == ctx.organization_id)
+        .where(CalendarEvent.match_status.in_(["POTENTIAL", "PARTIALLY_MATCHED"]))
+    ))
+    for possible_event in events:
+        items = event_service.list_match_candidates(db, ctx, possible_event.id)["items"]
+        possible = next((item for item in items if item["transactionId"] == transaction.id), None)
+        if possible and (candidate is None or possible["score"] > candidate["score"]):
+            candidate = possible
+            matched_event = possible_event
     matched = False
     match_result = None
-    if payload.get("autoMatch") and candidate and candidate["recommended"]:
+    if payload.get("autoMatch") and candidate and candidate["recommended"] and matched_event:
         match_result = event_service.match_event(
-            db, ctx, event.id, {"transactionId": transaction.id}
+            db, ctx, matched_event.id, {"transactionId": transaction.id}
         )
         matched = True
 
     return {
         "scenario": scenario_id,
-        "potential": event_service.serialize_event(event),
+        "potential": event_service.serialize_event(matched_event) if matched_event else None,
         "transaction": event_service._serialize_transaction(transaction),
         "candidate": candidate,
         "autoMatched": matched,
         "match": match_result,
     }
+
+
+def clear_temporary_data(db: Session) -> dict:
+    transactions = list(db.scalars(
+        select(LedgerTransaction).where(LedgerTransaction.source == "BANK_SIMULATION")
+    ))
+    transaction_ids = {row.id for row in transactions}
+    events = list(db.scalars(
+        select(CalendarEvent).where(or_(
+            CalendarEvent.source == "SIMULATION_USER",
+            CalendarEvent.id.like("simulation-event-%"),
+        ))
+    ))
+    event_ids = {row.id for row in events}
+
+    matches = list(db.scalars(select(EventMatch)))
+    removed_matches = 0
+    for match in matches:
+        if match.transaction_id not in transaction_ids and match.event_id not in event_ids:
+            continue
+        linked_event = db.get(CalendarEvent, match.event_id)
+        if linked_event is not None and linked_event.id not in event_ids:
+            linked_event.matched_amount = max(0, linked_event.matched_amount - match.matched_amount)
+            linked_event.match_status = "POTENTIAL" if linked_event.matched_amount == 0 else "PARTIALLY_MATCHED"
+        db.delete(match)
+        removed_matches += 1
+
+    for feed in list(db.scalars(select(FeedEvent))):
+        if feed.target_id in event_ids:
+            db.delete(feed)
+    for row in transactions:
+        db.delete(row)
+    for row in events:
+        db.delete(row)
+    db.commit()
+    return {"transactions": len(transactions), "events": len(events), "matches": removed_matches}

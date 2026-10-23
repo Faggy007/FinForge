@@ -27,6 +27,7 @@ class SimulationRunRequest(BaseModel):
     counterpartyName: str = Field(min_length=1, max_length=255)
     reference: str = Field(min_length=1, max_length=255)
     autoMatch: bool = True
+    createPotential: bool = True
 
 
 class SimulationClockRequest(BaseModel):

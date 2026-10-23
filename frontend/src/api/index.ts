@@ -94,6 +94,23 @@ export interface DashboardData {
     isFactored?: boolean
     isDeficitPeak?: boolean
   }>
+  calendarOperations?: Array<{
+    id: string
+    transactionId?: string
+    name?: string
+    title?: string
+    subtitle?: string
+    date: string
+    amount: number
+    type: string
+    category?: string
+    source?: string
+    kind?: 'bank' | 'potential'
+    accountId?: string
+    accountNumber?: string
+    canSplit?: boolean
+    canFactor?: boolean
+  }>
   cashFlowHistory?: Array<{
     month: string
     income: number

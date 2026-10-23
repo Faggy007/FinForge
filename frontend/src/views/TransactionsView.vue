@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { api } from '../api'
 
 type OperationKind = 'bank' | 'potential-income' | 'potential-expense'
@@ -15,6 +15,15 @@ interface OperationRow {
   category: string
   source: string
   account: string
+  accountNumber: string
+  accountId: string
+  currency: string
+  direction: string
+  matchStatus: string
+  matchedAmount: number
+  requirement: string
+  flexibility: string
+  editable: boolean
 }
 
 interface MatchCandidate {
@@ -39,6 +48,10 @@ const selectedTransactionId = ref('')
 const candidatesLoading = ref(false)
 const matching = ref(false)
 const matchError = ref('')
+const selectedOperation = ref<OperationRow | null>(null)
+const detailSaving = ref(false)
+const detailError = ref('')
+const detailForm = reactive({ title: '', date: '', amount: 0, counterparty: '', category: '' })
 
 const filters: Array<{ id: 'all' | OperationKind; label: string }> = [
   { id: 'all', label: 'Все' },
@@ -116,6 +129,15 @@ async function loadOperations() {
       category: item.category || 'OTHER',
       source: item.source || 'BANK_STATEMENT',
       account: maskAccount(accounts.get(item.accountId) as string | undefined),
+      accountNumber: String(accounts.get(item.accountId) || ''),
+      accountId: item.accountId || '',
+      currency: item.amount?.currency || 'RUB',
+      direction: item.direction || '',
+      matchStatus: '',
+      matchedAmount: 0,
+      requirement: '',
+      flexibility: '',
+      editable: false,
     }))
     const potentialRows: OperationRow[] = (calendar.items || [])
       .filter((item: any) => !['MATCHED', 'CANCELLED'].includes(item.matchStatus))
@@ -132,6 +154,15 @@ async function loadOperations() {
       category: item.category || 'OTHER',
       source: item.source || 'USER',
       account: '—',
+      accountNumber: '',
+      accountId: '',
+      currency: item.currency || 'RUB',
+      direction: item.type || '',
+      matchStatus: item.matchStatus || 'POTENTIAL',
+      matchedAmount: Number(item.matchedAmount || 0),
+      requirement: item.requirement || 'PLANNED',
+      flexibility: item.flexibility || 'MOVABLE',
+      editable: true,
       }))
     operations.value = [...bankRows, ...potentialRows].sort((a, b) =>
       b.date.localeCompare(a.date) || a.title.localeCompare(b.title, 'ru')
@@ -141,6 +172,49 @@ async function loadOperations() {
   } finally {
     loading.value = false
   }
+}
+
+function openDetails(item: OperationRow) {
+  selectedOperation.value = item
+  detailError.value = ''
+  detailForm.title = item.title
+  detailForm.date = item.date.slice(0, 10)
+  detailForm.amount = Math.abs(item.amount)
+  detailForm.counterparty = item.counterparty === '—' ? '' : item.counterparty
+  detailForm.category = item.category
+}
+
+function closeDetails() {
+  if (!detailSaving.value) selectedOperation.value = null
+}
+
+async function savePotential() {
+  const item = selectedOperation.value
+  if (!item || item.kind === 'bank' || !item.editable) return
+  detailSaving.value = true
+  detailError.value = ''
+  try {
+    await api.updateCashFlowEvent(item.rawId, {
+      title: detailForm.title,
+      date: detailForm.date,
+      amount: Math.abs(Number(detailForm.amount)),
+      counterpartyName: detailForm.counterparty,
+      category: detailForm.category,
+    })
+    selectedOperation.value = null
+    await loadOperations()
+  } catch (caught) {
+    detailError.value = caught instanceof Error ? caught.message : 'Не удалось сохранить потенциал'
+  } finally {
+    detailSaving.value = false
+  }
+}
+
+function matchFromDetails() {
+  const item = selectedOperation.value
+  if (!item || item.kind === 'bank') return
+  selectedOperation.value = null
+  openPotential(item)
 }
 
 async function openPotential(item: OperationRow) {
@@ -247,7 +321,7 @@ onMounted(loadOperations)
         <table class="transactions-view__table">
           <thead><tr><th>Дата</th><th>Тип</th><th>Операция</th><th>Категория</th><th>Счет</th><th>Сумма</th><th></th></tr></thead>
           <tbody>
-            <tr v-for="item in filteredOperations" :key="item.id" :class="item.kind !== 'bank' && 'is-matchable'" @click="openPotential(item)">
+            <tr v-for="item in filteredOperations" :key="item.id" class="is-clickable" @click="openDetails(item)">
               <td class="date-cell">{{ formatDate(item.date) }}</td>
               <td><span :class="['operation-kind', `operation-kind--${item.kind}`]">{{ kindLabel(item.kind) }}</span></td>
               <td class="operation-cell"><strong>{{ item.title }}</strong><span>{{ item.counterparty }} · {{ item.source }}</span></td>
@@ -265,6 +339,45 @@ onMounted(loadOperations)
       <footer v-if="!loading && !error" class="transactions-view__footer">
         Показано {{ filteredOperations.length }} из {{ operations.length }} операций
       </footer>
+    </div>
+
+    <div v-if="selectedOperation" class="operation-details" role="dialog" aria-modal="true" aria-labelledby="operation-details-title" @click.self="closeDetails">
+      <section class="operation-details__card">
+        <header class="operation-details__header">
+          <div><p>{{ selectedOperation.kind === 'bank' ? 'Банковская операция' : 'Потенциальная операция' }}</p><h3 id="operation-details-title">{{ selectedOperation.title }}</h3></div>
+          <button type="button" aria-label="Закрыть" @click="closeDetails">×</button>
+        </header>
+
+        <div v-if="selectedOperation.kind === 'bank'" class="operation-details__body">
+          <div class="operation-details__amount" :class="selectedOperation.amount > 0 && 'is-positive'">{{ formatMoney(selectedOperation.amount) }}</div>
+          <dl class="operation-details__list">
+            <div><dt>Дата проводки</dt><dd>{{ formatDate(selectedOperation.date) }}</dd></div>
+            <div><dt>Расчётный счёт</dt><dd>{{ selectedOperation.accountNumber || selectedOperation.account }}<small v-if="selectedOperation.accountId">ID: {{ selectedOperation.accountId }}</small></dd></div>
+            <div><dt>Направление</dt><dd>{{ selectedOperation.direction === 'CREDIT' ? 'Поступление' : 'Списание' }}</dd></div>
+            <div><dt>Назначение</dt><dd>{{ selectedOperation.title }}</dd></div>
+            <div><dt>Контрагент</dt><dd>{{ selectedOperation.counterparty }}</dd></div>
+            <div><dt>Категория</dt><dd>{{ selectedOperation.category }}</dd></div>
+            <div><dt>Источник</dt><dd>{{ selectedOperation.source }}</dd></div>
+            <div><dt>Валюта</dt><dd>{{ selectedOperation.currency }}</dd></div>
+          </dl>
+          <p class="operation-details__notice">Данные банковской выписки доступны только для просмотра.</p>
+        </div>
+
+        <div v-else class="operation-details__body operation-details__form">
+          <label>Название<input v-model="detailForm.title" :disabled="!selectedOperation.editable" /></label>
+          <div class="operation-details__row"><label>Дата плана<input v-model="detailForm.date" type="date" :disabled="!selectedOperation.editable" /></label><label>Сумма<input v-model.number="detailForm.amount" type="number" min="1" :disabled="!selectedOperation.editable" /></label></div>
+          <label>Контрагент<input v-model="detailForm.counterparty" :disabled="!selectedOperation.editable" /></label>
+          <label>Категория<input v-model="detailForm.category" :disabled="!selectedOperation.editable" /></label>
+          <dl class="operation-details__meta"><div><dt>Источник</dt><dd>{{ selectedOperation.source }}</dd></div><div><dt>Статус</dt><dd>{{ selectedOperation.matchStatus }}</dd></div><div><dt>Обязательность</dt><dd>{{ selectedOperation.requirement }}</dd></div><div><dt>Гибкость</dt><dd>{{ selectedOperation.flexibility }}</dd></div></dl>
+        </div>
+
+        <p v-if="detailError" class="operation-details__error">{{ detailError }}</p>
+        <footer class="operation-details__footer">
+          <button v-if="selectedOperation.kind !== 'bank'" type="button" class="is-secondary" @click="matchFromDetails">Связать с фактом</button>
+          <button type="button" class="is-secondary" @click="closeDetails">Закрыть</button>
+          <button v-if="selectedOperation.kind !== 'bank' && selectedOperation.editable" type="button" :disabled="detailSaving" @click="savePotential">{{ detailSaving ? 'Сохраняем…' : 'Сохранить изменения' }}</button>
+        </footer>
+      </section>
     </div>
 
     <div v-if="selectedPotential" class="match-modal" role="dialog" aria-modal="true" aria-labelledby="match-title" @click.self="closeMatch">

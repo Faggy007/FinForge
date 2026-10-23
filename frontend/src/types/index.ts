@@ -17,6 +17,11 @@ export interface PaymentItem {
   isSplit?: boolean
   isFactored?: boolean
   isDeficitPeak?: boolean
+  kind?: 'bank' | 'potential' | 'forecast'
+  source?: string
+  accountId?: string
+  accountNumber?: string
+  transactionId?: string
 }
 
 export interface FeedEvent {

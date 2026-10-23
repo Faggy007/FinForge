@@ -14,9 +14,6 @@ from app.services.dashboard_service import build_forecast_response, serialize_ev
 
 NOVOSIBIRSK = timezone(timedelta(hours=7))
 
-BANK_LOCKED_SOURCES = {"BANK_LOAN_SCHEDULE"}
-
-
 def list_events(db: Session, ctx: BankContext, date_from: str | None, date_to: str | None) -> dict:
     stmt = (
         select(CalendarEvent)
@@ -97,12 +94,6 @@ def patch_event(db: Session, ctx: BankContext, event_id: str, payload: dict) -> 
     event = db.get(CalendarEvent, event_id)
     if event is None or event.organization_id != ctx.organization_id:
         raise HTTPException(status_code=404, detail=_err("EVENT_NOT_FOUND", "Событие не найдено", ctx))
-    if event.source in BANK_LOCKED_SOURCES:
-        raise HTTPException(
-            status_code=403,
-            detail=_err("EVENT_LOCKED", "Банковский график нельзя изменять", ctx),
-        )
-
     if "date" in payload and payload["date"]:
         event.date = payload["date"]
     if "amount" in payload and payload["amount"] is not None:
@@ -118,6 +109,8 @@ def patch_event(db: Session, ctx: BankContext, event_id: str, payload: dict) -> 
         event.requirement = payload["requirement"]
     if "category" in payload and payload["category"]:
         event.category = payload["category"]
+    if "counterpartyName" in payload:
+        event.counterparty_name = (payload["counterpartyName"] or "").strip() or None
 
     db.add(
         FeedEvent(

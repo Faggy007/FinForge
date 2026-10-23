@@ -141,6 +141,18 @@
           padding: 2px 8px;
           border-radius: $radius-6;
           border: 1px solid $alfa-border;
+
+          &--fact {
+            color: #245ea8;
+            background: #eef6ff;
+            border-color: #c9ddf7;
+          }
+
+          &--potential {
+            color: #785b13;
+            background: #fff9e8;
+            border-color: #eadba8;
+          }
         }
 
         .btn-row-action {
@@ -159,6 +171,14 @@
           &:hover {
             background: $alfa-bg;
             border-color: $alfa-border-hover;
+          }
+
+          &--readonly,
+          &--readonly:hover {
+            color: $alfa-muted;
+            background: $alfa-bg-muted;
+            border-color: $alfa-border;
+            cursor: default;
           }
 
           &--active {
