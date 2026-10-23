@@ -1,0 +1,60 @@
+services:
+  mocks:
+    build: ./mocks
+    container_name: finforge-mocks
+    ports:
+      - "8001:8001"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health')",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  backend:
+    build: ./backend
+    container_name: finforge-backend
+    ports:
+      - "8000:8000"
+    environment:
+      MOCKS_BASE_URL: http://mocks:8001
+      MOCKS_SERVICE_TOKEN: demo-service-token
+      DATABASE_URL: sqlite:///./data/app.db
+      AS_OF_DATE: "2026-10-21"
+      DEFAULT_ORGANIZATION_ID: org-1842
+      DEFAULT_USER_ID: user-731
+    volumes:
+      - backend-data:/app/data
+    depends_on:
+      mocks:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  frontend:
+    build: ./frontend
+    container_name: finforge-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  backend-data:

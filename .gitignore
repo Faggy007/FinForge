@@ -38,3 +38,9 @@ Thumbs.db
 *.log
 tmp/
 .temp/
+.run/
+
+# Local env (keep examples)
+.env
+!.env.example
+
