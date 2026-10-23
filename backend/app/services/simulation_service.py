@@ -1,13 +1,14 @@
 from __future__ import annotations
 
+import json
 from uuid import uuid4
-from datetime import date
+from datetime import date, timedelta
 
 from fastapi import HTTPException
-from sqlalchemy import or_, select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
-from app.db.models import CalendarEvent, EventMatch, FeedEvent, LedgerTransaction
+from app.db.models import BankAccount, CalendarEvent, EventMatch, FeedEvent, FinancingSimulation, LedgerTransaction
 from app.deps import BankContext
 from app.services import event_service
 from app.config import settings
@@ -60,9 +61,42 @@ SCENARIOS = {
     },
 }
 
+RISK_SCENARIO_SOURCE = "RISK_SCENARIO"
+RISK_LEVELS = {
+    "critical": "CRITICAL_DEFICIT",
+    "dependent": "INFLOW_DEPENDENT",
+    "low_reserve": "LOW_RESERVE",
+    "growth": "READY_FOR_GROWTH",
+}
+
 
 def list_scenarios() -> dict:
     return {"items": [{"id": key, **value} for key, value in SCENARIOS.items()]}
+
+
+def create_simulation(db: Session, ctx: BankContext, payload: dict) -> dict:
+    product_code = str(payload.get("productCode") or "OVERDRAFT")
+    product_name = str(payload.get("productName") or product_code)
+    amount = int(payload.get("amount") or 0)
+    term_months = int(payload.get("termMonths") or 1)
+    if amount <= 0:
+        raise HTTPException(status_code=400, detail="Сумма финансирования должна быть положительной")
+    row = FinancingSimulation(
+        id=f"fin-sim-{uuid4().hex[:10]}", organization_id=ctx.organization_id,
+        product_code=product_code, product_name=product_name, amount=amount,
+        term_months=term_months, quote_id=payload.get("quoteId"),
+        option_id=payload.get("optionId"), payload_json=json.dumps(payload, ensure_ascii=False),
+    )
+    db.add(row)
+    db.commit()
+    return {
+        "simulationId": row.id,
+        "productCode": row.product_code,
+        "productName": row.product_name,
+        "amount": row.amount,
+        "termMonths": row.term_months,
+        "quoteId": row.quote_id,
+    }
 
 
 def get_clock() -> dict:
@@ -77,6 +111,108 @@ def set_clock(value: str) -> dict:
     previous = settings.as_of_date
     settings.as_of_date = selected.isoformat()
     return {"previousDate": previous, "currentDate": settings.as_of_date}
+
+
+def _clear_risk_scenario(db: Session, organization_id: str) -> dict:
+    transactions = list(db.scalars(
+        select(LedgerTransaction)
+        .where(LedgerTransaction.organization_id == organization_id)
+        .where(LedgerTransaction.source == RISK_SCENARIO_SOURCE)
+    ))
+    for transaction in transactions:
+        account = db.get(BankAccount, transaction.account_id)
+        if account is not None:
+            delta = transaction.amount if transaction.direction == "CREDIT" else -transaction.amount
+            account.balance_available -= delta
+            account.balance_current -= delta
+        db.delete(transaction)
+    events = list(db.scalars(
+        select(CalendarEvent)
+        .where(CalendarEvent.organization_id == organization_id)
+        .where(CalendarEvent.source == RISK_SCENARIO_SOURCE)
+    ))
+    for event in events:
+        db.delete(event)
+    db.commit()
+    return {"transactions": len(transactions), "events": len(events)}
+
+
+def apply_risk_scenario(db: Session, ctx: BankContext, level: str) -> dict:
+    from app.services.dashboard_service import build_dashboard
+
+    normalized = level.lower().strip()
+    cleared = _clear_risk_scenario(db, ctx.organization_id)
+    if normalized == "normal":
+        dashboard = build_dashboard(db, ctx, forecast_days=60, stress_percent=0)
+        return {"scenario": "normal", "cleared": cleared, "forecast": dashboard["forecast"]}
+    if normalized not in RISK_LEVELS:
+        raise HTTPException(status_code=400, detail="Неизвестный уровень тревоги")
+
+    baseline = build_dashboard(db, ctx, forecast_days=60, stress_percent=0)
+    as_of = date.fromisoformat(settings.as_of_date)
+    event_date = (as_of + timedelta(days=7)).isoformat()
+    balance = int(baseline["balances"]["total"])
+    reserve = int(baseline["reserve"]["recommendedAmount"])
+    mandatory_expense = sum(
+        max(event.amount - (event.matched_amount or 0), 0)
+        for event in db.scalars(
+            select(CalendarEvent)
+            .where(CalendarEvent.organization_id == ctx.organization_id)
+            .where(CalendarEvent.type == "EXPENSE")
+            .where(CalendarEvent.requirement == "MANDATORY")
+            .where(CalendarEvent.match_status.notin_(["MATCHED", "CANCELLED"]))
+            .where(CalendarEvent.date >= as_of.isoformat())
+            .where(CalendarEvent.date <= (as_of + timedelta(days=59)).isoformat())
+        )
+    )
+
+    if normalized in {"critical", "dependent"}:
+        event_type = "EXPENSE" if normalized == "critical" else "INCOME"
+        amount = 10_000_000
+        db.add(CalendarEvent(
+            id=f"risk-scenario-{normalized}", organization_id=ctx.organization_id,
+            date=event_date if normalized == "critical" else as_of.isoformat(),
+            type=event_type,
+            title="Демо: критический обязательный платёж" if normalized == "critical" else "Демо: ожидаемое поступление для покрытия выплат",
+            amount=amount, currency="RUB", category="OTHER", source=RISK_SCENARIO_SOURCE,
+            financial_layer="POTENTIAL_EXPENSE" if event_type == "EXPENSE" else "POTENTIAL_INCOME",
+            requirement="MANDATORY" if event_type == "EXPENSE" else "PLANNED",
+            flexibility="FIXED", match_status="POTENTIAL", matched_amount=0,
+            counterparty_name="Демонстрационный сценарий",
+        ))
+    else:
+        target_balance = mandatory_expense + (reserve // 2 if normalized == "low_reserve" else reserve + 100_000)
+        delta = target_balance - balance
+        if delta:
+            account = db.scalar(
+                select(BankAccount)
+                .where(BankAccount.organization_id == ctx.organization_id)
+                .where(BankAccount.is_primary.is_(True))
+                .limit(1)
+            )
+            if account is None:
+                raise HTTPException(status_code=409, detail="Основной счёт для сценария не найден")
+            direction = "CREDIT" if delta > 0 else "DEBIT"
+            amount = abs(delta)
+            account.balance_available += delta
+            account.balance_current += delta
+            db.add(LedgerTransaction(
+                id=f"risk-scenario-bank-{normalized}", organization_id=ctx.organization_id,
+                account_id=account.id, booking_date=as_of.isoformat(), direction=direction,
+                amount=amount, currency="RUB",
+                title="Демо: фактическое пополнение" if delta > 0 else "Демо: корректировка остатка",
+                counterparty_name="Демонстрационный сценарий", category="OTHER",
+                source=RISK_SCENARIO_SOURCE,
+            ))
+    db.commit()
+    dashboard = build_dashboard(db, ctx, forecast_days=60, stress_percent=0)
+    return {
+        "scenario": normalized,
+        "expectedAlarmLevel": RISK_LEVELS[normalized],
+        "actualAlarmLevel": dashboard["forecast"]["alarmLevel"],
+        "forecast": dashboard["forecast"],
+        "cleared": cleared,
+    }
 
 
 def run_scenario(db: Session, ctx: BankContext, payload: dict) -> dict:
@@ -161,12 +297,15 @@ def run_scenario(db: Session, ctx: BankContext, payload: dict) -> dict:
 
 def clear_temporary_data(db: Session) -> dict:
     transactions = list(db.scalars(
-        select(LedgerTransaction).where(LedgerTransaction.source == "BANK_SIMULATION")
+        select(LedgerTransaction).where(
+            LedgerTransaction.source.in_(["BANK_SIMULATION", RISK_SCENARIO_SOURCE])
+        )
     ))
     transaction_ids = {row.id for row in transactions}
     events = list(db.scalars(
         select(CalendarEvent).where(or_(
             CalendarEvent.source == "SIMULATION_USER",
+            CalendarEvent.source == RISK_SCENARIO_SOURCE,
             CalendarEvent.id.like("simulation-event-%"),
         ))
     ))
@@ -188,7 +327,17 @@ def clear_temporary_data(db: Session) -> dict:
         if feed.target_id in event_ids:
             db.delete(feed)
     for row in transactions:
-        db.delete(row)
+        if row.source == RISK_SCENARIO_SOURCE:
+            account = db.get(BankAccount, row.account_id)
+            if account is not None:
+                delta = row.amount if row.direction == "CREDIT" else -row.amount
+                account.balance_available -= delta
+                account.balance_current -= delta
+    db.execute(
+        delete(LedgerTransaction).where(
+            LedgerTransaction.source.in_(["BANK_SIMULATION", RISK_SCENARIO_SOURCE])
+        )
+    )
     for row in events:
         db.delete(row)
     db.commit()

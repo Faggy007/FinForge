@@ -27,10 +27,7 @@ const calendarStats = computed(() => {
 })
 
 const calendarRows = computed(() => {
-  const peak = payments.value.find((item) => item.isDeficitPeak)
-  const rows = [...calendarOperations.value]
-  if (peak) rows.push(peak)
-  return rows.sort((a, b) => (a.rawDate || '').localeCompare(b.rawDate || ''))
+  return [...calendarOperations.value].sort((a, b) => (a.rawDate || '').localeCompare(b.rawDate || ''))
 })
 
 const markedDays: Record<number, 'income' | 'expense'> = {

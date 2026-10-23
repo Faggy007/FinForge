@@ -9,7 +9,7 @@ import ProactiveBanner from './components/ProactiveBanner.vue'
 
 import RadarView from './views/RadarView.vue'
 import TransactionsView from './views/TransactionsView.vue'
-import SolutionsView from './views/SolutionsView.vue'
+import SolutionsView from './views/FinancingOptionsView.vue'
 import ApplicationView from './views/ApplicationView.vue'
 import ConveyorView from './views/ConveyorView.vue'
 import FeedView from './views/FeedView.vue'

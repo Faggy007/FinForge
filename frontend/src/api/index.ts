@@ -212,6 +212,10 @@ export const api = {
     })
   },
 
+  async applyRiskScenario(level: 'critical' | 'dependent' | 'low_reserve' | 'growth' | 'normal') {
+    return request<any>(`/cash-flow/simulation/risk-scenarios/${level}`, { method: 'POST' })
+  },
+
   async addCashFlowEvent(payload: {
     title: string
     amount: number

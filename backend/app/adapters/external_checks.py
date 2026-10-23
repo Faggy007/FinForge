@@ -156,3 +156,9 @@ class ExternalChecksClient:
             user_id,
             correlation_id,
         )
+
+    def sign_loan_application(self, user_id: str, correlation_id: str, external_id: str) -> dict:
+        return self._request("POST", f"/internal/loan-origination/v1/applications/{external_id}/sign", user_id, correlation_id)
+
+    def issue_loan_application(self, user_id: str, correlation_id: str, external_id: str) -> dict:
+        return self._request("POST", f"/internal/loan-origination/v1/applications/{external_id}/issue", user_id, correlation_id)

@@ -37,6 +37,28 @@ def test_ready_for_growth_with_comfortable_balance():
     assert result.cash_gap_date is None
 
 
+def test_cash_gap_reports_the_deepest_deficit_and_its_date():
+    as_of = date(2026, 10, 21)
+    events = [
+        PotentialEvent("e1", date(2026, 10, 28), 1_940_000, "EXPENSE", "Выплаты", True),
+        PotentialEvent("e2", date(2026, 11, 5), 40_000, "EXPENSE", "Кредит", True),
+        PotentialEvent("e3", date(2026, 11, 8), 750_000, "INCOME", "Клиент", False),
+    ]
+
+    result = build_forecast(
+        as_of=as_of,
+        horizon_days=60,
+        current_balance=1_080_000,
+        events=events,
+        recommended_reserve=500_000,
+    )
+
+    assert result.cash_gap_amount == -900_000
+    assert result.cash_gap_date == "2026-11-05"
+    assert result.minimum_balance == -900_000
+    assert result.minimum_balance_date == "2026-11-05"
+
+
 def test_recommend_reserve_floor():
     assert recommend_reserve(0) == 500_000
     assert recommend_reserve(1_000_000) == 500_000

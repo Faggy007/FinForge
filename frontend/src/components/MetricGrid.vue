@@ -3,25 +3,22 @@ import { computed } from 'vue'
 import { useCabinetState } from '../composables/useCabinetState'
 
 const {
-  isOverdraftActive,
+  activeTab,
   balancesData,
   cashFlowSummary,
   forecastData,
-  overdraftAmount,
   formatMoney,
   isLoading
 } = useCabinetState()
 
 const totalBalance = computed(() => {
-  const base = Number(balancesData.value.total || 0)
-  return isOverdraftActive.value ? base + overdraftAmount.value : base
+  return Number(balancesData.value.total || 0)
 })
 
 const primaryBalance = computed(() => {
   const accounts = balancesData.value.accounts || []
   const primary = accounts.find((a: any) => a.isPrimary) || accounts[0]
-  const base = Number(primary?.balance || 0)
-  return isOverdraftActive.value ? base + overdraftAmount.value : base
+  return Number(primary?.balance || 0)
 })
 
 const taxBalance = computed(() => {
@@ -31,16 +28,11 @@ const taxBalance = computed(() => {
 })
 
 const gapAmount = computed(() => {
-  if (isOverdraftActive.value) {
-    return Number(forecastData.value.minimumBalance || 0)
-  }
-  return Number(
-    cashFlowSummary.value.currentDeficitSum ?? forecastData.value.cashGapAmount ?? 0
-  )
+  return Number(forecastData.value.minimumBalance || 0)
 })
 
 const gapDateLabel = computed(() => {
-  const raw = forecastData.value.cashGapDate || forecastData.value.minimumBalanceDate
+  const raw = forecastData.value.minimumBalanceDate || forecastData.value.cashGapDate
   if (!raw || !String(raw).includes('-')) return '—'
   const parts = String(raw).split('-')
   const months = ['', 'янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек']
@@ -85,7 +77,7 @@ const incomeCount = computed(() => Number(cashFlowSummary.value.potentialIncomeC
       </template>
     </div>
 
-    <div :class="['metric-grid__card', isLoading && 'metric-grid__card--loading', !isOverdraftActive && gapAmount < 0 && 'metric-grid__card--alert']">
+    <div :class="['metric-grid__card', isLoading && 'metric-grid__card--loading', gapAmount < 0 && 'metric-grid__card--alert']">
       <template v-if="isLoading">
         <div class="card-header">
           <span class="skeleton-line skeleton-line--title"></span>
@@ -105,9 +97,12 @@ const incomeCount = computed(() => Number(cashFlowSummary.value.potentialIncomeC
           {{ gapAmount > 0 ? '+' : '' }}{{ formatMoney(gapAmount) }}
         </div>
         <div class="card-footer">
-          <span class="text-xs text-alfa-slate">
-            {{ isOverdraftActive ? 'Овердрафт «Экспресс» активен' : (forecastData.summary || 'Прогноз по календарю') }}
+          <span class="risk-summary text-xs text-alfa-slate">
+            {{ forecastData.summary || 'Прогноз по банковским данным и платежному календарю' }}
           </span>
+          <button type="button" class="risk-action" @click="activeTab = 'solutions'">
+            {{ gapAmount < 0 ? 'Подобрать решение банка' : 'Посмотреть предложения' }}
+          </button>
         </div>
       </template>
     </div>

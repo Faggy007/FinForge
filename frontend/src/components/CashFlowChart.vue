@@ -25,12 +25,8 @@ Chart.register(
 const {
   currentHorizon,
   currentStressLevel,
-  isOverdraftActive,
-  isFactored,
-  isPaymentSplit,
   applyStressLevel,
   forecastData,
-  overdraftAmount,
   formatMoney,
   isLoading
 } = useCabinetState()
@@ -39,11 +35,7 @@ const canvasRef = ref<HTMLCanvasElement | null>(null)
 let chartInstance: Chart | null = null
 
 const minBalanceLabel = computed(() => {
-  const base = Number(forecastData.value.minimumBalance || 0)
-  if (isOverdraftActive.value) {
-    return formatMoney(base + overdraftAmount.value)
-  }
-  return formatMoney(base)
+  return formatMoney(Number(forecastData.value.minimumBalance || 0))
 })
 
 const minBalanceDateLabel = computed(() => {
@@ -76,20 +68,12 @@ function updateChart() {
 
   const gapDate = forecastData.value.cashGapDate || forecastData.value.minimumBalanceDate
   const gapIndex = gapDate ? points.findIndex((p) => p.date === gapDate) : -1
-
-  const overdraftValues = baselineValues.map((val, i) => {
-    let odVal = val
-    if (isOverdraftActive.value) odVal += overdraftAmount.value
-    if (isFactored.value) odVal += 600000
-    if (isPaymentSplit.value && i >= 0) {
-    }
-    return odVal
-  })
-
-  const baselineColor = isOverdraftActive.value ? '#898991' : '#EF3124'
-  const baselineBg = isOverdraftActive.value ? 'transparent' : 'rgba(239, 49, 36, 0.05)'
-  const overdraftColor = '#17D055'
-  const overdraftBg = isOverdraftActive.value ? 'rgba(23, 208, 85, 0.08)' : 'transparent'
+  const drivers = (forecastData.value.drivers || []) as Array<{ date: string; impact: number; title: string }>
+  const driverDates = new Set(drivers.map((driver) => driver.date))
+  const minimum = Number(forecastData.value.minimumBalance || 0)
+  const reserve = Number(forecastData.value.recommendedReserve || 0)
+  const lineColor = minimum < 0 ? '#EF3124' : minimum < reserve ? '#E8A317' : '#17A94A'
+  const fillColor = minimum < 0 ? 'rgba(239, 49, 36, 0.06)' : minimum < reserve ? 'rgba(232, 163, 23, 0.06)' : 'rgba(23, 169, 74, 0.06)'
 
   chartInstance = new Chart(canvasRef.value, {
     type: 'line',
@@ -97,35 +81,18 @@ function updateChart() {
       labels: dates,
       datasets: [
         {
-          label: 'Прогноз остатка',
+          label: 'Факт + потенциальные операции',
           data: baselineValues,
-          borderColor: baselineColor,
-          backgroundColor: baselineBg,
+          borderColor: lineColor,
+          backgroundColor: fillColor,
           borderWidth: 2,
-          pointRadius: (ctx: any) => (ctx.dataIndex === gapIndex ? 6 : 0),
-          pointBackgroundColor: '#EF3124',
+          pointRadius: (ctx: any) => ctx.dataIndex === gapIndex ? 6 : driverDates.has(points[ctx.dataIndex]?.date) ? 4 : 0,
+          pointBackgroundColor: (ctx: any) => ctx.dataIndex === gapIndex ? '#EF3124' : lineColor,
           pointBorderColor: '#FFFFFF',
           pointBorderWidth: 2,
           tension: 0.25,
           fill: true
-        },
-        ...(isOverdraftActive.value || isFactored.value
-          ? [
-              {
-                label: 'С решениями Альфа-Банка',
-                data: overdraftValues,
-                borderColor: overdraftColor,
-                backgroundColor: overdraftBg,
-                borderWidth: 2.5,
-                pointRadius: (ctx: any) => (ctx.dataIndex === gapIndex ? 5 : 0),
-                pointBackgroundColor: '#17D055',
-                pointBorderColor: '#FFFFFF',
-                pointBorderWidth: 2,
-                tension: 0.25,
-                fill: true
-              }
-            ]
-          : [])
+        }
       ]
     },
     options: {
@@ -143,7 +110,13 @@ function updateChart() {
           cornerRadius: 8,
           displayColors: false,
           callbacks: {
-            label: (ctx) => `Остаток: ${(ctx.parsed?.y ?? 0).toLocaleString('ru-RU')} ₽`
+            label: (ctx) => `Остаток: ${(ctx.parsed?.y ?? 0).toLocaleString('ru-RU')} ₽`,
+            afterLabel: (ctx) => {
+              const day = points[ctx.dataIndex]?.date
+              return drivers
+                .filter((driver) => driver.date === day)
+                .map((driver) => `${driver.impact > 0 ? '+' : '−'}${Math.abs(driver.impact).toLocaleString('ru-RU')} ₽ · ${driver.title}`)
+            }
           }
         }
       },
@@ -180,9 +153,6 @@ watch(
   [
     currentHorizon,
     currentStressLevel,
-    isOverdraftActive,
-    isFactored,
-    isPaymentSplit,
     () => forecastData.value.points
   ],
   () => {
@@ -207,18 +177,9 @@ onBeforeUnmount(() => {
           Прогноз остатка расчетного счета (Cash-Flow)
         </h2>
         <div class="text-xs text-[#5F5F66] mt-0.5">
-          <span v-if="!isOverdraftActive">
-            Минимальный остаток —
-            <strong :class="Number(forecastData.minimumBalance) < 0 ? 'text-[#EF3124]' : 'text-[#0CC44D]'">
-              {{ minBalanceLabel }}
-            </strong>
-            ожидается {{ minBalanceDateLabel }}
-          </span>
-          <span v-else>
-            Прогноз скорректирован — минимальный запас
-            <strong class="text-[#0CC44D]">{{ minBalanceLabel }}</strong>
-            (разрыв закрыт овердрафтом)
-          </span>
+          Минимальный расчётный остаток —
+          <strong :class="Number(forecastData.minimumBalance) < 0 ? 'text-[#EF3124]' : 'text-[#0CC44D]'">{{ minBalanceLabel }}</strong>
+          ожидается {{ minBalanceDateLabel }}
         </div>
       </div>
 
@@ -254,12 +215,8 @@ onBeforeUnmount(() => {
     <div class="pt-3 mt-3 border-t border-[#E7E8EB] flex flex-wrap items-center justify-between text-xs text-[#5F5F66] gap-3">
       <div class="flex items-center gap-4 flex-wrap">
         <div class="flex items-center gap-1.5">
-          <span class="w-3.5 h-0.5 bg-[#EF3124] inline-block"></span>
-          <span class="text-[#EF3124] font-medium">Прогноз без кредита</span>
-        </div>
-        <div class="flex items-center gap-1.5" v-if="isOverdraftActive">
-          <span class="w-3.5 h-0.5 bg-[#17D055] inline-block"></span>
-          <span class="text-[#0CC44D] font-medium">С овердрафтом Альфа</span>
+          <span class="w-3.5 h-0.5 bg-[#5F5F66] inline-block"></span>
+          <span class="text-[#5F5F66] font-medium">Фактический остаток + открытые потенциалы</span>
         </div>
       </div>
       <div class="text-[11px] font-num text-[#5F5F66]">

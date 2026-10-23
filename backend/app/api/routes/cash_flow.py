@@ -68,6 +68,15 @@ def run_simulation(
     return simulation_service.run_scenario(db, ctx, payload.model_dump())
 
 
+@router.post("/simulation/risk-scenarios/{level}")
+def apply_risk_scenario(
+    level: str,
+    ctx: Annotated[BankContext, Depends(get_bank_context)],
+    db: Annotated[Session, Depends(get_db)],
+):
+    return simulation_service.apply_risk_scenario(db, ctx, level)
+
+
 @router.post("/events", status_code=201)
 def create_event(
     payload: dict,

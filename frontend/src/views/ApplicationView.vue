@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { api } from '../api'
 import { useCabinetState } from '../composables/useCabinetState'
 
 const {
@@ -11,11 +12,14 @@ const {
   startExpressApplication,
   submitCurrentApplication,
   activeApplication,
+  currentApplicationId,
   toast
 } = useCabinetState()
 
 const agreeBki = ref(true)
 const sending = ref(false)
+const requestedAmount = ref(Number(activeApplication.value?.requestedAmount || activeApplication.value?.amount || overdraftAmount.value))
+const justification = ref(String(activeApplication.value?.purposeDescription || 'Покрытие потребности, выявленной анализом денежного потока'))
 const uidFallback = 'ALFA-EXP-2026-9042'
 
 const costOverdraft = computed(() => {
@@ -39,7 +43,11 @@ async function dispatchToConveyor() {
   }
   sending.value = true
   try {
-    await startExpressApplication()
+    if (!currentApplicationId.value) await startExpressApplication()
+    await api.patchApplication(currentApplicationId.value!, {
+      amount: requestedAmount.value,
+      purposeDescription: justification.value,
+    })
     await submitCurrentApplication()
     toast('Заявка отправлена в кредитный конвейер. Запущен скоринг...')
     activeTab.value = 'conveyor'
@@ -79,14 +87,19 @@ async function dispatchToConveyor() {
           <div>
             <div class="application-view__product-plate-eyebrow">Выбранный продукт</div>
             <div class="application-view__product-plate-title">
-              Овердрафт «Экспресс» на {{ formatAmount(overdraftAmount) }}
+              {{ activeApplication?.productName || 'Финансирование' }} на {{ formatAmount(requestedAmount) }}
             </div>
           </div>
         </div>
         <div class="application-view__product-plate-conditions">
           <div class="label">Параметры финансирования</div>
-          <div class="value">14.5% годовых · {{ costOverdraft }} за {{ overdraftTerm }} дней</div>
+          <div class="value">Срок: {{ activeApplication?.termMonths || 1 }} мес. · предварительные условия из каталога банка</div>
         </div>
+      </div>
+
+      <div class="application-view__form-grid mt-4">
+        <div class="application-view__field"><label class="application-view__field-label">Запрашиваемая сумма</label><div class="application-view__field-control"><input v-model.number="requestedAmount" type="number" min="1" class="value w-full bg-transparent outline-none" /></div></div>
+        <div class="application-view__field"><label class="application-view__field-label">Обоснование потребности</label><div class="application-view__field-control"><input v-model="justification" class="value w-full bg-transparent outline-none" /></div></div>
       </div>
 
       <div class="application-view__form-grid">

@@ -59,3 +59,42 @@ async def get_application(external_application_id: str) -> dict:
     store.log("Loan Origination", "GET", f"/applications/{external_application_id}", 200, f"Решение: {item['result']['decision']['type']}")
     return item["result"]
 
+
+@router.post("/applications/{external_application_id}/sign")
+async def sign_application(external_application_id: str) -> dict:
+    item = store.loan_applications.get(external_application_id)
+    if not item:
+        raise HTTPException(status_code=404, detail={"code": "APPLICATION_NOT_FOUND"})
+    if item["result"]["status"] != "OFFER_PREPARED":
+        raise HTTPException(status_code=409, detail={"code": "OFFER_NOT_READY"})
+    item["result"]["status"] = "SIGNED"
+    store.log("Loan Origination", "POST", f"/applications/{external_application_id}/sign", 200, "Оферта подписана")
+    return {"externalApplicationId": external_application_id, "status": "SIGNED", "signedAt": store.now()}
+
+
+@router.post("/applications/{external_application_id}/issue")
+async def issue_application(external_application_id: str) -> dict:
+    item = store.loan_applications.get(external_application_id)
+    if not item:
+        raise HTTPException(status_code=404, detail={"code": "APPLICATION_NOT_FOUND"})
+    if item["result"]["status"] not in {"SIGNED", "ISSUED"}:
+        raise HTTPException(status_code=409, detail={"code": "APPLICATION_NOT_SIGNED"})
+    offer = item["result"]["decision"].get("offer") or {}
+    amount = int(offer.get("approvedAmount") or 0)
+    term = max(int(offer.get("termMonths") or 1), 1)
+    monthly = max(round(amount / term + amount * float(offer.get("annualRate") or 23.4) / 100 / 12), 1)
+    item["result"]["status"] = "ISSUED"
+    result = {
+        "externalApplicationId": external_application_id,
+        "status": "ISSUED",
+        "issuedAmount": amount,
+        "bookingDate": "2026-10-23",
+        "transactionId": f"loan-disbursement-{external_application_id}",
+        "paymentSchedule": [
+            {"number": number, "date": f"2026-{11 + number - 1:02d}-23" if number <= 2 else f"2027-{number - 2:02d}-23", "amount": monthly}
+            for number in range(1, min(term, 12) + 1)
+        ],
+    }
+    store.log("Loan Origination", "POST", f"/applications/{external_application_id}/issue", 200, f"Выдано {amount} RUB")
+    return result
+

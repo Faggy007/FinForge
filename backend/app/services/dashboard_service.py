@@ -457,15 +457,24 @@ def build_dashboard(
         stress_percent=stress_percent,
     )
     liquidity_limit = _issued_liquidity_limit(db, ctx.organization_id)
-    forecast, overdraft_active = _apply_liquidity_to_forecast(forecast, liquidity_limit)
+    # Сам факт выдачи лимита не является банковской транзакцией и не меняет
+    # фактический или прогнозный остаток. Лимит остаётся доступным решением,
+    # пока деньги реально не зачислены либо не добавлены потенциальным событием.
+    overdraft_active = liquidity_limit > 0
+
+    forecast_end = as_of + timedelta(days=forecast_days - 1)
+    forecast_events = [
+        event
+        for event in events
+        if as_of <= date.fromisoformat(event.date) <= forecast_end
+        and event.match_status not in {"MATCHED", "CANCELLED"}
+    ]
 
     potential_income = [
-        e for e in events if e.type == "INCOME" and e.match_status not in {"MATCHED", "CANCELLED"}
+        event for event in forecast_events if event.type == "INCOME"
     ]
     potential_expense = [
-        e
-        for e in events
-        if e.type == "EXPENSE" and e.match_status not in {"MATCHED", "CANCELLED"}
+        event for event in forecast_events if event.type == "EXPENSE"
     ]
     mandatory_expense = [e for e in potential_expense if e.requirement == "MANDATORY"]
 
@@ -594,7 +603,7 @@ def build_dashboard(
             "potentialExpense": open_expense,
             "potentialIncomeCount": len(potential_income),
             "mandatoryExpenseCount": len(mandatory_expense),
-            "currentDeficitSum": forecast.cash_gap_amount,
+            "currentDeficitSum": forecast.minimum_balance if forecast.minimum_balance < 0 else None,
         },
         "reserve": {
             "amount": reserve_amount,

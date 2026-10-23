@@ -16,6 +16,15 @@ const creationMode = ref<'pair' | 'bank'>('pair')
 const systemDate = ref('2026-10-21')
 const clockSaving = ref(false)
 const clockMessage = ref('')
+const riskRunning = ref('')
+const riskMessage = ref('')
+const riskScenarios = [
+  { id: 'critical', label: 'Критический дефицит', code: 'CRITICAL_DEFICIT' },
+  { id: 'dependent', label: 'Зависимость от поступлений', code: 'INFLOW_DEPENDENT' },
+  { id: 'low_reserve', label: 'Низкий резерв', code: 'LOW_RESERVE' },
+  { id: 'growth', label: 'Готовность к развитию', code: 'READY_FOR_GROWTH' },
+  { id: 'normal', label: 'Норма · очистить', code: 'Без сценарных операций' },
+]
 const form = reactive({ potentialDate: '2026-10-24', bankDate: '2026-10-24', amount: 0, title: '', counterpartyName: '', reference: '', autoMatch: true })
 const activeScenario = computed(() => scenarios.value.find((item) => item.id === activeId.value))
 const signedAmount = computed(() => activeScenario.value?.type === 'INCOME' ? form.amount : -form.amount)
@@ -25,6 +34,7 @@ function applyScenario(item: Scenario) { activeId.value = item.id; form.amount =
 async function loadScenarios() { try { const [scenarioResponse, clockResponse] = await Promise.all([api.getSimulationScenarios(), api.getSimulationClock()]); scenarios.value = scenarioResponse.items; systemDate.value = clockResponse.currentDate; form.potentialDate = systemDate.value; form.bankDate = systemDate.value; if (scenarios.value.length) applyScenario(scenarios.value[0]) } catch (caught) { error.value = caught instanceof Error ? caught.message : 'Не удалось загрузить сценарии' } finally { loading.value = false } }
 async function applySystemDate() { clockSaving.value = true; clockMessage.value = ''; error.value = ''; try { const response = await api.setSimulationClock(systemDate.value); form.potentialDate = response.currentDate; form.bankDate = response.currentDate; clockMessage.value = `Текущая дата приложения: ${new Intl.DateTimeFormat('ru-RU').format(new Date(`${response.currentDate}T00:00:00`))}`; await refreshDashboard() } catch (caught) { error.value = caught instanceof Error ? caught.message : 'Не удалось изменить текущую дату' } finally { clockSaving.value = false } }
 async function runSimulation() { if (!activeScenario.value) return; running.value = true; error.value = ''; result.value = null; try { result.value = await api.runSimulation({ scenario: activeId.value, ...form, createPotential: creationMode.value === 'pair' }) } catch (caught) { error.value = caught instanceof Error ? caught.message : 'Симуляция не выполнена' } finally { running.value = false } }
+async function applyRiskScenario(level: string) { riskRunning.value = level; riskMessage.value = ''; error.value = ''; try { const response = await api.applyRiskScenario(level as any); await refreshDashboard(); riskMessage.value = level === 'normal' ? 'Сценарные операции удалены. Показан реальный расчёт.' : `Созданы операции. Расчёт: ${response.actualAlarmLevel || response.forecast?.alarmLevel}` } catch (caught) { error.value = caught instanceof Error ? caught.message : 'Не удалось применить уровень тревоги' } finally { riskRunning.value = '' } }
 function close() { activeTab.value = 'radar' }
 function openTransactions() { activeTab.value = 'transactions' }
 onMounted(loadScenarios)
@@ -37,6 +47,7 @@ onMounted(loadScenarios)
       <div v-if="loading" class="simulation-modal__state">Загружаем сценарии…</div>
       <div v-else class="simulation-modal__body">
         <section class="simulation-clock"><div><strong>Дата системы</strong><span>Перемещает всё приложение во времени и пересчитывает прогноз.</span></div><label><input v-model="systemDate" type="date" /><button type="button" :disabled="clockSaving" @click="applySystemDate">{{ clockSaving ? 'Пересчитываем…' : 'Перейти к дате' }}</button></label><small v-if="clockMessage">{{ clockMessage }}</small></section>
+        <section class="simulation-risk"><div class="simulation-risk__heading"><strong>Демонстрация уровней тревоги</strong><span>Backend создаёт временные банковские и потенциальные операции, затем заново рассчитывает риск.</span></div><div class="simulation-risk__buttons"><button v-for="item in riskScenarios" :key="item.id" type="button" :class="item.id === 'normal' && 'is-normal'" :disabled="Boolean(riskRunning)" @click="applyRiskScenario(item.id)"><strong>{{ riskRunning === item.id ? 'Применяем…' : item.label }}</strong><small>{{ item.code }}</small></button></div><p v-if="riskMessage">{{ riskMessage }}</p></section>
         <nav class="simulation-mode" aria-label="Режим создания"><button type="button" :class="creationMode === 'pair' && 'is-active'" @click="creationMode = 'pair'; result = null">Создать потенциал + факт</button><button type="button" :class="creationMode === 'bank' && 'is-active'" @click="creationMode = 'bank'; result = null">Добавить только банковскую</button></nav>
         <nav class="simulation-tabs" aria-label="Сценарии симуляции"><button v-for="scenario in scenarios" :key="scenario.id" type="button" :class="activeId === scenario.id && 'is-active'" @click="applyScenario(scenario)">{{ scenario.name }}</button></nav>
         <div v-if="activeScenario" :class="['simulation-grid', creationMode === 'bank' && 'is-bank-only']">

@@ -209,7 +209,10 @@ def build_forecast(
             min_balance = running
             min_balance_date = day.isoformat()
 
-        if running < 0 and cash_gap_date is None:
+        # Риск разрыва — максимальная потребность в деньгах, а не только
+        # величина первого отрицательного остатка. Дата должна относиться
+        # к той же точке, что и сумма.
+        if running < 0 and (cash_gap_amount is None or running < cash_gap_amount):
             cash_gap_date = day.isoformat()
             cash_gap_amount = running
 

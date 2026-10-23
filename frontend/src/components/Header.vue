@@ -3,20 +3,15 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useCabinetState } from '../composables/useCabinetState'
 
 const {
-  activeScenario,
-  setScenario,
   activeTab,
-  isOverdraftActive,
   balancesData,
   companyData,
-  overdraftAmount,
   formatMoney,
   feedItems
 } = useCabinetState()
 
 const headerBalance = computed(() => {
-  const base = Number(balancesData.value.total || 0)
-  return formatMoney(isOverdraftActive.value ? base + overdraftAmount.value : base)
+  return formatMoney(Number(balancesData.value.total || 0))
 })
 
 const showNotifications = ref(false)
@@ -91,29 +86,6 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="flex items-center gap-3 sm:gap-4 shrink-0">
-      <div class="scenario-switcher">
-        <span class="scenario-label">Сценарий:</span>
-        <button 
-          @click="setScenario('gap')" 
-          :class="['scenario-btn', activeScenario === 'gap' && 'active']"
-          title="Сбросить демо и снова показать кассовый разрыв"
-        >
-          Разрыв <span class="hidden 2xl:inline">(-860к ₽)</span>
-        </button>
-        <button 
-          @click="setScenario('growth')" 
-          :class="['scenario-btn', activeScenario === 'growth' && 'active']"
-        >
-          Инвестиции <span class="hidden 2xl:inline">(3.5 млн ₽)</span>
-        </button>
-        <button 
-          @click="setScenario('stable')" 
-          :class="['scenario-btn', activeScenario === 'stable' && 'active']"
-        >
-          Норма
-        </button>
-      </div>
-
       <button @click="activeTab = 'solutions'" class="btn-alfa-accent hidden sm:inline-flex header-cta-btn">
         + Новое финансирование
       </button>

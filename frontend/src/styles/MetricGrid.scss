@@ -71,6 +71,29 @@
       font-family: $font-styrene;
       font-feature-settings: 'ss01';
 
+      .risk-summary {
+        flex: 1 1 auto;
+      }
+
+      .risk-action {
+        flex: 0 0 auto;
+        border: 0;
+        border-radius: $radius-8;
+        padding: 8px 11px;
+        background: $alfa-dark-text;
+        color: #fff;
+        font: inherit;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: opacity $transition-fast, transform $transition-fast;
+
+        &:hover {
+          opacity: .86;
+          transform: translateY(-1px);
+        }
+      }
+
       .sub-item {
         display: flex;
         gap: 4px;
@@ -80,6 +103,10 @@
           font-variant-numeric: tabular-nums;
         }
       }
+    }
+
+    &--alert .risk-action {
+      background: $alfa-red;
     }
   }
 }

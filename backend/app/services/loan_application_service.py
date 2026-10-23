@@ -13,7 +13,7 @@ from app.adapters.customer_data import CustomerDataClient
 from app.adapters.external_checks import ExternalChecksClient, ExternalServiceError
 from app.adapters.product_catalog import ProductCatalogClient, ProductCatalogError
 from app.config import settings
-from app.db.models import FinancingSimulation, LoanApplication
+from app.db.models import BankAccount, CalendarEvent, FinancingSimulation, LedgerTransaction, LoanApplication
 from app.deps import BankContext
 from app.services.dashboard_service import build_dashboard
 
@@ -631,6 +631,51 @@ def sign_application(db: Session, ctx: BankContext, application_id: str) -> dict
     app = _get_app(db, ctx, application_id)
     if app.status not in {"APPROVED", "APPROVED_WITH_CHANGES"}:
         raise _err("APPLICATION_NOT_READY", "Подписание доступно только после одобрения", ctx)
+    if not app.external_application_id:
+        raise _err("EXTERNAL_APPLICATION_MISSING", "Заявка не зарегистрирована в банке", ctx, 409)
+    client = ExternalChecksClient()
+    try:
+        client.sign_loan_application(ctx.user_id, ctx.correlation_id, app.external_application_id)
+        issuance = client.issue_loan_application(ctx.user_id, ctx.correlation_id, app.external_application_id)
+    except ExternalServiceError as exc:
+        raise _err("LOAN_ISSUE_FAILED", str(exc), ctx, 503) from exc
+
+    offer = json.loads(app.offer_json or "{}")
+    issued_amount = int(issuance.get("issuedAmount") or offer.get("approvedAmount") or app.amount)
+    account = db.scalar(
+        select(BankAccount)
+        .where(BankAccount.organization_id == ctx.organization_id)
+        .where(BankAccount.is_primary.is_(True))
+        .limit(1)
+    )
+    if account is None:
+        raise _err("ACCOUNT_NOT_FOUND", "Основной счёт для зачисления не найден", ctx, 409)
+
+    transaction_id = str(issuance.get("transactionId") or f"loan-disbursement-{app.id}")
+    if db.get(LedgerTransaction, transaction_id) is None:
+        db.add(LedgerTransaction(
+            id=transaction_id, organization_id=ctx.organization_id, account_id=account.id,
+            booking_date=settings.as_of_date, direction="CREDIT", amount=issued_amount,
+            currency="RUB", title=f"Выдача: {app.product_name}",
+            counterparty_name="АО Альфа-Банк", category="LOAN_DISBURSEMENT",
+            source="BANK_PRODUCT",
+        ))
+        account.balance_available += issued_amount
+        account.balance_current += issued_amount
+
+    for payment in issuance.get("paymentSchedule") or []:
+        event_id = f"loan-{app.id}-payment-{payment['number']}"
+        if db.get(CalendarEvent, event_id) is not None:
+            continue
+        db.add(CalendarEvent(
+            id=event_id, organization_id=ctx.organization_id, date=str(payment["date"]),
+            type="EXPENSE", title=f"Платёж по {app.product_name}", amount=int(payment["amount"]),
+            currency="RUB", category="LOAN_PAYMENT", source="BANK_PRODUCT",
+            financial_layer="POTENTIAL_EXPENSE", requirement="MANDATORY", flexibility="FIXED",
+            match_status="POTENTIAL", matched_amount=0, recurrence_template_id=app.id,
+            counterparty_name="АО Альфа-Банк",
+        ))
+
     app.signed = True
     app.issued = True
     app.status = "ISSUED"
@@ -641,6 +686,7 @@ def sign_application(db: Session, ctx: BankContext, application_id: str) -> dict
         "status": app.status,
         "signed": True,
         "issued": True,
+        "issuance": issuance,
         "application": _serialize(app),
     }
 
