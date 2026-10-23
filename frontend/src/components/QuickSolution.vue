@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useCabinetState } from '../composables/useCabinetState'
+import InfoTooltip from './InfoTooltip.vue'
 
 const {
   activeScenario,
@@ -49,7 +50,7 @@ const options = computed(() => [
     title: 'Факторинг дебиторки',
     meta: 'Накладная Вектор-Снаб 750 000 ₽',
     cost: costFactoring,
-    costHint: 'комиссия · без долга на балансе',
+    costHint: 'разовая комиссия, без долга на балансе',
     active: isFactored.value,
     disabled: isOverdraftActive.value,
     actionLabel: isFactored.value ? 'Отменить уступку' : 'Уступить в факторинг'
@@ -57,7 +58,7 @@ const options = computed(() => [
   {
     id: 'overdraft',
     title: 'Овердрафт «Экспресс»',
-    meta: `14.5% · ${overdraftTerm.value} дн. · зачисление за 1 мин`,
+    meta: `14.5% годовых, ${overdraftTerm.value} дн., зачисление за 1 мин`,
     cost: costOverdraft.value,
     costHint: 'проценты за период',
     active: isOverdraftActive.value,
@@ -116,7 +117,7 @@ function applyOption(id: string) {
       </div>
 
       <div v-if="gapClosed && isOverdraftActive" class="quick-solution__status-active mt-3">
-        ✓ Лимит овердрафта активен · {{ formatMoney(overdraftAmount) }}
+        ✓ Лимит овердрафта активен: {{ formatMoney(overdraftAmount) }}
       </div>
 
       <div class="quick-solution__options">
@@ -130,7 +131,10 @@ function applyOption(id: string) {
           ]"
         >
           <div class="option-top">
-            <div class="option-title">{{ opt.title }}</div>
+            <div class="option-title">
+              {{ opt.title }}
+              <InfoTooltip v-if="opt.id === 'factor'" text="Получение денег за поставленный товар до оплаты покупателем" />
+            </div>
             <div :class="['option-cost', opt.cost === '0 ₽' && 'is-free']">{{ opt.cost }}</div>
           </div>
           <div class="option-meta">{{ opt.meta }}</div>

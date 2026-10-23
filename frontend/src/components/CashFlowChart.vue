@@ -31,7 +31,8 @@ const {
   applyStressLevel,
   forecastData,
   overdraftAmount,
-  formatMoney
+  formatMoney,
+  isLoading
 } = useCabinetState()
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
@@ -243,7 +244,10 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <div class="h-64 sm:h-72 w-full mt-3">
+    <div class="h-64 sm:h-72 w-full mt-3 relative">
+      <div v-if="isLoading" class="chart-skeleton-overlay">
+        <div class="chart-skeleton-line"></div>
+      </div>
       <canvas ref="canvasRef"></canvas>
     </div>
 
@@ -259,7 +263,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div class="text-[11px] font-num text-[#5F5F66]">
-        Горизонт {{ currentHorizon }} дн. · Резерв
+        Горизонт {{ currentHorizon }} дн., рекомендуемый резерв:
         <strong class="text-[#121213] font-medium">
           {{ Number(forecastData.recommendedReserve || 300000).toLocaleString('ru-RU') }} ₽
         </strong>

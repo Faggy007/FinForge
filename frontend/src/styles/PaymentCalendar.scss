@@ -66,6 +66,36 @@
           }
         }
       }
+
+      .btn-add-payment {
+        height: 31px;
+        min-height: 31px;
+        padding: 0 12px;
+        font-size: 12px;
+        font-weight: 500;
+        border-radius: $radius-8;
+        background: $alfa-bg-muted;
+        color: $alfa-dark-text;
+        border: 1px solid transparent;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        line-height: 1;
+        cursor: pointer;
+        user-select: none;
+        font-family: $font-styrene;
+        font-feature-settings: 'ss01';
+        transition: all $transition-fast;
+
+        &:hover {
+          background: $alfa-border;
+        }
+
+        &:active {
+          background: $alfa-border-hover;
+          transform: scale(0.98);
+        }
+      }
     }
   }
 
@@ -155,6 +185,14 @@
         td {
           padding: 14px;
           vertical-align: middle;
+        }
+
+        .btn-alfa-primary {
+          min-height: 30px;
+          padding: 0 12px;
+          font-size: 12px;
+          border-radius: $radius-8;
+          line-height: 1;
         }
       }
     }

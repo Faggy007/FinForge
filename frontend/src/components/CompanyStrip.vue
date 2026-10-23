@@ -29,9 +29,9 @@ const industry = computed(() => {
       </div>
       <div class="company-meta">
         <span>ИНН {{ companyData.inn || '5401234567' }}</span>
-        <span class="dot-sep">·</span>
+        <span class="dot-sep">|</span>
         <span>р/с {{ companyData.accountNumber || '40702810900000004821' }} в {{ companyData.bankName || 'Альфа-Банке' }}</span>
-        <span class="dot-sep">·</span>
+        <span class="dot-sep">|</span>
         <span>{{ industry }}</span>
       </div>
     </div>

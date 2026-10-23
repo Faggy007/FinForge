@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useCabinetState } from '../composables/useCabinetState'
+import InfoTooltip from './InfoTooltip.vue'
 
 const {
   showExpressModal,
@@ -124,7 +125,7 @@ function handleClose() {
               <span v-else>Лимит подключен</span>
             </h3>
             <div class="text-[11px] text-[#5F5F66]">
-              {{ companyData.name || 'Организация' }} · {{ companyData.accountNumber || 'р/с' }}
+              {{ companyData.name || 'Организация' }}, {{ companyData.accountNumber || 'р/с' }}
             </div>
           </div>
         </div>
@@ -153,7 +154,7 @@ function handleClose() {
 
         <label class="flex items-start gap-2.5 text-xs cursor-pointer">
           <input v-model="agreeBki" type="checkbox" class="mt-0.5 rounded text-[#EF3124]" />
-          <span>Согласие на получение кредитного отчета БКИ и обработку данных заявки.</span>
+          <span>Согласие на получение кредитного отчета Скоринг БКИ <InfoTooltip text="Балл кредитной надежности компании по данным бюро кредитных историй" /> и обработку данных заявки.</span>
         </label>
         <div v-if="errorText" class="text-xs text-[#EF3124]">{{ errorText }}</div>
 
@@ -222,7 +223,7 @@ function handleClose() {
       <div v-else class="mt-5 space-y-4 text-center">
         <div class="text-sm font-medium text-[#121213] font-heading">Лимит овердрафта открыт</div>
         <div class="text-xs text-[#5F5F66]">
-          {{ formatAmount(offerAmount) }} доступны на счёте {{ companyData.accountNumber || '' }}
+          {{ formatAmount(offerAmount) }} доступны на счётe {{ companyData.accountNumber || '' }}
         </div>
         <button @click="handleFinish" class="btn-alfa-primary text-xs py-2 px-5">Готово</button>
       </div>

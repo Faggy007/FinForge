@@ -23,7 +23,6 @@ const orgForm = ref({
   bankName: companyData.value.bankName || 'АО «АЛЬФА-БАНК»'
 })
 
-
 const counterparties = ref<Counterparty[]>([])
 const newCp = ref({ name: '', inn: '', role: 'Поставщик', note: '' })
 const dataSources = ref<DataSource[]>([])
@@ -37,7 +36,7 @@ async function loadProfileExtras() {
     counterparties.value = cp.items || []
     dataSources.value = sources.items || []
   } catch {
-    toast('Не удалось загрузить профиль из SQLite')
+    toast('Не удалось загрузить данные профиля')
   } finally {
     profileLoading.value = false
   }
@@ -105,7 +104,7 @@ onMounted(loadProfileExtras)
       <div>
         <h2 class="profile-view__title font-heading">Личный кабинет организации</h2>
         <p class="profile-view__subtitle">
-          Реквизиты, контрагенты и источники данных · операции в SQLite
+          Реквизиты, контрагенты и подключенные источники данных
         </p>
       </div>
       <button
@@ -113,7 +112,7 @@ onMounted(loadProfileExtras)
         :disabled="isLoading"
         @click="syncWithBackend"
       >
-        {{ isLoading ? 'Синхронизация...' : `Синхронизировать · ${lastSyncTime}` }}
+        {{ isLoading ? 'Синхронизация...' : (lastSyncTime ? `Синхронизировано (${lastSyncTime})` : 'Синхронизировать') }}
       </button>
     </div>
 
@@ -134,7 +133,7 @@ onMounted(loadProfileExtras)
         <div>
           <div class="eyebrow">Профиль компании</div>
           <div class="name">{{ orgForm.name || companyData.name }}</div>
-          <div class="meta">ИНН {{ orgForm.inn || '—' }} · р/с {{ accountShort }}</div>
+          <div class="meta">ИНН {{ orgForm.inn || '—' }}, р/с {{ accountShort }}</div>
         </div>
       </div>
 
@@ -181,7 +180,7 @@ onMounted(loadProfileExtras)
     <div v-else-if="profileTab === 'counterparties'" class="profile-view__card">
       <div class="profile-view__card-head">
         <div>
-          <div class="eyebrow">Справочник · SQLite</div>
+          <div class="eyebrow">Справочник</div>
           <div class="name">Контрагенты</div>
           <div class="meta">
             {{ profileLoading ? 'Загрузка...' : 'Используются в календаре платежей и факторинге' }}
@@ -208,7 +207,7 @@ onMounted(loadProfileExtras)
         <div v-for="cp in counterparties" :key="cp.id" class="row">
           <div>
             <div class="row-title">{{ cp.name }}</div>
-            <div class="row-meta">ИНН {{ cp.inn }} · {{ cp.note || 'без комментария' }}</div>
+            <div class="row-meta">ИНН {{ cp.inn }}{{ cp.note ? `, ${cp.note}` : '' }}</div>
           </div>
           <div class="row-side">
             <span class="role">{{ cp.role }}</span>
@@ -221,7 +220,7 @@ onMounted(loadProfileExtras)
     <div v-else class="profile-view__card">
       <div class="profile-view__card-head">
         <div>
-          <div class="eyebrow">Интеграции · SQLite</div>
+          <div class="eyebrow">Интеграции</div>
           <div class="name">Источники данных</div>
           <div class="meta">
             Выписки ({{ (balancesData.accounts || []).length || '—' }} сч.), планы 1С и документы ЭДО

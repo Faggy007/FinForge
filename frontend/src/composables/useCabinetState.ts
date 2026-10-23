@@ -14,6 +14,7 @@ import type {
 } from '../types'
 import { api, type DashboardData } from '../api'
 import { formatMoney, formatEventDate, formatDateTime } from '../utils/formatters'
+import { analytics } from '../utils/analytics'
 
 const activeTab = ref<Tab>('radar')
 const activeScenario = ref<Scenario>('gap')
@@ -248,6 +249,7 @@ export function useCabinetState() {
       currentApplicationId.value = null
       activeScenario.value = scen
 
+      analytics.track('scenario_switched', { scenario: scen })
       if (scen === 'gap') {
         currentStressLevel.value = -20
         currentHorizon.value = 60
@@ -272,6 +274,7 @@ export function useCabinetState() {
     } catch {
       toast('Не удалось переключить сценарий демо')
     } finally {
+      await new Promise((resolve) => setTimeout(resolve, 250))
       isLoading.value = false
     }
   }
@@ -286,6 +289,7 @@ export function useCabinetState() {
 
   async function setHorizon(days: Horizon) {
     currentHorizon.value = days
+    analytics.track('horizon_changed', { days })
     toast(`Горизонт прогноза изменён: ${days} дней`)
     try {
       await refreshDashboard()
@@ -294,6 +298,7 @@ export function useCabinetState() {
 
   async function applyStressLevel(lvl: StressLevel) {
     currentStressLevel.value = lvl
+    analytics.track('stress_level_adjusted', { stressPercent: lvl })
     try {
       await refreshForecastOnly()
     } catch {}
@@ -306,6 +311,7 @@ export function useCabinetState() {
     const p = payments.value.find((item) => item.id === 'event-supplier-001' || item.canSplit)
     if (p) p.isSplit = next
 
+    analytics.track('split_payment_toggled', { active: next })
     toast(next ? 'Платёж поставщику перенесён на 15.11 — переплата 0 ₽' : 'Перенос платежа отменён')
 
     try {
@@ -325,6 +331,7 @@ export function useCabinetState() {
     const p = payments.value.find((item) => item.id === 'event-income-001' || item.canFactor)
     if (p) p.isFactored = next
 
+    analytics.track('factoring_toggled', { active: next })
     toast(
       next
         ? 'Факторинг ~12 000 ₽: 750к ₽ до пика, поставщик разбит'
@@ -357,6 +364,7 @@ export function useCabinetState() {
       description: 'Покрытие кассового разрыва',
     })
     const applicationId = draft.applicationId || draft.application?.applicationId
+    analytics.track('application_draft_created', { product: 'OVERDRAFT', amount: overdraftAmount.value, applicationId })
     currentApplicationId.value = applicationId
     activeApplication.value = draft.application || { id: applicationId, status: 'DRAFT' }
     return applicationId as string
@@ -387,6 +395,7 @@ export function useCabinetState() {
     const id = currentApplicationId.value!
     await api.acceptConsent(id)
     const result: any = await api.submitApplication(id)
+    analytics.track('application_submitted', { applicationId: id, status: result?.status })
     activeApplication.value = result.application || result
     currentApplicationId.value = result.applicationId || id
     return result
@@ -395,6 +404,7 @@ export function useCabinetState() {
   async function signCurrentApplication() {
     if (!currentApplicationId.value) throw new Error('Нет заявки для подписания')
     const result: any = await api.signApplication(currentApplicationId.value)
+    analytics.track('application_signed_sms', { applicationId: currentApplicationId.value })
     activeApplication.value = result.application || result
     isOverdraftActive.value = true
     await refreshDashboard()

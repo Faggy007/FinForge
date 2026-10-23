@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useCabinetState } from '../composables/useCabinetState'
+import InfoTooltip from '../components/InfoTooltip.vue'
 
 const {
   isOverdraftActive,
@@ -97,17 +98,10 @@ async function handleSign() {
   }
   signing.value = true
   try {
-    if (!activeApplication.value || !['APPROVED', 'APPROVED_WITH_CHANGES', 'ISSUED'].includes(status.value)) {
-      await startExpressApplication()
-      await submitCurrentApplication()
-    }
-    if (status.value !== 'ISSUED' && status.value !== 'REJECTED') {
-      await signCurrentApplication()
-    }
-    toast('Договор подписан (симуляция ПЭП). Лимит активирован.')
-  } catch (err: any) {
-    console.warn(err)
-    toast(err?.message || 'Подписание не удалось')
+    await signCurrentApplication()
+    toast('Лимит овердрафта успешно подключен!')
+  } catch {
+    toast('Ошибка подписания')
   } finally {
     signing.value = false
   }
@@ -118,7 +112,7 @@ async function retriggerSimulation() {
   try {
     await startExpressApplication()
     await submitCurrentApplication()
-    toast(`Симуляция перезапущена. Скор: ${score.value} / 1000. Решение: ${decisionTitle.value}`)
+    toast('Симуляция кредитного конвейера обновлена')
   } catch {
     toast('Не удалось перезапустить симуляцию')
   } finally {
@@ -130,9 +124,21 @@ async function retriggerSimulation() {
 <template>
   <div class="conveyor-view">
     <div class="conveyor-view__card">
-      <h2 class="conveyor-view__title">
-        Сквозной кредитный конвейер Альфа-Банка
-      </h2>
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="conveyor-view__title font-sans">
+            КРЕДИТНЫЙ КОНВЕЙЕР «АЛЬФА-ЭКСПРЕСС»
+          </div>
+          <div class="text-xs text-[#5F5F66] mt-0.5">
+            Автоматический скоринг по транзакционной активности и проверка кредитной истории
+          </div>
+        </div>
+        <div class="text-xs text-right">
+          <span class="text-[#5F5F66]">Статус заявки: </span>
+          <span class="font-semibold text-[#121213]">{{ decisionTitle }}</span>
+        </div>
+      </div>
+
       <div class="conveyor-view__pipeline">
         <div class="conveyor-view__pipeline-step conveyor-view__pipeline-step--done">
           <div class="step-num">1. ЧЕРНОВИК</div>
@@ -196,7 +202,7 @@ async function retriggerSimulation() {
           <div>
             <div class="text-[10px] font-semibold uppercase tracking-wider text-[#17D055]">Оценка риска</div>
             <h3 class="text-base font-medium text-[#121213] tracking-tight font-heading mt-0.5">
-              Скоринг — не решение банка
+              Скоринг БКИ <InfoTooltip text="Балл кредитной надежности компании по данным бюро кредитных историй" /> — не решение банка
             </h3>
             <p class="text-[11px] text-[#5F5F66] mt-1">
               {{ scoring?.note || 'Балл показывает уровень риска. Итог по заявке принимается отдельно.' }}
@@ -204,14 +210,17 @@ async function retriggerSimulation() {
           </div>
           <div class="text-right">
             <div class="text-2xl font-semibold font-num text-[#17D055]">{{ score }}</div>
-            <div class="text-[10px] text-[#5F5F66]">из 1000 · класс {{ riskClass }}</div>
+            <div class="text-[10px] text-[#5F5F66]">из 1000, класс {{ riskClass }}</div>
           </div>
         </div>
 
         <div class="conveyor-view__factors">
           <div v-for="(f, idx) in factors" :key="idx" class="factor-item">
             <div class="factor-item-header">
-              <span class="name">{{ f.name }}:</span>
+              <span class="name">
+                {{ f.name }}
+                <InfoTooltip v-if="f.name.includes('Долговая')" text="Доля выплат по кредитам от выручки (безопасный уровень до 35%)" />:
+              </span>
               <span :class="['score', factorTone(f.score)]">
                 {{ f.score }} / {{ f.maxScore || 1000 }}{{ f.comment ? ` (${f.comment})` : '' }}
               </span>

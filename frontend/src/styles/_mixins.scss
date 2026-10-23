@@ -452,3 +452,24 @@
     }
   }
 }
+
+
+@mixin skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    #EDEEF0 0%,
+    #E1E3E6 50%,
+    #EDEEF0 100%
+  );
+  background-size: 200% 100%;
+  animation: alfa-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes alfa-skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}

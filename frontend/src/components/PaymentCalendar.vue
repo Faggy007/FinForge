@@ -65,7 +65,7 @@ const calendarDays = computed(() => {
         <h3 class="title font-heading">
           Реестр и календарь платежей
         </h3>
-        <div class="subtitle">Период: Октябрь — Ноябрь 2026 · Синхронизировано с 1С и выпиской р/с •4821</div>
+        <div class="subtitle">Период: Октябрь — Ноябрь 2026. Синхронизировано с 1С и выпиской р/с •4821</div>
       </div>
       <div class="controls">
         <div class="mode-toggle">
@@ -84,7 +84,7 @@ const calendarDays = computed(() => {
         </div>
         <button
           @click="showEventDialog = true"
-          class="btn-alfa-secondary text-xs"
+          class="btn-add-payment"
         >
           + Добавить платеж
         </button>

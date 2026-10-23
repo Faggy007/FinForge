@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useCabinetState } from '../composables/useCabinetState'
 
 const {
@@ -10,13 +10,68 @@ const {
   balancesData,
   companyData,
   overdraftAmount,
-  formatMoney
+  formatMoney,
+  feedItems
 } = useCabinetState()
 
 const headerBalance = computed(() => {
   const base = Number(balancesData.value.total || 0)
   return formatMoney(isOverdraftActive.value ? base + overdraftAmount.value : base)
 })
+
+const showNotifications = ref(false)
+
+const notifications = computed(() => {
+  if (feedItems.value && feedItems.value.length > 0) {
+    return feedItems.value.slice(0, 4)
+  }
+  return [
+    {
+      id: 'n-1',
+      title: 'Прогноз кассового разрыва',
+      desc: '28 октября ожидается дефицит -860 000 ₽ из-за выплат поставщикам',
+      timeText: '10:30'
+    },
+    {
+      id: 'n-2',
+      title: 'Предодобрен овердрафт «Экспресс»',
+      desc: 'Доступен кредитный лимит 860 000 ₽ под 14.5% годовых в 1 клик',
+      timeText: '09:15'
+    },
+    {
+      id: 'n-3',
+      title: 'Возможность факторинга',
+      desc: 'Накладная ООО «Вектор-Снаб» на 750 000 ₽ доступна к уступке',
+      timeText: 'Вчера'
+    }
+  ]
+})
+
+function openAllEvents() {
+  activeTab.value = 'feed'
+  showNotifications.value = false
+}
+
+function handleNotificationClick(item: any) {
+  activeTab.value = 'feed'
+  showNotifications.value = false
+}
+
+function handleDocumentClick(e: MouseEvent) {
+  const target = e.target as HTMLElement
+  if (!target.closest('.notification-container')) {
+    showNotifications.value = false
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('click', handleDocumentClick)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('click', handleDocumentClick)
+})
+
 </script>
 
 <template>
@@ -59,16 +114,46 @@ const headerBalance = computed(() => {
         </button>
       </div>
 
-      <button class="notification-btn" title="Уведомления">
-        <svg class="w-4 h-4 text-[#5F5F66]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-        <span class="notification-badge"></span>
-      </button>
-
-      <button @click="activeTab = 'solutions'" class="btn-alfa-accent text-xs py-2 px-3.5 hidden sm:inline-flex min-h-[36px]">
+      <button @click="activeTab = 'solutions'" class="btn-alfa-accent hidden sm:inline-flex header-cta-btn">
         + Новое финансирование
       </button>
 
       <div class="h-6 w-[1px] bg-[#E7E8EB] hidden sm:block"></div>
+
+      <div class="notification-container relative">
+        <button
+          class="notification-btn"
+          title="Уведомления"
+          @click.stop="showNotifications = !showNotifications"
+        >
+          <svg class="w-4 h-4 text-[#5F5F66]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+          <span class="notification-badge"></span>
+        </button>
+
+        <div v-if="showNotifications" class="notification-dropdown" @click.stop>
+          <div class="notification-dropdown__header">
+            <span class="title">Уведомления</span>
+            <span class="count">{{ notifications.length }} новых</span>
+          </div>
+          <div class="notification-dropdown__list">
+            <div
+              v-for="item in notifications"
+              :key="item.id"
+              class="notification-item"
+              @click="handleNotificationClick(item)"
+            >
+              <div class="item-title">{{ item.title }}</div>
+              <div class="item-desc">{{ item.desc }}</div>
+              <div class="item-time">{{ item.timeText }}</div>
+            </div>
+          </div>
+          <div class="notification-dropdown__footer">
+            <button @click="openAllEvents" class="footer-btn">
+              Открыть все события →
+            </button>
+          </div>
+        </div>
+      </div>
 
       <button
         type="button"
