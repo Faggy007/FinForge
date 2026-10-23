@@ -49,6 +49,16 @@ function setTab(tab: Tab) {
         </span>
       </button>
 
+      <button @click="setTab('transactions')" :class="['sidebar-nav-btn', activeTab === 'transactions' && 'tab-active']">
+        <span class="flex items-center gap-3">
+          <svg class="w-4 h-4 shrink-0 text-current" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 6h18M3 12h18M3 18h18"/>
+            <path d="M7 3v6M17 9v6M7 15v6"/>
+          </svg>
+          <span>Все операции</span>
+        </span>
+      </button>
+
       <button @click="setTab('solutions')" :class="['sidebar-nav-btn', activeTab === 'solutions' && 'tab-active']">
         <span class="flex items-center gap-3">
           <svg class="w-4 h-4 shrink-0 text-current" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

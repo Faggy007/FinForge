@@ -8,6 +8,7 @@ import Header from './components/Header.vue'
 import ProactiveBanner from './components/ProactiveBanner.vue'
 
 import RadarView from './views/RadarView.vue'
+import TransactionsView from './views/TransactionsView.vue'
 import SolutionsView from './views/SolutionsView.vue'
 import ApplicationView from './views/ApplicationView.vue'
 import ConveyorView from './views/ConveyorView.vue'
@@ -23,6 +24,8 @@ const { activeTab } = useCabinetState()
 
 const currentView = computed(() => {
   switch (activeTab.value) {
+    case 'transactions':
+      return TransactionsView
     case 'solutions':
       return SolutionsView
     case 'application':
@@ -61,6 +64,12 @@ function setTab(tab: Tab) {
             :class="['fin-app__subnav-tab', activeTab === 'radar' && 'fin-app__subnav-tab--active']"
           >
             Радар
+          </button>
+          <button
+            @click="setTab('transactions')"
+            :class="['fin-app__subnav-tab', activeTab === 'transactions' && 'fin-app__subnav-tab--active']"
+          >
+            Операции
           </button>
           <button
             @click="setTab('solutions')"

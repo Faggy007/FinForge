@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+from calendar import monthrange
 from datetime import date, datetime, timedelta
+from hashlib import sha1
+from statistics import median
 from uuid import uuid4
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.db.models import BankAccount, Counterparty, DataSource, LedgerTransaction
+from app.db.models import BankAccount, CalendarEvent, Counterparty, DataSource, LedgerTransaction
+from app.domain.categorization import categorize_purpose, is_likely_recurring
 
 
 def _as_of() -> date:
@@ -47,8 +51,9 @@ def upsert_accounts_from_mock(db: Session, organization_id: str, accounts: list[
             )
             db.add(row)
         else:
-            # Локальный ledger — источник правды по остаткам (мок не затирает демо-сброс)
             row.organization_id = organization_id
+            row.balance_available = available
+            row.balance_current = current
         row.account_number = account.get("accountNumber") or row.account_number or ""
         row.name = account.get("name") or row.name or (
             "Основной расчётный счёт" if idx == 0 else f"Счёт {idx + 1}"
@@ -60,6 +65,19 @@ def upsert_accounts_from_mock(db: Session, organization_id: str, accounts: list[
         if idx == 0 and not any(a.is_primary for a in saved):
             row.is_primary = True
         saved.append(row)
+
+    active_ids = {row.id for row in saved}
+    other_accounts = list(
+        db.scalars(
+            select(BankAccount).where(BankAccount.organization_id == organization_id)
+        )
+    )
+    for row in other_accounts:
+        if row.id not in active_ids:
+            row.status = "CLOSED"
+            row.is_primary = False
+            row.balance_available = 0
+            row.balance_current = 0
     return saved
 
 
@@ -96,9 +114,13 @@ def upsert_transactions_from_mock(
         row.booking_date = str(booking)[:10]
         row.direction = direction
         row.amount = value
-        row.currency = txn.get("currency") or "RUB"
+        amount_raw = txn.get("amount")
+        row.currency = (
+            amount_raw.get("currency") if isinstance(amount_raw, dict) else None
+        ) or txn.get("currency") or "RUB"
         row.title = (
-            txn.get("purpose")
+            txn.get("paymentPurpose")
+            or txn.get("purpose")
             or txn.get("description")
             or txn.get("title")
             or "Операция по счёту"
@@ -108,9 +130,122 @@ def upsert_transactions_from_mock(
             row.counterparty_name = cp.get("name") or cp.get("fullName")
         else:
             row.counterparty_name = txn.get("counterpartyName")
-        row.category = txn.get("category") or "OTHER"
+        row.category = txn.get("category") or (
+            "REVENUE" if direction == "CREDIT" else categorize_purpose(row.title)
+        )
         row.source = "BANK_STATEMENT"
     return count
+
+
+def upsert_counterparties_from_transactions(
+    db: Session,
+    organization_id: str,
+    transactions: list[dict],
+) -> int:
+    saved = 0
+    loaded: dict[str, Counterparty] = {}
+    for txn in transactions:
+        cp = txn.get("counterparty") or {}
+        if not isinstance(cp, dict):
+            continue
+        name = (cp.get("name") or cp.get("fullName") or "").strip()
+        inn = (cp.get("inn") or "").strip()
+        account_number = (cp.get("accountNumber") or "").strip()
+        if not name:
+            continue
+        identity = inn or account_number or name.casefold()
+        row_id = f"cp-bank-{sha1(identity.encode('utf-8')).hexdigest()[:12]}"
+        row = loaded.get(row_id) or db.get(Counterparty, row_id)
+        if row is None:
+            row = Counterparty(id=row_id, organization_id=organization_id, name=name)
+            db.add(row)
+            saved += 1
+        loaded[row_id] = row
+        row.organization_id = organization_id
+        row.name = name
+        row.inn = inn
+        row.role = "Покупатель" if (txn.get("direction") or "").upper() == "CREDIT" else "Поставщик"
+        row.note = f"Счет {account_number}" if account_number else "Из банковской выписки"
+    return saved
+
+
+def rebuild_recurring_calendar_events(
+    db: Session,
+    organization_id: str,
+    *,
+    as_of: date | None = None,
+    months_ahead: int = 3,
+) -> int:
+    """Строит будущие обязательные платежи из устойчивых шаблонов выписки."""
+    anchor = as_of or _as_of()
+    rows = list(
+        db.scalars(
+            select(LedgerTransaction)
+            .where(LedgerTransaction.organization_id == organization_id)
+            .where(LedgerTransaction.direction == "DEBIT")
+            .where(LedgerTransaction.booking_date <= anchor.isoformat())
+        )
+    )
+    groups: dict[tuple[str, int], list[LedgerTransaction]] = {}
+    for row in rows:
+        if not is_likely_recurring(row.title, row.category):
+            continue
+        booking = date.fromisoformat(row.booking_date)
+        groups.setdefault((row.category, booking.day), []).append(row)
+
+    titles = {
+        "SALARY": "Выплата заработной платы",
+        "TAX": "ЕНП (налоги и взносы)",
+        "RENT": "Аренда производственного помещения",
+        "UTILITIES": "Коммунальные платежи",
+    }
+    created = 0
+    expected_ids: set[str] = set()
+    for (category, day), samples in groups.items():
+        sample_months = {row.booking_date[:7] for row in samples}
+        if len(sample_months) < 3 or category not in titles:
+            continue
+        amount = int(median(row.amount for row in samples))
+        for offset in range(months_ahead + 1):
+            month_index = anchor.month - 1 + offset
+            year = anchor.year + month_index // 12
+            month = month_index % 12 + 1
+            event_date = date(year, month, min(day, monthrange(year, month)[1]))
+            if event_date <= anchor:
+                continue
+            event_id = f"pattern-{category.lower()}-{event_date.isoformat()}"
+            expected_ids.add(event_id)
+            event = db.get(CalendarEvent, event_id)
+            if event is None:
+                event = CalendarEvent(id=event_id)
+                db.add(event)
+                created += 1
+            event.organization_id = organization_id
+            event.date = event_date.isoformat()
+            event.type = "EXPENSE"
+            event.title = titles[category]
+            event.amount = amount
+            event.currency = "RUB"
+            event.category = category
+            event.source = "TRANSACTION_PATTERN"
+            event.financial_layer = "POTENTIAL_EXPENSE"
+            event.requirement = "MANDATORY"
+            event.flexibility = "FIXED"
+            event.match_status = "POTENTIAL"
+            event.matched_amount = 0
+            event.recurrence_template_id = f"template-{category.lower()}-{day}"
+
+    existing_patterns = list(
+        db.scalars(
+            select(CalendarEvent)
+            .where(CalendarEvent.organization_id == organization_id)
+            .where(CalendarEvent.source == "TRANSACTION_PATTERN")
+        )
+    )
+    for event in existing_patterns:
+        if event.id not in expected_ids:
+            db.delete(event)
+    return created
 
 
 def seed_synthetic_ledger(db: Session, organization_id: str) -> None:

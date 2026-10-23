@@ -77,18 +77,36 @@ class CustomerDataClient:
         date_from: str | None = None,
         date_to: str | None = None,
     ) -> list[dict]:
-        params: dict[str, str] = {}
+        params: dict[str, str | int] = {"limit": 100}
         if date_from:
             params["from"] = date_from
         if date_to:
             params["to"] = date_to
-        payload = self._get(
-            f"/internal/customer-data/v1/accounts/{account_id}/transactions",
-            user_id,
-            correlation_id,
-            params=params or None,
-        )
-        return payload.get("transactions") or payload.get("items") or []
+
+        transactions: list[dict] = []
+        seen_cursors: set[str] = set()
+        for _ in range(100):
+            payload = self._get(
+                f"/internal/customer-data/v1/accounts/{account_id}/transactions",
+                user_id,
+                correlation_id,
+                params=params,
+            )
+            if isinstance(payload, list):
+                transactions.extend(payload)
+                break
+            transactions.extend(payload.get("transactions") or payload.get("items") or [])
+            next_cursor = payload.get("nextCursor")
+            if next_cursor in (None, ""):
+                break
+            cursor = str(next_cursor)
+            if cursor in seen_cursors:
+                raise CustomerDataError("Customer Data вернул зацикленную пагинацию")
+            seen_cursors.add(cursor)
+            params["cursor"] = cursor
+        else:
+            raise CustomerDataError("Customer Data превысил лимит в 100 страниц")
+        return transactions
 
     def get_credit_obligations(
         self, organization_id: str, user_id: str, correlation_id: str

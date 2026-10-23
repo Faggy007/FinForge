@@ -1,0 +1,61 @@
+@use './variables' as *;
+@use './mixins' as *;
+
+.transactions-view {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+
+  &__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 24px;
+
+    h2 { margin: 4px 0 8px; font-size: 28px; line-height: 1.15; }
+    p { margin: 0; color: $alfa-slate; font-size: 14px; }
+  }
+
+  &__eyebrow { color: $alfa-red !important; font-size: 12px !important; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+
+  &__refresh {
+    @include button-outlined;
+    min-width: 112px;
+    &:disabled { opacity: .55; cursor: wait; }
+  }
+
+  &__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+
+  &__panel { background: $alfa-white; border: 1px solid $alfa-border; border-radius: $radius-16; overflow: hidden; box-shadow: $shadow-xs; }
+
+  &__toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 18px; border-bottom: 1px solid $alfa-border; }
+  &__filters { display: flex; padding: 3px; gap: 2px; background: $alfa-bg-muted; border-radius: $radius-10; }
+  &__filter { border: 0; background: transparent; padding: 9px 12px; border-radius: $radius-8; color: $alfa-slate; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; &.is-active { color: $alfa-dark-text; background: $alfa-white; box-shadow: $shadow-xs; } }
+  &__search { width: min(360px, 100%); display: flex; align-items: center; gap: 9px; padding: 10px 12px; border: 1px solid $alfa-border; border-radius: $radius-10; color: $alfa-muted; svg { width: 17px; height: 17px; flex: none; } input { min-width: 0; width: 100%; border: 0; outline: 0; background: transparent; font: inherit; font-size: 13px; color: $alfa-dark-text; } &:focus-within { border-color: $alfa-border-strong; } }
+  &__table-wrap { overflow: auto; max-height: calc(100vh - 360px); @include custom-scrollbar; }
+  &__table { width: 100%; min-width: 940px; border-collapse: collapse; th { position: sticky; top: 0; z-index: 1; padding: 11px 14px; background: $alfa-bg-subtle; color: $alfa-muted; font-size: 11px; letter-spacing: .05em; text-align: left; text-transform: uppercase; } td { padding: 13px 14px; border-top: 1px solid $alfa-border; font-size: 13px; vertical-align: middle; } tbody tr:hover { background: $alfa-bg-subtle; } th:last-child, td:last-child { text-align: right; } }
+  &__state { padding: 56px 20px; text-align: center; color: $alfa-muted; &--error { color: $alfa-negative; button { margin-left: 12px; color: $alfa-dark-text; text-decoration: underline; } } }
+  &__footer { padding: 12px 18px; border-top: 1px solid $alfa-border; color: $alfa-muted; font-size: 12px; }
+}
+
+.transactions-stat {
+  position: relative; overflow: hidden; padding: 18px 20px; min-height: 112px; background: $alfa-white; border: 1px solid $alfa-border; border-radius: $radius-16;
+  &::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: $alfa-dark; }
+  span, small { display: block; color: $alfa-slate; font-size: 12px; }
+  strong { display: block; margin: 9px 0 5px; font-size: 22px; font-variant-numeric: tabular-nums; }
+  &--income::before { background: $alfa-green; }
+  &--income strong { color: $alfa-green-press; }
+  &--expense::before { background: $alfa-negative; }
+  &--expense strong { color: $alfa-negative; }
+}
+
+.operation-kind, .category-pill { display: inline-flex; align-items: center; min-height: 24px; padding: 4px 8px; border-radius: $radius-6; background: $alfa-bg-muted; color: $alfa-slate; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.operation-kind--potential-income { color: $alfa-green-press; background: $alfa-green-light; }
+.operation-kind--potential-expense { color: $alfa-negative; background: $alfa-negative-light; }
+.operation-cell { max-width: 420px; strong, span { display: block; } strong { margin-bottom: 4px; font-weight: 500; } span { color: $alfa-muted; font-size: 11px; } }
+.date-cell, .account-cell { color: $alfa-slate; white-space: nowrap; }
+.amount-cell { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; &.is-positive { color: $alfa-green-press; } &.is-negative { color: $alfa-dark-text; } }
+
+@media (max-width: 900px) {
+  .transactions-view { &__stats { grid-template-columns: 1fr; } &__toolbar { align-items: stretch; flex-direction: column; } &__filters { overflow-x: auto; } &__search { width: 100%; } &__header { align-items: stretch; flex-direction: column; } &__refresh { align-self: flex-start; } &__table-wrap { max-height: none; } }
+}

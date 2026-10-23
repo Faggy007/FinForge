@@ -418,31 +418,51 @@ def upsert_loan_schedule_events(
     organization_id: str,
     obligations: list[dict],
 ) -> None:
+    expected_ids: set[str] = set()
     for obl in obligations:
-        payment_date = obl.get("nextPaymentDate")
-        amount = int(obl.get("monthlyPayment") or 0)
-        if not payment_date or amount <= 0:
-            continue
-        event_id = f"loan-{obl.get('obligationId', 'x')}-{payment_date}"
-        existing = db.get(CalendarEvent, event_id)
-        if existing:
-            existing.amount = amount
-            existing.date = payment_date
-            continue
-        db.add(
-            CalendarEvent(
-                id=event_id,
-                organization_id=organization_id,
-                date=payment_date,
-                type="EXPENSE",
-                title="Платеж по кредиту Альфа-Банка",
-                amount=amount,
-                currency="RUB",
-                category="LOAN_PAYMENT",
-                source="BANK_LOAN_SCHEDULE",
-                financial_layer="POTENTIAL_EXPENSE",
-                requirement="MANDATORY",
-                flexibility="FIXED",
-                match_status="POTENTIAL",
-            )
+        schedule = obl.get("schedule") or []
+        if not schedule:
+            next_payment = obl.get("nextPayment") or {
+                "paymentDate": obl.get("nextPaymentDate"),
+                "amount": obl.get("monthlyPayment"),
+            }
+            schedule = [next_payment]
+        lender = (obl.get("lender") or {}).get("name") or "Альфа-Банка"
+        obligation_id = obl.get("obligationId", "x")
+        for payment in schedule:
+            if (payment.get("status") or "PLANNED") not in {"PLANNED", "SCHEDULED"}:
+                continue
+            payment_date = payment.get("paymentDate") or payment.get("date")
+            amount = int(payment.get("amount") or 0)
+            if not payment_date or amount <= 0:
+                continue
+            event_id = f"loan-{obligation_id}-{payment_date}"
+            expected_ids.add(event_id)
+            event = db.get(CalendarEvent, event_id)
+            if event is None:
+                event = CalendarEvent(id=event_id)
+                db.add(event)
+            event.organization_id = organization_id
+            event.date = payment_date
+            event.type = "EXPENSE"
+            event.title = f"Платеж по кредиту {lender}"
+            event.amount = amount
+            event.currency = "RUB"
+            event.category = "LOAN_PAYMENT"
+            event.source = "BANK_LOAN_SCHEDULE"
+            event.financial_layer = "POTENTIAL_EXPENSE"
+            event.requirement = "MANDATORY"
+            event.flexibility = "FIXED"
+            event.match_status = "POTENTIAL"
+            event.counterparty_name = lender
+
+    obsolete = list(
+        db.scalars(
+            select(CalendarEvent)
+            .where(CalendarEvent.organization_id == organization_id)
+            .where(CalendarEvent.source == "BANK_LOAN_SCHEDULE")
         )
+    )
+    for event in obsolete:
+        if event.id not in expected_ids:
+            db.delete(event)
