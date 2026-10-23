@@ -76,6 +76,63 @@ const stepDone = computed(() => {
   }
 })
 
+type StepState = 'done' | 'current' | 'rejected' | 'pending'
+
+interface PipelineStep {
+  title: string
+  desc: string
+  state: StepState
+}
+
+const pipelineSteps = computed<PipelineStep[]>(() => [
+  {
+    title: 'Черновик',
+    desc: 'Сформирован',
+    state: 'done'
+  },
+  {
+    title: 'Проверки',
+    desc: 'ФНС / БКИ',
+    state: stepDone.value.checks ? 'done' : 'current'
+  },
+  {
+    title: 'Скоринг',
+    desc: `${score.value} / 1000`,
+    state: stepDone.value.scoring ? 'done' : stepDone.value.checks ? 'current' : 'pending'
+  },
+  {
+    title: 'Решение',
+    desc: decisionTitle.value,
+    state: stepDone.value.rejected
+      ? 'rejected'
+      : stepDone.value.approved
+        ? 'done'
+        : stepDone.value.scoring
+          ? 'current'
+          : 'pending'
+  },
+  {
+    title: 'Подписание',
+    desc: stepDone.value.signed ? 'Подписано' : canSign.value ? 'Ожидает подписи' : '—',
+    state: stepDone.value.signed ? 'done' : canSign.value ? 'current' : 'pending'
+  },
+  {
+    title: 'Выдача',
+    desc: stepDone.value.issued ? 'Лимит открыт' : 'После подписания',
+    state: stepDone.value.issued ? 'done' : 'pending'
+  }
+])
+
+function isPrevLineActive(idx: number): boolean {
+  if (idx <= 0) return false
+  return pipelineSteps.value[idx - 1].state === 'done'
+}
+
+function isNextLineActive(idx: number): boolean {
+  if (idx >= pipelineSteps.value.length - 1) return false
+  return pipelineSteps.value[idx].state === 'done'
+}
+
 function factorWidth(f: { score: number; maxScore?: number }) {
   const max = f.maxScore || 1000
   return Math.round((f.score / max) * 100) + '%'
@@ -124,73 +181,41 @@ async function retriggerSimulation() {
 <template>
   <div class="conveyor-view">
     <div class="conveyor-view__card">
-      <div class="flex items-center justify-between">
+      <div class="conveyor-card-header">
         <div>
-          <div class="conveyor-view__title font-sans">
-            КРЕДИТНЫЙ КОНВЕЙЕР «АЛЬФА-ЭКСПРЕСС»
-          </div>
-          <div class="text-xs text-[#5F5F66] mt-0.5">
-            Автоматический скоринг по транзакционной активности и проверка кредитной истории
-          </div>
-        </div>
-        <div class="text-xs text-right">
-          <span class="text-[#5F5F66]">Статус заявки: </span>
-          <span class="font-semibold text-[#121213]">{{ decisionTitle }}</span>
+          <div class="eyebrow">КРЕДИТНЫЙ КОНВЕЙЕР «АЛЬФА-ЭКСПРЕСС»</div>
+          <div class="subtitle">Автоматический скоринг по транзакционной активности и проверка кредитной истории</div>
         </div>
       </div>
 
-      <div class="conveyor-view__pipeline">
-        <div class="conveyor-view__pipeline-step conveyor-view__pipeline-step--done">
-          <div class="step-num">1. ЧЕРНОВИК</div>
-          <div class="step-desc">Сформирован</div>
-        </div>
+      <div class="conveyor-stepper">
         <div
-          :class="[
-            'conveyor-view__pipeline-step',
-            stepDone.checks ? 'conveyor-view__pipeline-step--done' : 'conveyor-view__pipeline-step--current'
-          ]"
+          v-for="(s, idx) in pipelineSteps"
+          :key="idx"
+          :class="['stepper-item', `stepper-item--${s.state}`]"
         >
-          <div class="step-num">2. ПРОВЕРКИ</div>
-          <div class="step-desc">ФНС / БКИ</div>
-        </div>
-        <div
-          :class="[
-            'conveyor-view__pipeline-step',
-            stepDone.scoring ? 'conveyor-view__pipeline-step--done' : stepDone.checks ? 'conveyor-view__pipeline-step--current' : 'conveyor-view__pipeline-step--pending'
-          ]"
-        >
-          <div class="step-num">3. СКОРИНГ</div>
-          <div class="step-desc">{{ score }} / 1000</div>
-        </div>
-        <div
-          :class="[
-            'conveyor-view__pipeline-step',
-            stepDone.rejected ? 'conveyor-view__pipeline-step--done' : stepDone.approved ? 'conveyor-view__pipeline-step--done' : stepDone.scoring ? 'conveyor-view__pipeline-step--current' : 'conveyor-view__pipeline-step--pending'
-          ]"
-        >
-          <div class="step-num">4. РЕШЕНИЕ</div>
-          <div class="step-desc">{{ decisionTitle }}</div>
-        </div>
-        <div
-          :class="[
-            'conveyor-view__pipeline-step',
-            stepDone.signed ? 'conveyor-view__pipeline-step--done' : canSign ? 'conveyor-view__pipeline-step--current' : 'conveyor-view__pipeline-step--pending'
-          ]"
-        >
-          <div class="step-num">5. ПОДПИСАНИЕ</div>
-          <div class="step-desc">
-            {{ stepDone.signed ? 'Подписано' : canSign ? 'Ожидает подписи' : '—' }}
+          <div class="stepper-track-wrap">
+            <div
+              v-if="idx > 0"
+              :class="['stepper-line', 'stepper-line--left', isPrevLineActive(idx) && 'is-active']"
+            ></div>
+            <div class="stepper-node">
+              <svg v-if="s.state === 'done'" class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+              </svg>
+              <svg v-else-if="s.state === 'rejected'" class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
+              <span v-else>{{ idx + 1 }}</span>
+            </div>
+            <div
+              v-if="idx < pipelineSteps.length - 1"
+              :class="['stepper-line', 'stepper-line--right', isNextLineActive(idx) && 'is-active']"
+            ></div>
           </div>
-        </div>
-        <div
-          :class="[
-            'conveyor-view__pipeline-step',
-            stepDone.issued ? 'conveyor-view__pipeline-step--done' : 'conveyor-view__pipeline-step--pending'
-          ]"
-        >
-          <div class="step-num">6. ВЫДАЧА</div>
-          <div class="step-desc">
-            {{ stepDone.issued ? 'Лимит открыт' : 'После подписания' }}
+          <div class="stepper-info">
+            <div class="stepper-title">{{ s.title }}</div>
+            <div class="stepper-desc">{{ s.desc }}</div>
           </div>
         </div>
       </div>
