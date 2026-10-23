@@ -1,6 +1,19 @@
 import { ref, computed } from 'vue'
-import type { Tab, Scenario, Horizon, StressLevel, PaymentItem, FeedEvent } from '../types'
+import type {
+  Tab,
+  Scenario,
+  Horizon,
+  StressLevel,
+  PaymentItem,
+  FeedEvent,
+  CompanyData,
+  BalancesData,
+  CashFlowSummary,
+  ReserveData,
+  ForecastData,
+} from '../types'
 import { api, type DashboardData } from '../api'
+import { formatMoney, formatEventDate, formatDateTime } from '../utils/formatters'
 
 const activeTab = ref<Tab>('radar')
 const activeScenario = ref<Scenario>('gap')
@@ -16,7 +29,7 @@ const lastSyncTime = ref('сегодня, 10:30')
 
 const toastMessage = ref('')
 const isToastVisible = ref(false)
-let toastTimer: any = null
+let toastTimer: ReturnType<typeof setTimeout> | null = null
 
 const showExpressModal = ref(false)
 const showAdjustModal = ref(false)
@@ -25,7 +38,7 @@ const showEventDialog = ref(false)
 const overdraftAmount = ref(860000)
 const overdraftTerm = ref(30)
 
-const companyData = ref<any>({
+const companyData = ref<CompanyData>({
   id: 'org-1842',
   name: 'ООО «Вектор»',
   inn: '5401234567',
@@ -36,32 +49,32 @@ const companyData = ref<any>({
   legalStatus: 'ACTIVE',
   ceo: 'Соколов Алексей Сергеевич',
   accountNumber: '•••• 4821',
-  bankName: 'АО «АЛЬФА-БАНК»'
+  bankName: 'АО «АЛЬФА-БАНК»',
 })
 
-const balancesData = ref<any>({
+const balancesData = ref<BalancesData>({
   total: 2830000,
   currency: 'RUB',
   monthDelta: 420000,
-  accounts: []
+  accounts: [],
 })
 
-const cashFlowSummary = ref<any>({
+const cashFlowSummary = ref<CashFlowSummary>({
   potentialIncome: 0,
   potentialExpense: 0,
   potentialIncomeCount: 0,
   mandatoryExpenseCount: 0,
-  currentDeficitSum: -860000
+  currentDeficitSum: -860000,
 })
 
-const reserveData = ref<any>({
+const reserveData = ref<ReserveData>({
   amount: 0,
   recommendedAmount: 300000,
   coverageMonths: 0,
-  status: 'BELOW_RECOMMENDED'
+  status: 'BELOW_RECOMMENDED',
 })
 
-const forecastData = ref<any>({
+const forecastData = ref<ForecastData>({
   alarmLevel: 'CRITICAL_DEFICIT',
   horizonDays: 60,
   minimumBalance: -860000,
@@ -70,9 +83,9 @@ const forecastData = ref<any>({
   cashGapDate: '2026-10-28',
   recommendedReserve: 300000,
   summary: '',
-  points: [] as Array<{ date: string; balance: number }>,
+  points: [],
   drivers: [],
-  limitations: []
+  limitations: [],
 })
 
 const cashFlowHistory = ref<
@@ -87,16 +100,6 @@ const adjustingEventId = ref<string | null>('event-income-001')
 const feedItems = ref<FeedEvent[]>([])
 
 let hasInitialized = false
-
-function formatEventDate(raw: string): string {
-  if (!raw) return ''
-  if (!raw.includes('-')) return raw
-  const parts = raw.split('-')
-  if (parts.length !== 3) return raw
-  const months = ['', 'янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек']
-  const m = parseInt(parts[1], 10)
-  return `${parseInt(parts[2], 10)} ${months[m] || parts[1]}`
-}
 
 function mapUpcomingEvents(events: DashboardData['upcomingEvents']): PaymentItem[] {
   return (events || []).map((e: any) => {
@@ -122,7 +125,7 @@ function mapUpcomingEvents(events: DashboardData['upcomingEvents']): PaymentItem
       isSplit: Boolean(e.isSplit),
       canFactor: Boolean(e.canFactor || e.id === 'event-income-001'),
       isFactored: Boolean(e.isFactored),
-      isDeficitPeak: Boolean(e.isDeficitPeak)
+      isDeficitPeak: Boolean(e.isDeficitPeak),
     }
   })
 }
@@ -136,20 +139,15 @@ function applyDashboardPayload(data: DashboardData) {
     forecastData.value = {
       ...forecastData.value,
       ...data.forecast,
-      points: data.forecast.points || []
+      points: data.forecast.points || [],
     }
   }
-  if (data.cashFlowHistory) cashFlowHistory.value = data.cashFlowHistory as any
+  if (data.cashFlowHistory) cashFlowHistory.value = data.cashFlowHistory
   if (data.upcomingEvents) payments.value = mapUpcomingEvents(data.upcomingEvents)
   if (data.activeApplication !== undefined) {
     activeApplication.value = data.activeApplication
-    if (data.activeApplication?.id) {
-      currentApplicationId.value = data.activeApplication.id
-    } else {
-      currentApplicationId.value = null
-    }
+    currentApplicationId.value = data.activeApplication?.id ?? null
   }
-  // Источник правды: выданный лимит с бэка (после reset-demo снова false)
   isOverdraftActive.value = Boolean(
     data.overrides?.isOverdraftActive ||
       data.activeApplication?.issued ||
@@ -157,7 +155,7 @@ function applyDashboardPayload(data: DashboardData) {
   )
   if (data.feed && data.feed.length > 0) {
     feedItems.value = data.feed.map((f: any) => {
-      const created = f.createdAt ? new Date(f.createdAt) : new Date()
+      const { dateText, timeText } = formatDateTime(f.createdAt)
       return {
         id: f.id,
         title: f.title,
@@ -165,17 +163,17 @@ function applyDashboardPayload(data: DashboardData) {
         amount:
           f.amount ||
           (forecastData.value.cashGapAmount != null
-            ? `${Number(forecastData.value.cashGapAmount).toLocaleString('ru-RU')} ₽`
+            ? formatMoney(forecastData.value.cashGapAmount)
             : undefined),
-        dateText: created.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }),
-        timeText: created.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
-        categories: f.categories || [f.type || 'Событие']
+        dateText,
+        timeText,
+        categories: f.categories || [f.type || 'Событие'],
       }
     })
   }
   if (data.dataFreshness?.lastSyncAt) {
-    const d = new Date(data.dataFreshness.lastSyncAt)
-    lastSyncTime.value = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+    const { timeText } = formatDateTime(data.dataFreshness.lastSyncAt)
+    lastSyncTime.value = timeText
   }
 }
 
@@ -192,7 +190,7 @@ async function refreshForecastOnly() {
   forecastData.value = {
     ...forecastData.value,
     ...data,
-    points: data.points || []
+    points: data.points || [],
   }
   if (data.cashFlowSummary) cashFlowSummary.value = data.cashFlowSummary
   return data
@@ -302,11 +300,10 @@ export function useCabinetState() {
   }
 
   async function toggleSplit() {
-    // Вариант 1 (0 ₽): перенос платежа поставщику с пика 28.10 на 15.11
     const next = !isPaymentSplit.value
     isPaymentSplit.value = next
     if (next) isFactored.value = false
-    const p = payments.value.find(item => item.id === 'event-supplier-001' || item.canSplit)
+    const p = payments.value.find((item) => item.id === 'event-supplier-001' || item.canSplit)
     if (p) p.isSplit = next
 
     toast(next ? 'Платёж поставщику перенесён на 15.11 — переплата 0 ₽' : 'Перенос платежа отменён')
@@ -314,19 +311,18 @@ export function useCabinetState() {
     try {
       const targetId = p?.id || 'event-supplier-001'
       await api.updateCashFlowEvent(targetId, {
-        amount: 1_240_000,
-        date: next ? '2026-11-15' : '2026-10-28'
+        amount: 1240000,
+        date: next ? '2026-11-15' : '2026-10-28',
       })
       await refreshDashboard()
     } catch {}
   }
 
   async function toggleFactoring() {
-    // Вариант 2 (~12 000 ₽): факторинг — 750к раньше пика + дробление поставщика
     const next = !isFactored.value
     isFactored.value = next
     if (next) isPaymentSplit.value = false
-    const p = payments.value.find(item => item.id === 'event-income-001' || item.canFactor)
+    const p = payments.value.find((item) => item.id === 'event-income-001' || item.canFactor)
     if (p) p.isFactored = next
 
     toast(
@@ -338,12 +334,11 @@ export function useCabinetState() {
     try {
       await api.updateCashFlowEvent(p?.id || 'event-income-001', {
         date: next ? '2026-10-27' : '2026-11-08',
-        amount: 750_000
+        amount: 750000,
       })
-      // Ускоренная ликвидность позволяет сдвинуть оплату поставщику с пика
       await api.updateCashFlowEvent('event-supplier-001', {
-        amount: 1_240_000,
-        date: next ? '2026-11-15' : '2026-10-28'
+        amount: 1240000,
+        date: next ? '2026-11-15' : '2026-10-28',
       })
       await refreshDashboard()
     } catch {}
@@ -359,7 +354,7 @@ export function useCabinetState() {
       termMonths: 1,
       purpose: 'CASH_GAP',
       source: 'EXPRESS',
-      description: 'Покрытие кассового разрыва'
+      description: 'Покрытие кассового разрыва',
     })
     const applicationId = draft.applicationId || draft.application?.applicationId
     currentApplicationId.value = applicationId
@@ -372,11 +367,11 @@ export function useCabinetState() {
       productName: 'Кредит на развитие бизнеса',
       productType: 'INVESTMENT_LOAN',
       productCode: 'INVESTMENT_LOAN',
-      amount: 2_800_000,
+      amount: 2800000,
       termMonths: 36,
       purpose: 'INVESTMENT',
       source: 'GROWTH',
-      description: 'Покупка ЧПУ-оборудования и модернизация цеха (3.5 млн ₽, взнос 700 тыс ₽)'
+      description: 'Покупка ЧПУ-оборудования и модернизация цеха (3.5 млн ₽, взнос 700 тыс ₽)',
     })
     const applicationId = draft.applicationId || draft.application?.applicationId
     currentApplicationId.value = applicationId
@@ -445,7 +440,7 @@ export function useCabinetState() {
       amount: payload.amount,
       date: payload.date,
       requirement: payload.requirement,
-      flexibility: payload.requirement === 'MANDATORY' ? 'FIXED' : 'MOVABLE'
+      flexibility: payload.requirement === 'MANDATORY' ? 'FIXED' : 'MOVABLE',
     })
     showAdjustModal.value = false
     await refreshDashboard()
@@ -453,7 +448,6 @@ export function useCabinetState() {
   }
 
   function exportCalendarCsv() {
-    // Excel (RU): UTF-8 BOM + semicolon separator so columns and Cyrillic open correctly
     const sep = ';'
     const escapeCell = (value: string) => {
       const text = String(value ?? '')
@@ -471,7 +465,7 @@ export function useCabinetState() {
           escapeCell(typeLabel(p.type)),
           escapeCell(p.name || ''),
           String(Math.abs(p.amount)),
-          escapeCell(p.category || p.subtitle || '')
+          escapeCell(p.category || p.subtitle || ''),
         ].join(sep)
       })
       .join('\r\n')
@@ -487,14 +481,14 @@ export function useCabinetState() {
   }
 
   async function addPayment(name: string, amount: number, type: 'income' | 'expense', date: string) {
-    toast(`${type === 'income' ? 'Поступление' : 'Расход'} (${amount.toLocaleString('ru-RU')} ₽) добавлен. Прогноз пересчитан`)
+    toast(`${type === 'income' ? 'Поступление' : 'Расход'} (${formatMoney(amount)}) добавлен. Прогноз пересчитан`)
 
     try {
       await api.addCashFlowEvent({
         title: name,
         amount,
         type,
-        date
+        date,
       })
       await refreshDashboard()
     } catch {
@@ -505,13 +499,12 @@ export function useCabinetState() {
         subtitle: 'Внесено локально',
         date: formattedDate,
         amount: type === 'income' ? Math.abs(amount) : -Math.abs(amount),
-        type
+        type,
       })
     }
   }
 
   const currentDeficitSum = computed(() => {
-    // После выдачи сервер уже учитывает лимит в minimumBalance / cashGapAmount
     if (isOverdraftActive.value) {
       return Number(forecastData.value.minimumBalance ?? 0)
     }
@@ -519,9 +512,6 @@ export function useCabinetState() {
     if (fromApi != null) return Number(fromApi)
     return -860000
   })
-
-  const formatMoney = (value: number) =>
-    `${Math.round(value).toLocaleString('ru-RU')} ₽`
 
   return {
     activeTab,
@@ -572,6 +562,6 @@ export function useCabinetState() {
     saveAdjustedEvent,
     exportCalendarCsv,
     addPayment,
-    refreshDashboard
+    refreshDashboard,
   }
 }

@@ -26,7 +26,6 @@ const gapClosed = computed(
 )
 
 const costOverdraft = computed(() => {
-  // Демо-ориентир: 860к × 14.5% × 30/365 ≈ 10 240 ₽
   if (overdraftAmount.value === 860_000 && overdraftTerm.value === 30) return '~10 240 ₽'
   const cost = Math.round(overdraftAmount.value * 0.145 * (overdraftTerm.value / 365))
   return `~${cost.toLocaleString('ru-RU')} ₽`
@@ -76,7 +75,6 @@ function applyOption(id: string) {
 
 <template>
   <div class="quick-solution">
-    <!-- Сценарий: норма -->
     <template v-if="activeScenario === 'stable'">
       <div class="quick-solution__tag quick-solution__tag--ok">Ликвидность в норме</div>
       <h3 class="quick-solution__title font-heading">Запас без кассового разрыва</h3>
@@ -86,7 +84,6 @@ function applyOption(id: string) {
       <div class="quick-solution__status-active">✓ Финансовое состояние устойчиво</div>
     </template>
 
-    <!-- Сценарий: инвестиции -->
     <template v-else-if="activeScenario === 'growth'">
       <div class="quick-solution__tag">Инвестиционный кейс</div>
       <h3 class="quick-solution__title font-heading">ЧПУ-оборудование 3,5 млн ₽</h3>
@@ -98,7 +95,6 @@ function applyOption(id: string) {
       </button>
     </template>
 
-    <!-- Сценарий: разрыв — 3 альтернативы -->
     <template v-else>
       <div class="quick-solution__header">
         <div>

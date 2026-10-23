@@ -31,7 +31,6 @@ const costOverdraft = computed(() => {
 
 async function setMode(next: 'stability' | 'growth') {
   mode.value = next
-  // «Для устойчивости» = сценарий разрыва (не путать с «Норма» / stable)
   await setScenario(next === 'growth' ? 'growth' : 'gap')
 }
 

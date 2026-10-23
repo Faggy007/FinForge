@@ -13,7 +13,8 @@ const {
   toggleSplit,
   toggleFactoring,
   openAdjustModal,
-  exportCalendarCsv
+  exportCalendarCsv,
+  formatMoney
 } = useCabinetState()
 
 const mode = ref<'list' | 'grid'>('list')
@@ -116,7 +117,7 @@ const calendarDays = computed(() => {
               </td>
               <td class="text-right whitespace-nowrap">
                 <span :class="['font-num font-semibold text-xs', item.type === 'income' ? 'text-[#01A53D]' : 'text-alfa-dark-text']">
-                  {{ item.amount > 0 ? '+' : '' }}{{ item.amount.toLocaleString('ru-RU') }} ₽
+                  {{ item.amount > 0 ? '+' : '' }}{{ formatMoney(item.amount) }}
                 </span>
               </td>
               <td class="text-right whitespace-nowrap">
@@ -168,7 +169,7 @@ const calendarDays = computed(() => {
               </td>
               <td class="text-right whitespace-nowrap">
                 <span :class="['font-num font-bold text-xs', isOverdraftActive ? 'text-[#01A53D]' : 'text-alfa-red']">
-                  {{ isOverdraftActive ? '+420 000 ₽' : currentDeficitSum.toLocaleString('ru-RU') + ' ₽' }}
+                  {{ isOverdraftActive ? '+420 000 ₽' : formatMoney(currentDeficitSum) }}
                 </span>
               </td>
               <td class="text-right whitespace-nowrap">
@@ -208,7 +209,7 @@ const calendarDays = computed(() => {
     <div class="payment-calendar__footer">
       <div class="text-xs text-alfa-slate">
         Всего плановых операций: <strong>{{ calendarStats.count }}</strong> на сумму
-        <strong>{{ calendarStats.total.toLocaleString('ru-RU') }} ₽</strong>
+        <strong>{{ formatMoney(calendarStats.total) }}</strong>
       </div>
       <button @click="exportCalendarCsv" class="btn-export">
         Выгрузить реестр в Excel →

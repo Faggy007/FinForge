@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { api } from '../api'
+import type { Counterparty, DataSource } from '../types'
+import { maskAccountNumber } from '../utils/formatters'
 import { useCabinetState } from '../composables/useCabinetState'
 
 const { companyData, balancesData, toast, syncWithBackend, lastSyncTime, isLoading } = useCabinetState()
@@ -21,19 +23,12 @@ const orgForm = ref({
   bankName: companyData.value.bankName || 'АО «АЛЬФА-БАНК»'
 })
 
-type Counterparty = { id: string; name: string; inn: string; role: string; note: string }
-type DataSource = { id: string; code?: string; name: string; meta: string; status: string; detail: string }
 
 const counterparties = ref<Counterparty[]>([])
 const newCp = ref({ name: '', inn: '', role: 'Поставщик', note: '' })
 const dataSources = ref<DataSource[]>([])
 
-const accountShort = computed(() => {
-  const acc = companyData.value.accountNumber || orgForm.value.accountNumber || ''
-  if (!acc) return '—'
-  if (acc.includes('•')) return acc
-  return acc.length > 8 ? `•••• ${acc.slice(-4)}` : acc
-})
+const accountShort = computed(() => maskAccountNumber(companyData.value.accountNumber || orgForm.value.accountNumber))
 
 async function loadProfileExtras() {
   profileLoading.value = true

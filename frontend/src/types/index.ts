@@ -29,3 +29,99 @@ export interface FeedEvent {
   categories: string[]
   productCost?: string
 }
+
+export interface BankAccount {
+  id: string
+  name: string
+  maskedNumber: string
+  bankName?: string
+  balance: number
+  currency: string
+  isPrimary?: boolean
+}
+
+export interface BalancesData {
+  total: number
+  currency: string
+  monthDelta: number
+  accounts: BankAccount[]
+}
+
+export interface CompanyData {
+  id: string
+  name: string
+  inn: string
+  kpp?: string
+  ogrn?: string
+  industry?: any
+  businessAgeMonths?: number
+  legalStatus?: string
+  ceo?: string
+  accountNumber?: string
+  bankName?: string
+}
+
+export interface CashFlowSummary {
+  potentialIncome: number
+  potentialExpense: number
+  potentialIncomeCount: number
+  mandatoryExpenseCount: number
+  currentDeficitSum?: number
+}
+
+export interface ReserveData {
+  amount: number
+  recommendedAmount: number
+  coverageMonths: number
+  status: string
+}
+
+export interface ForecastPoint {
+  date: string
+  balance: number
+}
+
+export interface ForecastDriver {
+  eventId: string
+  date: string
+  impact: number
+  title: string
+}
+
+export interface ForecastData {
+  alarmLevel: string
+  horizonDays: number
+  minimumBalance: number
+  minimumBalanceDate: string
+  cashGapAmount?: number
+  cashGapDate?: string
+  recommendedReserve?: number
+  summary: string
+  points: ForecastPoint[]
+  drivers?: ForecastDriver[]
+  limitations: string[]
+}
+
+export interface Counterparty {
+  id: string
+  name: string
+  inn: string
+  role: string
+  note: string
+}
+
+export interface DataSource {
+  id: string
+  code?: string
+  name: string
+  meta: string
+  status: string
+  detail: string
+}
+
+export interface ScoringFactor {
+  name: string
+  score: number
+  maxScore?: number
+  comment?: string
+}

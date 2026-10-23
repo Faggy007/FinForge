@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useCabinetState } from '../composables/useCabinetState'
 
 const {
@@ -12,10 +13,10 @@ const {
   formatMoney
 } = useCabinetState()
 
-const headerBalance = () => {
+const headerBalance = computed(() => {
   const base = Number(balancesData.value.total || 0)
   return formatMoney(isOverdraftActive.value ? base + overdraftAmount.value : base)
-}
+})
 </script>
 
 <template>
@@ -83,7 +84,7 @@ const headerBalance = () => {
           <div class="user-account">
             <span>{{ companyData.name || 'Компания' }}</span>
             <span class="account-divider">|</span>
-            <span class="account-balance">{{ headerBalance() }}</span>
+            <span class="account-balance">{{ headerBalance }}</span>
           </div>
         </div>
         <div class="avatar">

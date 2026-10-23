@@ -81,7 +81,6 @@ function updateChart() {
     if (isOverdraftActive.value) odVal += overdraftAmount.value
     if (isFactored.value) odVal += 600000
     if (isPaymentSplit.value && i >= 0) {
-      // разбивка уже учтена в API после PATCH; доп. визуальный буфер не нужен
     }
     return odVal
   })
