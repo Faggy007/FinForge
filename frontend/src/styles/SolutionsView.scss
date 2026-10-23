@@ -42,27 +42,41 @@
       align-items: center;
       gap: 12px;
       align-self: flex-start;
+      flex-wrap: wrap;
 
       @media (min-width: 1024px) {
         align-self: center;
+        flex-wrap: nowrap;
       }
     }
 
     &-toggle {
-      display: flex;
+      display: inline-flex;
       align-items: center;
+      height: 36px;
       background: $alfa-bg-muted;
       padding: 3px;
       border-radius: $radius-10;
       border: 1px solid transparent;
-      font-size: 12px;
+      box-sizing: border-box;
+      flex-shrink: 0;
 
       button {
-        padding: 6px 14px;
+        flex: 1 1 0;
+        min-width: 180px;
+        height: 30px;
+        padding: 0 16px;
         border-radius: $radius-8;
         font-weight: 500;
         font-family: $font-styrene;
         font-feature-settings: 'ss01';
+        font-size: 13px;
+        line-height: 1;
+        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
         transition: all $transition-fast;
         color: $alfa-slate;
         cursor: pointer;
@@ -78,6 +92,41 @@
           color: $alfa-dark-text;
           box-shadow: $shadow-xs;
         }
+      }
+    }
+
+    &-btn-back {
+      height: 36px;
+      min-height: 36px;
+      padding: 0 16px;
+      border-radius: $radius-10;
+      font-weight: 500;
+      font-size: 13px;
+      line-height: 1;
+      font-family: $font-styrene;
+      font-feature-settings: 'ss01';
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: $alfa-bg-muted;
+      color: $alfa-dark-text;
+      border: 1px solid transparent;
+      cursor: pointer;
+      user-select: none;
+      box-sizing: border-box;
+      flex-shrink: 0;
+      transition: all $transition-fast;
+
+      &:hover {
+        background: $alfa-border;
+        color: $alfa-dark-text;
+      }
+
+      &:active {
+        background: $alfa-border-hover;
+        transform: scale(0.98);
       }
     }
   }

@@ -82,7 +82,7 @@ async function selectGrowthCredit() {
             </button>
           </div>
 
-          <button @click="activeTab = 'radar'" class="btn-alfa-secondary text-xs">
+          <button @click="activeTab = 'radar'" class="solutions-view__header-btn-back">
             ← К дашборду
           </button>
         </div>
