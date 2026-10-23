@@ -162,6 +162,39 @@ export const api = {
     return request<{ items: any[] }>(`/cash-flow/events${query}`)
   },
 
+  async getCashFlowMatchCandidates(eventId: string) {
+    return request<{ event: any; items: any[] }>(`/cash-flow/events/${eventId}/match-candidates`)
+  },
+
+  async matchCashFlowEvent(eventId: string, transactionId: string, matchedAmount?: number) {
+    return request(`/cash-flow/events/${eventId}/matches`, {
+      method: 'POST',
+      body: JSON.stringify({ transactionId, matchedAmount }),
+    })
+  },
+
+  async getSimulationScenarios() {
+    return request<{ items: any[] }>('/cash-flow/simulation/scenarios')
+  },
+
+  async getSimulationClock() {
+    return request<{ currentDate: string }>('/cash-flow/simulation/clock')
+  },
+
+  async setSimulationClock(currentDate: string) {
+    return request<{ previousDate: string; currentDate: string }>('/cash-flow/simulation/clock', {
+      method: 'PUT',
+      body: JSON.stringify({ currentDate }),
+    })
+  },
+
+  async runSimulation(payload: Record<string, any>) {
+    return request<any>('/cash-flow/simulation/run', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    })
+  },
+
   async addCashFlowEvent(payload: {
     title: string
     amount: number

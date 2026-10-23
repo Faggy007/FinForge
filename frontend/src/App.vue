@@ -19,6 +19,7 @@ import ExpressSignModal from './components/ExpressSignModal.vue'
 import AdjustModal from './components/AdjustModal.vue'
 import EventDialogModal from './components/EventDialogModal.vue'
 import Toast from './components/Toast.vue'
+import SimulationModal from './components/SimulationModal.vue'
 
 const { activeTab } = useCabinetState()
 
@@ -72,6 +73,12 @@ function setTab(tab: Tab) {
             Операции
           </button>
           <button
+            @click="setTab('simulation')"
+            :class="['fin-app__subnav-tab', activeTab === 'simulation' && 'fin-app__subnav-tab--active']"
+          >
+            Симуляция
+          </button>
+          <button
             @click="setTab('solutions')"
             :class="['fin-app__subnav-tab', activeTab === 'solutions' && 'fin-app__subnav-tab--active']"
           >
@@ -113,6 +120,7 @@ function setTab(tab: Tab) {
     <ExpressSignModal />
     <AdjustModal />
     <EventDialogModal />
+    <SimulationModal v-if="activeTab === 'simulation'" />
     <Toast />
   </div>
 </template>

@@ -1,5 +1,5 @@
 export type Scenario = 'gap' | 'growth' | 'stable'
-export type Tab = 'radar' | 'transactions' | 'solutions' | 'application' | 'conveyor' | 'feed' | 'profile'
+export type Tab = 'radar' | 'transactions' | 'simulation' | 'solutions' | 'application' | 'conveyor' | 'feed' | 'profile'
 export type Horizon = 30 | 60 | 90
 export type StressLevel = 0 | -10 | -20
 

@@ -220,6 +220,8 @@ def rebuild_recurring_calendar_events(
                 event = CalendarEvent(id=event_id)
                 db.add(event)
                 created += 1
+                event.match_status = "POTENTIAL"
+                event.matched_amount = 0
             event.organization_id = organization_id
             event.date = event_date.isoformat()
             event.type = "EXPENSE"
@@ -231,8 +233,6 @@ def rebuild_recurring_calendar_events(
             event.financial_layer = "POTENTIAL_EXPENSE"
             event.requirement = "MANDATORY"
             event.flexibility = "FIXED"
-            event.match_status = "POTENTIAL"
-            event.matched_amount = 0
             event.recurrence_template_id = f"template-{category.lower()}-{day}"
 
     existing_patterns = list(

@@ -1,142 +1,143 @@
 from __future__ import annotations
 
-import json
 from uuid import uuid4
+from datetime import date
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from app.adapters.product_catalog import ProductCatalogClient, ProductCatalogError
-from app.config import settings
-from app.db.models import FinancingSelection, FinancingSimulation
+from app.db.models import CalendarEvent, LedgerTransaction
 from app.deps import BankContext
-from app.services.dashboard_service import build_dashboard
+from app.services import event_service
+from app.config import settings
 
 
-def _err(code: str, message: str, ctx: BankContext, status: int = 400) -> HTTPException:
-    return HTTPException(
-        status_code=status,
-        detail={
-            "code": code,
-            "message": message,
-            "details": [],
-            "correlationId": ctx.correlation_id,
-        },
-    )
+SCENARIOS = {
+    "contract": {
+        "name": "Оплата по договору",
+        "type": "INCOME",
+        "direction": "CREDIT",
+        "category": "REVENUE",
+        "amount": 1_200_000,
+        "title": "Оплата по договору поставки",
+        "counterpartyName": "ООО ДомПроект",
+        "reference": "Договор №128",
+        "bindingFields": ["Номер договора", "Контрагент", "Сумма", "Дата"],
+    },
+    "loan": {
+        "name": "Платёж по кредиту",
+        "type": "EXPENSE",
+        "direction": "DEBIT",
+        "category": "LOAN_PAYMENT",
+        "amount": 40_000,
+        "title": "Ежемесячный платёж по кредиту",
+        "counterpartyName": "АО Альфа-Банк",
+        "reference": "Кредитный договор №КР-2025-041",
+        "bindingFields": ["Номер кредитного договора", "Банк", "Сумма", "Дата"],
+    },
+    "tax": {
+        "name": "Налоговый платёж",
+        "type": "EXPENSE",
+        "direction": "DEBIT",
+        "category": "TAX",
+        "amount": 280_000,
+        "title": "Единый налоговый платёж",
+        "counterpartyName": "ФНС России",
+        "reference": "ЕНП за октябрь 2026",
+        "bindingFields": ["Налоговый период", "Получатель", "Сумма", "Дата"],
+    },
+    "salary": {
+        "name": "Заработная плата",
+        "type": "EXPENSE",
+        "direction": "DEBIT",
+        "category": "SALARY",
+        "amount": 420_000,
+        "title": "Выплата заработной платы",
+        "counterpartyName": "Сотрудники организации",
+        "reference": "Зарплатный реестр №ЗП-1026",
+        "bindingFields": ["Номер реестра", "Получатель", "Сумма", "Дата"],
+    },
+}
 
 
-def create_simulation(db: Session, ctx: BankContext, payload: dict) -> dict:
-    amount = int(payload.get("amount") or 0)
-    term_months = int(payload.get("termMonths") or 1)
-    product_code = payload.get("productCode")
-    option_id = payload.get("optionId")
-    selection_id = payload.get("selectionId")
-    desired_date = payload.get("desiredDisbursementDate") or settings.as_of_date
+def list_scenarios() -> dict:
+    return {"items": [{"id": key, **value} for key, value in SCENARIOS.items()]}
 
-    product_name = payload.get("productName") or product_code or "Финансирование"
-    quote_id = payload.get("quoteId")
 
-    if option_id and selection_id:
-        selection = db.get(FinancingSelection, selection_id)
-        if selection and selection.organization_id == ctx.organization_id:
-            options = json.loads(selection.options_json or "[]")
-            match = next((o for o in options if o.get("optionId") == option_id), None)
-            if match:
-                product_code = match.get("productCode")
-                product_name = match.get("productName") or product_code
-                amount = int(match.get("suggestedAmount") or amount)
-                term_months = int(match.get("termMonths") or term_months)
-                quote_id = match.get("quoteId") or quote_id
+def get_clock() -> dict:
+    return {"currentDate": settings.as_of_date}
 
-    if not product_code or amount <= 0:
-        raise _err("INVALID_SIMULATION", "Нужны productCode/optionId и amount", ctx)
 
-    if not quote_id:
-        client = ProductCatalogClient()
-        try:
-            quote = client.create_quote(
-                ctx.user_id,
-                ctx.correlation_id,
-                organization_id=ctx.organization_id,
-                product_code=product_code,
-                purpose=payload.get("purpose") or "CASH_GAP",
-                requested_amount=amount,
-                term_months=max(term_months, 1),
-                calculation_date=settings.as_of_date,
-            )
-            quote_id = quote.get("quoteId")
-            rate = float(quote.get("estimatedRate") or 0)
-            monthly = int(quote.get("estimatedMonthlyPayment") or 0)
-            cost = max(int(quote.get("estimatedTotalPayment") or 0) - amount, 0)
-        except ProductCatalogError:
-            rate = 22.5
-            monthly = int(amount * 0.02)
-            cost = monthly
-    else:
-        rate = float(payload.get("estimatedAnnualRate") or 22.5)
-        monthly = int(payload.get("estimatedMonthlyPayment") or amount * 0.02)
-        cost = int(payload.get("estimatedCost") or monthly)
+def set_clock(value: str) -> dict:
+    try:
+        selected = date.fromisoformat(value)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Некорректная дата симуляции") from exc
+    previous = settings.as_of_date
+    settings.as_of_date = selected.isoformat()
+    return {"previousDate": previous, "currentDate": settings.as_of_date}
 
-    before_dash = build_dashboard(db, ctx, forecast_days=60)
-    before = before_dash["forecast"]
 
-    # after: условно добавляем сумму финансирования к минимуму
-    after_min = int(before.get("minimumBalance") or 0) + amount
-    after_alarm = (
-        "READY_FOR_GROWTH"
-        if after_min >= before_dash["reserve"]["recommendedAmount"]
-        else "LOW_RESERVE"
-        if after_min >= 0
-        else "CRITICAL_DEFICIT"
-    )
+def run_scenario(db: Session, ctx: BankContext, payload: dict) -> dict:
+    scenario_id = payload["scenario"]
+    spec = SCENARIOS.get(scenario_id)
+    if spec is None:
+        raise HTTPException(status_code=404, detail="Сценарий симуляции не найден")
 
-    result = {
-        "simulationId": f"sim-{uuid4().hex[:8]}",
-        "productCode": product_code,
-        "productName": product_name,
-        "quoteId": quote_id,
-        "before": {
-            "alarmLevel": before.get("alarmLevel"),
-            "minimumBalance": before.get("minimumBalance"),
-            "minimumBalanceDate": before.get("minimumBalanceDate"),
-            "cashGapAmount": before.get("cashGapAmount"),
-        },
-        "after": {
-            "alarmLevel": after_alarm,
-            "minimumBalance": after_min,
-            "minimumBalanceDate": before.get("minimumBalanceDate"),
-            "newDebt": amount,
-            "estimatedPayment": monthly,
-            "estimatedCost": cost,
-            "estimatedAnnualRate": rate,
-        },
-        "longTermEffects": [
-            "Появится новый долг",
-            "Возникнут процентные расходы",
-            "При задержке поступления задолженность сохранится дольше",
-        ],
-        "stressTest": {
-            "scenario": "EXPECTED_INFLOW_DELAYED_30_DAYS",
-            "minimumBalance": after_min - int(amount * 0.2),
-            "result": "SURVIVES_WITH_LOW_RESERVE" if after_min > 0 else "CRITICAL",
-        },
-        "isPreliminary": True,
-        "desiredDisbursementDate": desired_date,
-        "amount": amount,
-        "termMonths": term_months,
-    }
-
-    row = FinancingSimulation(
-        id=result["simulationId"],
+    amount = payload["amount"]
+    title = payload["title"].strip()
+    counterparty = payload["counterpartyName"].strip()
+    reference = payload["reference"].strip()
+    full_title = " · ".join(part for part in (title, reference) if part)
+    suffix = uuid4().hex[:10]
+    event = CalendarEvent(
+        id=f"simulation-event-{suffix}",
         organization_id=ctx.organization_id,
-        product_code=product_code,
-        product_name=product_name,
+        date=payload["potentialDate"],
+        type=spec["type"],
+        title=full_title,
         amount=amount,
-        term_months=term_months,
-        quote_id=quote_id,
-        option_id=option_id,
-        payload_json=json.dumps(result, ensure_ascii=False),
+        currency="RUB",
+        category=spec["category"],
+        source="USER",
+        financial_layer="POTENTIAL_INCOME" if spec["type"] == "INCOME" else "POTENTIAL_EXPENSE",
+        requirement="MANDATORY" if spec["type"] == "EXPENSE" else "PLANNED",
+        flexibility="FIXED" if scenario_id in {"loan", "tax", "salary"} else "MOVABLE",
+        match_status="POTENTIAL",
+        matched_amount=0,
+        counterparty_name=counterparty,
     )
-    db.add(row)
+    transaction = LedgerTransaction(
+        id=f"simulation-bank-{suffix}",
+        organization_id=ctx.organization_id,
+        account_id="acc-4821",
+        booking_date=payload["bankDate"],
+        direction=spec["direction"],
+        amount=amount,
+        currency="RUB",
+        title=full_title,
+        counterparty_name=counterparty,
+        category=spec["category"],
+        source="BANK_SIMULATION",
+    )
+    db.add_all([event, transaction])
     db.commit()
-    return result
+
+    candidates = event_service.list_match_candidates(db, ctx, event.id)["items"]
+    candidate = next((item for item in candidates if item["transactionId"] == transaction.id), None)
+    matched = False
+    match_result = None
+    if payload.get("autoMatch") and candidate and candidate["recommended"]:
+        match_result = event_service.match_event(
+            db, ctx, event.id, {"transactionId": transaction.id}
+        )
+        matched = True
+
+    return {
+        "scenario": scenario_id,
+        "potential": event_service.serialize_event(event),
+        "transaction": event_service._serialize_transaction(transaction),
+        "candidate": candidate,
+        "autoMatched": matched,
+        "match": match_result,
+    }

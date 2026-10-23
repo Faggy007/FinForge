@@ -442,6 +442,8 @@ def upsert_loan_schedule_events(
             if event is None:
                 event = CalendarEvent(id=event_id)
                 db.add(event)
+                event.match_status = "POTENTIAL"
+                event.matched_amount = 0
             event.organization_id = organization_id
             event.date = payment_date
             event.type = "EXPENSE"
@@ -453,7 +455,6 @@ def upsert_loan_schedule_events(
             event.financial_layer = "POTENTIAL_EXPENSE"
             event.requirement = "MANDATORY"
             event.flexibility = "FIXED"
-            event.match_status = "POTENTIAL"
             event.counterparty_name = lender
 
     obsolete = list(
