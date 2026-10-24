@@ -58,7 +58,7 @@ export interface CompanyData {
   inn: string
   kpp?: string
   ogrn?: string
-  industry?: any
+  industry?: string | { name?: string; title?: string }
   businessAgeMonths?: number
   legalStatus?: string
   ceo?: string
@@ -129,4 +129,9 @@ export interface ScoringFactor {
   score: number
   maxScore?: number
   comment?: string
+}
+
+export interface NavTabItem {
+  id: Tab
+  label: string
 }

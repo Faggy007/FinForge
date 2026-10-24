@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent } from 'vue'
 import { useCabinetState } from './composables/useCabinetState'
-import type { Tab } from './types'
+import type { Tab, NavTabItem } from './types'
 
 import Sidebar from './components/Sidebar.vue'
 import Header from './components/Header.vue'
@@ -20,6 +20,17 @@ const ExpressSignModal = defineAsyncComponent(() => import('./components/Express
 const AdjustModal = defineAsyncComponent(() => import('./components/AdjustModal.vue'))
 const EventDialogModal = defineAsyncComponent(() => import('./components/EventDialogModal.vue'))
 const SimulationModal = defineAsyncComponent(() => import('./components/SimulationModal.vue'))
+
+const navTabs: readonly NavTabItem[] = [
+  { id: 'radar', label: 'Радар' },
+  { id: 'transactions', label: 'Операции' },
+  { id: 'simulation', label: 'Симуляция' },
+  { id: 'solutions', label: 'Решения' },
+  { id: 'application', label: 'Заявка' },
+  { id: 'conveyor', label: 'Скоркарта' },
+  { id: 'feed', label: 'События' },
+  { id: 'profile', label: 'Профиль' },
+]
 
 const { activeTab, showExpressModal, showAdjustModal, showEventDialog } = useCabinetState()
 
@@ -61,52 +72,12 @@ function setTab(tab: Tab) {
       <div class="lg:hidden fin-app__subnav">
         <nav class="fin-app__subnav-inner">
           <button
-            @click="setTab('radar')"
-            :class="['fin-app__subnav-tab', activeTab === 'radar' && 'fin-app__subnav-tab--active']"
+            v-for="t in navTabs"
+            :key="t.id"
+            @click="setTab(t.id)"
+            :class="['fin-app__subnav-tab', activeTab === t.id && 'fin-app__subnav-tab--active']"
           >
-            Радар
-          </button>
-          <button
-            @click="setTab('transactions')"
-            :class="['fin-app__subnav-tab', activeTab === 'transactions' && 'fin-app__subnav-tab--active']"
-          >
-            Операции
-          </button>
-          <button
-            @click="setTab('simulation')"
-            :class="['fin-app__subnav-tab', activeTab === 'simulation' && 'fin-app__subnav-tab--active']"
-          >
-            Симуляция
-          </button>
-          <button
-            @click="setTab('solutions')"
-            :class="['fin-app__subnav-tab', activeTab === 'solutions' && 'fin-app__subnav-tab--active']"
-          >
-            Решения
-          </button>
-          <button
-            @click="setTab('application')"
-            :class="['fin-app__subnav-tab', activeTab === 'application' && 'fin-app__subnav-tab--active']"
-          >
-            Заявка
-          </button>
-          <button
-            @click="setTab('conveyor')"
-            :class="['fin-app__subnav-tab', activeTab === 'conveyor' && 'fin-app__subnav-tab--active']"
-          >
-            Скоркарта
-          </button>
-          <button
-            @click="setTab('feed')"
-            :class="['fin-app__subnav-tab', activeTab === 'feed' && 'fin-app__subnav-tab--active']"
-          >
-            События
-          </button>
-          <button
-            @click="setTab('profile')"
-            :class="['fin-app__subnav-tab', activeTab === 'profile' && 'fin-app__subnav-tab--active']"
-          >
-            Профиль
+            {{ t.label }}
           </button>
         </nav>
       </div>

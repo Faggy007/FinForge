@@ -21,6 +21,18 @@ const userName = computed(() => {
   return parts.length >= 2 ? parts[1] : parts[0]
 })
 
+const userFullName = computed(() => companyData.value.ceo || 'Алексей Соколов')
+
+const userInitials = computed(() => {
+  const ceo = companyData.value.ceo
+  if (!ceo) return 'АС'
+  const parts = ceo.trim().split(/\s+/)
+  if (parts.length >= 2) {
+    return `${parts[1][0] || ''}${parts[0][0] || ''}`.toUpperCase()
+  }
+  return ceo.slice(0, 2).toUpperCase()
+})
+
 const showNotifications = ref(false)
 
 const notifications = computed(() => {
@@ -54,7 +66,7 @@ function openAllEvents() {
   showNotifications.value = false
 }
 
-function handleNotificationClick(item: any) {
+function handleNotificationClick(_item: any) {
   activeTab.value = 'feed'
   showNotifications.value = false
 }
@@ -73,7 +85,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('click', handleDocumentClick)
 })
-
 </script>
 
 <template>
@@ -142,7 +153,7 @@ onBeforeUnmount(() => {
       >
         <div class="user-info">
           <div class="flex items-center justify-end gap-1.5">
-            <span class="user-name">Алексей Соколов</span>
+            <span class="user-name">{{ userFullName }}</span>
             <span class="user-role hidden sm:inline">Владелец</span>
           </div>
           <div class="user-account">
@@ -152,7 +163,7 @@ onBeforeUnmount(() => {
           </div>
         </div>
         <div class="avatar">
-          АС
+          {{ userInitials }}
         </div>
       </button>
     </div>

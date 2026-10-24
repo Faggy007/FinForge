@@ -1,20 +1,18 @@
-function getCorrelationId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID()
-  }
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0
-    const v = c === 'x' ? r : (r & 0x3) | 0x8
-    return v.toString(16)
-  })
-}
+import type {
+  BalancesData,
+  CashFlowSummary,
+  CompanyData,
+  ForecastData,
+  ReserveData,
+} from '../types'
+import { safeRandomUUID } from '../utils/formatters'
 
 const BASE_URL = '/api'
 
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const headers = {
     'Content-Type': 'application/json',
-    'X-Correlation-Id': getCorrelationId(),
+    'X-Correlation-Id': safeRandomUUID(),
     ...(options.headers || {}),
   }
 
@@ -37,59 +35,11 @@ export interface DashboardData {
     status: string
     lastSyncAt: string
   }
-  company: {
-    id: string
-    name: string
-    inn: string
-    kpp?: string
-    ogrn?: string
-    industry?: any
-    businessAgeMonths?: number
-    legalStatus?: string
-    ceo?: string
-    accountNumber?: string
-    bankName?: string
-  }
-  balances: {
-    total: number
-    currency: string
-    monthDelta: number
-    accounts: Array<{
-      id: string
-      name: string
-      maskedNumber: string
-      bankName?: string
-      balance: number
-      currency: string
-      isPrimary?: boolean
-    }>
-  }
-  cashFlowSummary: {
-    potentialIncome: number
-    potentialExpense: number
-    potentialIncomeCount: number
-    mandatoryExpenseCount: number
-    currentDeficitSum?: number
-  }
-  reserve: {
-    amount: number
-    recommendedAmount: number
-    coverageMonths: number
-    status: string
-  }
-  forecast: {
-    alarmLevel: string
-    horizonDays: number
-    minimumBalance: number
-    minimumBalanceDate: string
-    cashGapAmount?: number
-    cashGapDate?: string
-    recommendedReserve?: number
-    summary: string
-    points: Array<{ date: string; balance: number }>
-    drivers?: Array<{ eventId: string; date: string; impact: number; title: string }>
-    limitations: string[]
-  }
+  company: CompanyData
+  balances: BalancesData
+  cashFlowSummary: CashFlowSummary
+  reserve: ReserveData
+  forecast: ForecastData
   upcomingEvents: Array<{
     id: string
     name?: string
@@ -291,7 +241,7 @@ export const api = {
   async createSimulation(payload: Record<string, any>) {
     return request<any>('/financing/simulations', {
       method: 'POST',
-      headers: { 'Idempotency-Key': crypto.randomUUID() },
+      headers: { 'Idempotency-Key': safeRandomUUID() },
       body: JSON.stringify(payload),
     })
   },
@@ -299,7 +249,7 @@ export const api = {
   async createDraft(payload: Record<string, any>) {
     return request<any>('/loan-applications/drafts', {
       method: 'POST',
-      headers: { 'Idempotency-Key': crypto.randomUUID() },
+      headers: { 'Idempotency-Key': safeRandomUUID() },
       body: JSON.stringify(payload),
     })
   },
@@ -330,7 +280,7 @@ export const api = {
   async acceptConsent(applicationId: string) {
     return request(`/loan-applications/${applicationId}/consents`, {
       method: 'POST',
-      headers: { 'Idempotency-Key': crypto.randomUUID() },
+      headers: { 'Idempotency-Key': safeRandomUUID() },
       body: JSON.stringify({ type: 'CREDIT_BUREAU_REQUEST', accepted: true }),
     })
   },
@@ -342,7 +292,7 @@ export const api = {
   async submitApplication(applicationId: string) {
     return request(`/loan-applications/${applicationId}/submit`, {
       method: 'POST',
-      headers: { 'Idempotency-Key': crypto.randomUUID() },
+      headers: { 'Idempotency-Key': safeRandomUUID() },
     })
   },
 
@@ -353,7 +303,7 @@ export const api = {
   async signApplication(applicationId: string) {
     return request(`/loan-applications/${applicationId}/sign`, {
       method: 'POST',
-      headers: { 'Idempotency-Key': crypto.randomUUID() },
+      headers: { 'Idempotency-Key': safeRandomUUID() },
     })
   },
 

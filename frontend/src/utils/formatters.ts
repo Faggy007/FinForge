@@ -43,9 +43,26 @@ function parseIsoParts(isoDate: string): [number, number, number] | null {
   return [y, m, d]
 }
 
+export function safeRandomUUID(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0
+    const v = c === 'x' ? r : (r & 0x3) | 0x8
+    return v.toString(16)
+  })
+}
+
 export function formatMoney(val: number | null | undefined): string {
   const num = Number(val ?? 0)
   return `${currencyFormatter.format(Math.round(num))} ₽`
+}
+
+export function formatSignedMoney(val: number | null | undefined): string {
+  const num = Number(val ?? 0)
+  const sign = num > 0 ? '+' : num < 0 ? '−' : ''
+  return `${sign}${currencyFormatter.format(Math.round(Math.abs(num)))} ₽`
 }
 
 export function formatMoneyExact(val: number | null | undefined): string {

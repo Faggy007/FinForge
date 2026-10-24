@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useCabinetState } from '../composables/useCabinetState'
+import { formatEventDate } from '../utils/formatters'
 
 const {
   activeTab,
@@ -33,10 +34,7 @@ const gapAmount = computed(() => {
 
 const gapDateLabel = computed(() => {
   const raw = forecastData.value.minimumBalanceDate || forecastData.value.cashGapDate
-  if (!raw || !String(raw).includes('-')) return '—'
-  const parts = String(raw).split('-')
-  const months = ['', 'янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек']
-  return `${parseInt(parts[2], 10)} ${months[parseInt(parts[1], 10)] || parts[1]}`
+  return formatEventDate(raw) || '—'
 })
 
 const incomeTotal = computed(() => Number(cashFlowSummary.value.potentialIncome || 0))
@@ -98,7 +96,7 @@ const incomeCount = computed(() => Number(cashFlowSummary.value.potentialIncomeC
         </div>
         <div class="card-footer">
           <span class="risk-summary text-xs text-alfa-slate">
-            {{ forecastData.summary || 'Прогноз по банковским данным и платежному календарю' }}
+            {{ forecastData.summary || 'Прогноз по банковским данным и платёжному календарю' }}
           </span>
           <button type="button" class="risk-action" @click="activeTab = 'solutions'">
             {{ gapAmount < 0 ? 'Подобрать решение банка' : 'Посмотреть предложения' }}
@@ -128,7 +126,7 @@ const incomeCount = computed(() => Number(cashFlowSummary.value.potentialIncomeC
         </div>
         <div class="card-footer">
           <span class="text-xs text-alfa-slate">
-            Потенциальный слой платежного календаря
+            Потенциальный слой платёжного календаря
           </span>
         </div>
       </template>
