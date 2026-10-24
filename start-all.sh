@@ -71,7 +71,7 @@ echo "✓ Backend  http://127.0.0.1:8000"
 
 (
   cd "$ROOT/frontend"
-  nohup npm run dev -- --host 127.0.0.1 --port 5173 \
+  nohup ./node_modules/.bin/vite --host 127.0.0.1 --port 5173 </dev/null \
     >"$LOG_DIR/frontend.log" 2>&1 &
   echo $! >"$LOG_DIR/frontend.pid"
 )
