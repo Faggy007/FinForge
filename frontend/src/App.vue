@@ -1,27 +1,27 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
 import { useCabinetState } from './composables/useCabinetState'
 import type { Tab } from './types'
 
 import Sidebar from './components/Sidebar.vue'
 import Header from './components/Header.vue'
 import ProactiveBanner from './components/ProactiveBanner.vue'
-
 import RadarView from './views/RadarView.vue'
-import TransactionsView from './views/TransactionsView.vue'
-import SolutionsView from './views/FinancingOptionsView.vue'
-import ApplicationView from './views/ApplicationView.vue'
-import ConveyorView from './views/ConveyorView.vue'
-import FeedView from './views/FeedView.vue'
-import ProfileView from './views/ProfileView.vue'
-
-import ExpressSignModal from './components/ExpressSignModal.vue'
-import AdjustModal from './components/AdjustModal.vue'
-import EventDialogModal from './components/EventDialogModal.vue'
 import Toast from './components/Toast.vue'
-import SimulationModal from './components/SimulationModal.vue'
 
-const { activeTab } = useCabinetState()
+const TransactionsView = defineAsyncComponent(() => import('./views/TransactionsView.vue'))
+const SolutionsView = defineAsyncComponent(() => import('./views/FinancingOptionsView.vue'))
+const ApplicationView = defineAsyncComponent(() => import('./views/ApplicationView.vue'))
+const ConveyorView = defineAsyncComponent(() => import('./views/ConveyorView.vue'))
+const FeedView = defineAsyncComponent(() => import('./views/FeedView.vue'))
+const ProfileView = defineAsyncComponent(() => import('./views/ProfileView.vue'))
+
+const ExpressSignModal = defineAsyncComponent(() => import('./components/ExpressSignModal.vue'))
+const AdjustModal = defineAsyncComponent(() => import('./components/AdjustModal.vue'))
+const EventDialogModal = defineAsyncComponent(() => import('./components/EventDialogModal.vue'))
+const SimulationModal = defineAsyncComponent(() => import('./components/SimulationModal.vue'))
+
+const { activeTab, showExpressModal, showAdjustModal, showEventDialog } = useCabinetState()
 
 const currentView = computed(() => {
   switch (activeTab.value) {
@@ -117,9 +117,9 @@ function setTab(tab: Tab) {
       </main>
     </div>
 
-    <ExpressSignModal />
-    <AdjustModal />
-    <EventDialogModal />
+    <ExpressSignModal v-if="showExpressModal" />
+    <AdjustModal v-if="showAdjustModal" />
+    <EventDialogModal v-if="showEventDialog" />
     <SimulationModal v-if="activeTab === 'simulation'" />
     <Toast />
   </div>

@@ -304,7 +304,10 @@ export function useCabinetState() {
     toast(`Горизонт прогноза изменён: ${days} дней`)
     try {
       await refreshDashboard()
-    } catch {}
+    } catch (err) {
+      console.error(err)
+      toast('Не удалось пересчитать прогноз на выбранный горизонт')
+    }
   }
 
   async function applyStressLevel(lvl: StressLevel) {
@@ -312,7 +315,10 @@ export function useCabinetState() {
     analytics.track('stress_level_adjusted', { stressPercent: lvl })
     try {
       await refreshForecastOnly()
-    } catch {}
+    } catch (err) {
+      console.error(err)
+      toast('Не удалось применить стресс-сценарий')
+    }
   }
 
   async function toggleSplit() {
@@ -332,7 +338,10 @@ export function useCabinetState() {
         date: next ? '2026-11-15' : '2026-10-28',
       })
       await refreshDashboard()
-    } catch {}
+    } catch (err) {
+      console.error(err)
+      toast('Не удалось обновить дату платежа поставщику')
+    }
   }
 
   async function toggleFactoring() {
@@ -359,7 +368,10 @@ export function useCabinetState() {
         date: next ? '2026-11-15' : '2026-10-28',
       })
       await refreshDashboard()
-    } catch {}
+    } catch (err) {
+      console.error(err)
+      toast('Не удалось обновить факторинговые операции')
+    }
   }
 
   async function startExpressApplication() {
@@ -502,8 +514,7 @@ export function useCabinetState() {
   }
 
   async function addPayment(name: string, amount: number, type: 'income' | 'expense', date: string) {
-    toast(`${type === 'income' ? 'Поступление' : 'Расход'} (${formatMoney(amount)}) добавлен. Прогноз пересчитан`)
-
+    isLoading.value = true
     try {
       await api.addCashFlowEvent({
         title: name,
@@ -512,16 +523,12 @@ export function useCabinetState() {
         date,
       })
       await refreshDashboard()
-    } catch {
-      const formattedDate = date.includes('-') ? date.slice(5) : date
-      payments.value.unshift({
-        id: 'custom-' + Date.now(),
-        name,
-        subtitle: 'Внесено локально',
-        date: formattedDate,
-        amount: type === 'income' ? Math.abs(amount) : -Math.abs(amount),
-        type,
-      })
+      toast(`${type === 'income' ? 'Поступление' : 'Расход'} (${formatMoney(amount)}) добавлен. Прогноз пересчитан`)
+    } catch (err) {
+      console.error(err)
+      toast('Не удалось сохранить операцию на сервере')
+    } finally {
+      isLoading.value = false
     }
   }
 

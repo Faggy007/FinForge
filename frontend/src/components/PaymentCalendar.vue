@@ -184,24 +184,24 @@ const calendarDays = computed(() => {
               :class="['payment-table__peak-row', isOverdraftActive ? 'peak-resolved' : 'peak-danger']"
             >
               <td class="font-num text-xs font-bold whitespace-nowrap">
-                03 ноя
+                {{ item.date || '05 ноя' }}
               </td>
               <td>
                 <div>
                   <span class="font-semibold text-xs">
-                    {{ isOverdraftActive ? 'Кассовый разрыв ликвидирован овердрафтом' : 'Прогнозируемый кассовый дефицит (пик выплат)' }}
+                    {{ item.name || (isOverdraftActive ? 'Кассовый разрыв ликвидирован овердрафтом' : 'Прогнозируемый кассовый дефицит (пик выплат)') }}
                   </span>
                 </div>
                 <div class="text-[11px] text-alfa-slate mt-0.5">
-                  {{ isOverdraftActive ? 'Платежи ООО «СеверСталь» и ЕНП защищены от срыва' : 'Списания за металл (1.24 млн ₽) + ЕНП (420 тыс ₽) превышают остаток' }}
+                  {{ item.subtitle || (isOverdraftActive ? 'Платежи защищены от срыва' : 'Обязательные расходы превышают остаток') }}
                 </div>
               </td>
               <td class="hidden sm:table-cell text-xs text-alfa-slate">
-                <span class="source-tag">1С + Налоговая</span>
+                <span class="source-tag">{{ item.source || 'Прогноз' }}</span>
               </td>
               <td class="text-right whitespace-nowrap">
                 <span :class="['font-num font-bold text-xs', isOverdraftActive ? 'text-[#01A53D]' : 'text-alfa-red']">
-                  {{ isOverdraftActive ? '+420 000 ₽' : formatMoney(currentDeficitSum) }}
+                  {{ isOverdraftActive ? '+420 000 ₽' : formatMoney(item.amount || currentDeficitSum) }}
                 </span>
               </td>
               <td class="text-right whitespace-nowrap">

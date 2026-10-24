@@ -1,9 +1,20 @@
+function getCorrelationId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0
+    const v = c === 'x' ? r : (r & 0x3) | 0x8
+    return v.toString(16)
+  })
+}
+
 const BASE_URL = '/api'
 
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const headers = {
     'Content-Type': 'application/json',
-    'X-Correlation-Id': '7ab91e41-14ca-4cc8-a3c6-10479f4660fb',
+    'X-Correlation-Id': getCorrelationId(),
     ...(options.headers || {}),
   }
 

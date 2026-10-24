@@ -55,13 +55,14 @@ function formatChartLabel(isoDate: string): string {
 function updateChart() {
   if (!canvasRef.value) return
 
-  if (chartInstance) {
-    chartInstance.destroy()
-    chartInstance = null
-  }
-
   const points = (forecastData.value.points || []) as Array<{ date: string; balance: number }>
-  if (!points.length) return
+  if (!points.length) {
+    if (chartInstance) {
+      chartInstance.destroy()
+      chartInstance = null
+    }
+    return
+  }
 
   const dates = points.map((p) => formatChartLabel(p.date))
   const baselineValues = points.map((p) => p.balance)
@@ -74,6 +75,24 @@ function updateChart() {
   const reserve = Number(forecastData.value.recommendedReserve || 0)
   const lineColor = minimum < 0 ? '#EF3124' : minimum < reserve ? '#E8A317' : '#17A94A'
   const fillColor = minimum < 0 ? 'rgba(239, 49, 36, 0.06)' : minimum < reserve ? 'rgba(232, 163, 23, 0.06)' : 'rgba(23, 169, 74, 0.06)'
+
+  if (chartInstance) {
+    chartInstance.data.labels = dates
+    const dataset = chartInstance.data.datasets[0] as any
+    if (dataset) {
+      dataset.data = baselineValues
+      dataset.borderColor = lineColor
+      dataset.backgroundColor = fillColor
+      dataset.pointRadius = (ctx: any) => ctx.dataIndex === gapIndex ? 6 : driverDates.has(points[ctx.dataIndex]?.date) ? 4 : 0
+      dataset.pointBackgroundColor = (ctx: any) => ctx.dataIndex === gapIndex ? '#EF3124' : lineColor
+    }
+    const xScale = chartInstance.options.scales?.x as any
+    if (xScale?.ticks) {
+      xScale.ticks.maxTicksLimit = currentHorizon.value === 90 ? 12 : 10
+    }
+    chartInstance.update()
+    return
+  }
 
   chartInstance = new Chart(canvasRef.value, {
     type: 'line',
