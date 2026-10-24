@@ -6,7 +6,8 @@ const {
   activeTab,
   showExpressModal,
   toggleFactoring,
-  isOverdraftActive
+  isOverdraftActive,
+  feedItems
 } = useCabinetState()
 
 const feedFilter = ref<'all' | 'action' | 'credit' | 'payments'>('all')
@@ -99,9 +100,35 @@ const feedList = ref<FeedItem[]>([
   }
 ])
 
+const displayFeed = computed<FeedItem[]>(() => {
+  if (feedItems.value && feedItems.value.length > 0) {
+    return feedItems.value.map((f) => {
+      const titleLower = (f.title || '').toLowerCase()
+      const isDeficit = titleLower.includes('дефицит') || titleLower.includes('разрыв')
+      const isCredit = titleLower.includes('овердрафт') || titleLower.includes('кредит')
+      const isFactoring = titleLower.includes('факторинг') || titleLower.includes('накладная')
+      const target: FeedItem['actionTarget'] = isCredit ? 'solutions' : isDeficit ? 'express' : isFactoring ? 'factoring' : undefined
+      const cats: Array<'action' | 'credit' | 'payments'> = isCredit ? ['action', 'credit'] : isDeficit ? ['action', 'payments'] : ['payments']
+      return {
+        id: f.id,
+        section: f.dateText || 'События',
+        title: f.title,
+        amount: f.amount,
+        amountColor: isDeficit ? 'text-[#EF3124]' : 'text-[#121213]',
+        time: f.timeText ? (f.dateText ? f.dateText + ', ' + f.timeText : f.timeText) : f.dateText || 'Сегодня',
+        desc: f.desc,
+        categories: cats,
+        actionLabel: target ? 'Узнать подробнее' : undefined,
+        actionTarget: target,
+      }
+    })
+  }
+  return feedList.value
+})
+
 const filteredFeed = computed(() => {
-  if (feedFilter.value === 'all') return feedList.value
-  return feedList.value.filter(item => item.categories.includes(feedFilter.value as any))
+  if (feedFilter.value === 'all') return displayFeed.value
+  return displayFeed.value.filter(item => item.categories.includes(feedFilter.value as any))
 })
 
 const sections = computed(() => {

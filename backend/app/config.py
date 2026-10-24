@@ -9,7 +9,6 @@ class Settings(BaseSettings):
     mocks_base_url: str = "http://127.0.0.1:8001"
     mocks_service_token: str = "demo-service-token"
 
-    # Демо-дата «сегодня» — совпадает с сценариями моков/доки
     as_of_date: str = "2026-10-21"
 
     default_user_id: str = "user-731"
@@ -19,6 +18,8 @@ class Settings(BaseSettings):
     cors_origins: list[str] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
+        "http://localhost:8080",
+        "http://127.0.0.1:8080",
         "http://localhost:8000",
         "http://127.0.0.1:8000",
         "http://localhost",

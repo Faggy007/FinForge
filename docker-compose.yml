@@ -4,6 +4,8 @@ services:
     container_name: finforge-mocks
     ports:
       - "8001:8001"
+    networks:
+      - finforge-net
     healthcheck:
       test:
         [
@@ -31,6 +33,8 @@ services:
       DEFAULT_USER_ID: user-731
     volumes:
       - backend-data:/app/data
+    networks:
+      - finforge-net
     depends_on:
       mocks:
         condition: service_healthy
@@ -52,9 +56,15 @@ services:
     container_name: finforge-frontend
     ports:
       - "8080:80"
+    networks:
+      - finforge-net
     depends_on:
       backend:
         condition: service_healthy
 
 volumes:
   backend-data:
+
+networks:
+  finforge-net:
+    driver: bridge

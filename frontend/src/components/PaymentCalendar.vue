@@ -5,6 +5,8 @@ import { useCabinetState } from '../composables/useCabinetState'
 const {
   payments,
   calendarOperations,
+  balancesData,
+  companyData,
   isOverdraftActive,
   isPaymentSplit,
   isFactored,
@@ -30,14 +32,30 @@ const calendarRows = computed(() => {
   return [...calendarOperations.value].sort((a, b) => (a.rawDate || '').localeCompare(b.rawDate || ''))
 })
 
-const markedDays: Record<number, 'income' | 'expense'> = {
-  4: 'expense',
-  7: 'expense',
-  11: 'income',
-  17: 'expense',
-  25: 'income',
-  28: 'expense'
-}
+const accountMask = computed(() => {
+  const acc = balancesData.value.accounts?.[0]?.maskedNumber || companyData.value.accountNumber || '•4821'
+  return acc.replace('•••• ', '•')
+})
+
+const markedDays = computed<Record<number, 'income' | 'expense'>>(() => {
+  const map: Record<number, 'income' | 'expense'> = {}
+  for (const row of calendarRows.value) {
+    if (row.rawDate) {
+      const day = parseInt(row.rawDate.split('-')[2], 10)
+      if (!isNaN(day)) {
+        map[day] = row.type === 'income' ? 'income' : 'expense'
+      }
+    }
+  }
+  return Object.keys(map).length > 0 ? map : {
+    4: 'expense',
+    7: 'expense',
+    11: 'income',
+    17: 'expense',
+    25: 'income',
+    28: 'expense'
+  }
+})
 
 const calendarDays = computed(() => {
   const cells = []
@@ -50,7 +68,7 @@ const calendarDays = computed(() => {
     })
   }
   for (let day = 1; day <= 30; day++) {
-    const type = markedDays[day] || null
+    const type = markedDays.value[day] || null
     const note = type === 'income' ? '+ приход' : type === 'expense' ? '− расход' : ''
     cells.push({
       num: day,
@@ -70,7 +88,7 @@ const calendarDays = computed(() => {
         <h3 class="title font-heading">
           Реестр и календарь платежей
         </h3>
-        <div class="subtitle">Период: Октябрь — Ноябрь 2026. Синхронизировано с 1С и выпиской р/с •4821</div>
+        <div class="subtitle">Период: Октябрь — Ноябрь 2026. Синхронизировано с 1С и выпиской р/с {{ accountMask }}</div>
       </div>
       <div class="controls">
         <div class="mode-toggle">

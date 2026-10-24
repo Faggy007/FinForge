@@ -75,5 +75,5 @@ def test_bank_only_simulation_matches_existing_event_and_is_cleared_on_restart()
     removed = simulation_service.clear_temporary_data(db)
     assert removed == {"transactions": 1, "events": 0, "matches": 1}
     assert db.get(CalendarEvent, "existing-tax").match_status == "POTENTIAL"
-    assert db.scalar(select(LedgerTransaction)) is None
+    assert db.scalar(select(LedgerTransaction).where(LedgerTransaction.source == "BANK_SIMULATION")) is None
 

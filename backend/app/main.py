@@ -38,7 +38,7 @@ app.include_router(api_router)
 
 @app.get("/")
 def root():
-    return RedirectResponse(url="http://localhost:5173")
+    return RedirectResponse(url="/docs")
 
 
 @app.get("/health")

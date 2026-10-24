@@ -21,16 +21,17 @@ const bannerType = computed(() => {
   return 'common'
 })
 
+const gapDateLabel = computed(() => {
+  const raw = forecastData.value.cashGapDate || forecastData.value.minimumBalanceDate || ''
+  if (!raw.includes('-')) return raw || 'в ближайшие дни'
+  const parts = raw.split('-')
+  const months = ['', 'января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']
+  return `${parseInt(parts[2], 10)} ${months[parseInt(parts[1], 10)] || ''}`
+})
+
 const gapTitle = computed(() => {
   const amount = Math.abs(Number(forecastData.value.cashGapAmount || 860000))
-  const raw = forecastData.value.cashGapDate || forecastData.value.minimumBalanceDate || ''
-  let dateLabel = 'в ближайшие дни'
-  if (raw.includes('-')) {
-    const parts = raw.split('-')
-    const months = ['', 'января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']
-    dateLabel = `${parseInt(parts[2], 10)} ${months[parseInt(parts[1], 10)] || ''}`
-  }
-  return `${dateLabel} прогнозируется кассовый дефицит ${formatMoney(amount)}`
+  return `${gapDateLabel.value} прогнозируется кассовый дефицит ${formatMoney(amount)}`
 })
 
 const gapResolved = computed(
@@ -93,7 +94,7 @@ const gapResolved = computed(
               Лимит овердрафта активирован. Платежи обеспечены, списание день в день.
             </template>
             <template v-else-if="isPaymentSplit">
-              Платёж поставщику перенесён — пик 28 октября закрыт без кредита.
+              Платёж поставщику перенесён — пик {{ gapDateLabel }} закрыт без кредита.
             </template>
             <template v-else>
               Факторинг ускорил поступление — пик выплат закрыт без кредитной нагрузки на баланс.

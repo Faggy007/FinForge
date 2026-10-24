@@ -41,11 +41,11 @@ const overdraftTerm = ref(30)
 
 const companyData = ref<CompanyData>({
   id: 'org-1842',
-  name: 'ООО «Вектор»',
+  name: 'ООО «Северная чашка»',
   inn: '5401234567',
   kpp: '540101001',
-  ogrn: '1155476012345',
-  industry: 'Производство мебели и металлоконструкций',
+  ogrn: '1235400000001',
+  industry: 'Деятельность ресторанов и кафе',
   businessAgeMonths: 55,
   legalStatus: 'ACTIVE',
   ceo: 'Соколов Алексей Сергеевич',
@@ -147,6 +147,10 @@ function applyDashboardPayload(data: DashboardData) {
       ...forecastData.value,
       ...data.forecast,
       points: data.forecast.points || [],
+    }
+    const gap = data.forecast.cashGapAmount ?? data.forecast.minimumBalance
+    if (typeof gap === 'number' && gap < 0) {
+      overdraftAmount.value = Math.abs(gap)
     }
   }
   if (data.cashFlowHistory) cashFlowHistory.value = data.cashFlowHistory

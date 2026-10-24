@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { api } from '../api'
 import { useCabinetState } from '../composables/useCabinetState'
 
@@ -21,6 +21,21 @@ const sending = ref(false)
 const requestedAmount = ref(Number(activeApplication.value?.requestedAmount || activeApplication.value?.amount || overdraftAmount.value))
 const justification = ref(String(activeApplication.value?.purposeDescription || 'Покрытие потребности, выявленной анализом денежного потока'))
 const uidFallback = 'ALFA-EXP-2026-9042'
+
+watch(
+  () => activeApplication.value,
+  (app) => {
+    if (app) {
+      if (app.requestedAmount || app.amount) {
+        requestedAmount.value = Number(app.requestedAmount || app.amount)
+      }
+      if (app.purposeDescription) {
+        justification.value = String(app.purposeDescription)
+      }
+    }
+  },
+  { immediate: true }
+)
 
 const costOverdraft = computed(() => {
   const cost = Math.round(overdraftAmount.value * 0.145 * (overdraftTerm.value / 365))
@@ -106,7 +121,7 @@ async function dispatchToConveyor() {
         <div class="application-view__field">
           <label class="application-view__field-label">Наименование (ЕГРЮЛ)</label>
           <div class="application-view__field-control">
-            <span class="value">{{ companyData.name || 'ООО «Вектор»' }}</span>
+            <span class="value">{{ companyData.name || 'ООО «Северная чашка»' }}</span>
             <span class="application-view__status-badge">
               <svg class="w-3 h-3" viewBox="0 0 12 12" fill="none"><path d="M2.5 6.5L4.5 8.5L9.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               ФНС

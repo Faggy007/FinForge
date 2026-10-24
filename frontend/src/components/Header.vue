@@ -14,6 +14,13 @@ const headerBalance = computed(() => {
   return formatMoney(Number(balancesData.value.total || 0))
 })
 
+const userName = computed(() => {
+  const ceo = companyData.value.ceo
+  if (!ceo) return 'Алексей'
+  const parts = ceo.trim().split(/\s+/)
+  return parts.length >= 2 ? parts[1] : parts[0]
+})
+
 const showNotifications = ref(false)
 
 const notifications = computed(() => {
@@ -81,7 +88,7 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="title-group">
-        <h1 class="main-heading">Добрый день, Алексей</h1>
+        <h1 class="main-heading">Добрый день, {{ userName }}</h1>
       </div>
     </div>
 

@@ -333,11 +333,7 @@ def clear_temporary_data(db: Session) -> dict:
                 delta = row.amount if row.direction == "CREDIT" else -row.amount
                 account.balance_available -= delta
                 account.balance_current -= delta
-    db.execute(
-        delete(LedgerTransaction).where(
-            LedgerTransaction.source.in_(["BANK_SIMULATION", RISK_SCENARIO_SOURCE])
-        )
-    )
+        db.delete(row)
     for row in events:
         db.delete(row)
     db.commit()
