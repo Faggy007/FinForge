@@ -5,6 +5,11 @@
   @include plate('common');
   width: 100%;
   box-shadow: $shadow-xs;
+  padding: 16px 14px;
+
+  @media (min-width: 640px) {
+    padding: 18px 22px;
+  }
 
   &--negative {
     @include plate('negative');
@@ -23,11 +28,25 @@
     align-items: flex-start;
     gap: 16px;
     width: 100%;
+
+    @media (max-width: 768px) {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      grid-template-rows: auto auto;
+      gap: 10px 12px;
+      align-items: start;
+    }
   }
 
   &__badge {
     @include status-badge('neutral', 28px);
     margin-top: 2px;
+    flex-shrink: 0;
+
+    @media (max-width: 768px) {
+      grid-column: 1;
+      grid-row: 1;
+    }
 
     &--negative {
       @include status-badge('negative', 28px);
@@ -46,24 +65,44 @@
     flex: 1;
     min-width: 0;
 
+    @media (max-width: 768px) {
+      grid-column: 2;
+      grid-row: 1;
+      width: 100%;
+    }
+
     .eyebrow {
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 700;
       color: $alfa-slate;
       text-transform: uppercase;
       letter-spacing: 1.25px;
       font-family: $font-sans;
+
+      @media (min-width: 640px) {
+        font-size: 11px;
+      }
     }
 
     .title {
-      font-size: 20px;
-      font-weight: 500;
+      font-size: 15px;
+      font-weight: 600;
       color: $alfa-dark-text;
       margin-top: 4px;
       font-family: $font-styrene;
       font-feature-settings: 'ss01';
       letter-spacing: -0.015em;
-      line-height: 1.3;
+      line-height: 1.35;
+      word-break: break-word;
+
+      @media (min-width: 480px) {
+        font-size: 17px;
+      }
+
+      @media (min-width: 768px) {
+        font-size: 20px;
+        line-height: 1.3;
+      }
 
       .highlight {
         color: $alfa-red;
@@ -76,16 +115,46 @@
     }
 
     .desc {
-      font-size: 14px;
-      line-height: 20px;
+      font-size: 12.5px;
+      line-height: 1.45;
       color: $alfa-slate;
       margin-top: 6px;
       max-width: 56rem;
       font-family: $font-sans;
 
+      @media (min-width: 640px) {
+        font-size: 14px;
+        line-height: 20px;
+      }
+
       strong {
         color: $alfa-dark-text;
         font-weight: 600;
+      }
+    }
+  }
+
+  .shrink-0 {
+    align-self: center;
+    flex-shrink: 0;
+
+    @media (max-width: 768px) {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      width: 100%;
+      margin-top: 6px;
+
+      .btn-alfa-primary,
+      button {
+        width: 100%;
+        min-height: 42px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13.5px;
+        font-weight: 500;
+        border-radius: $radius-10;
+        padding: 0 16px;
       }
     }
   }

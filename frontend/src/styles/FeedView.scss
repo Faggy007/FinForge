@@ -10,6 +10,10 @@
     @include card(false);
     padding: 20px;
 
+    @media (max-width: 640px) {
+      padding: 16px 14px;
+    }
+
     &-row {
       @include flex-between;
       flex-direction: column;
@@ -91,6 +95,10 @@
     gap: 12px;
     transition: transform $transition-fast, box-shadow $transition-fast, border-color $transition-fast;
 
+    @media (max-width: 640px) {
+      padding: 16px 14px;
+    }
+
     &:hover {
       border-color: $alfa-border-hover;
       box-shadow: $shadow-sm;
@@ -99,6 +107,12 @@
     &-top {
       @include flex-between;
       gap: 12px;
+
+      @media (max-width: 480px) {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+      }
 
       .title {
         font-size: 15px;
@@ -154,6 +168,14 @@
       gap: 8px;
       padding-top: 12px;
       border-top: 1px solid $alfa-border;
+      flex-wrap: wrap;
+
+      @media (max-width: 480px) {
+        button {
+          width: 100%;
+          justify-content: center;
+        }
+      }
     }
   }
 }

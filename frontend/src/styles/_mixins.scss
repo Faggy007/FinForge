@@ -338,6 +338,43 @@
   }
 }
 
+@mixin flex-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+@mixin flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@mixin flex-column {
+  display: flex;
+  flex-direction: column;
+}
+
+@mixin custom-scrollbar {
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: $alfa-border-strong;
+    border-radius: $radius-4;
+
+    &:hover {
+      background: $alfa-slate;
+    }
+  }
+}
+
 @mixin tag($checked: false) {
   display: inline-flex;
   align-items: center;
@@ -379,6 +416,11 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
+  box-sizing: border-box;
+
+  @media (max-width: 480px) {
+    padding: 12px;
+  }
 }
 
 @mixin modal-container($width: 560px) {
@@ -407,69 +449,5 @@
     height: 3px;
     background-color: $alfa-red;
     border-radius: 1px;
-  }
-}
-
-@mixin flex-center {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-@mixin flex-between {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-@mixin flex-column($gap: 0) {
-  display: flex;
-  flex-direction: column;
-  @if $gap != 0 {
-    gap: $gap;
-  }
-}
-
-@mixin truncate {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-@mixin custom-scrollbar {
-  &::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-  &::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  &::-webkit-scrollbar-thumb {
-    background: $alfa-border;
-    border-radius: $radius-full;
-    &:hover {
-      background: $alfa-border-hover;
-    }
-  }
-}
-
-
-@mixin skeleton-shimmer {
-  background: linear-gradient(
-    90deg,
-    #EDEEF0 0%,
-    #E1E3E6 50%,
-    #EDEEF0 100%
-  );
-  background-size: 200% 100%;
-  animation: alfa-skeleton-shimmer 1.4s ease-in-out infinite;
-}
-
-@keyframes alfa-skeleton-shimmer {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
   }
 }

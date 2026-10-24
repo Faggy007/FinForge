@@ -4,19 +4,32 @@
 .conveyor-view {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
+
+  @media (min-width: 640px) {
+    gap: 20px;
+  }
 
   &__card {
     @include card(false);
-    padding: 24px;
+    padding: 16px 14px;
+
+    @media (min-width: 640px) {
+      padding: 24px;
+    }
   }
 
   .conveyor-card-header {
     @include flex-between;
-    gap: 16px;
-    padding-bottom: 20px;
+    gap: 14px;
+    padding-bottom: 16px;
     border-bottom: 1px solid $alfa-border;
     flex-wrap: wrap;
+
+    @media (min-width: 640px) {
+      padding-bottom: 20px;
+      gap: 16px;
+    }
 
     .eyebrow {
       font-size: 11px;
@@ -28,31 +41,44 @@
     }
 
     .subtitle {
-      font-size: 13px;
+      font-size: 12.5px;
       color: $alfa-slate;
       margin-top: 4px;
       font-family: $font-sans;
-    }
+      line-height: 1.35;
 
+      @media (min-width: 640px) {
+        font-size: 13px;
+      }
+    }
   }
 
   .conveyor-stepper {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    padding-top: 24px;
+    padding-top: 20px;
     position: relative;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
     @include custom-scrollbar;
+
+    @media (min-width: 640px) {
+      padding-top: 24px;
+    }
 
     .stepper-item {
       flex: 1;
-      min-width: 110px;
+      min-width: 100px;
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
       position: relative;
+
+      @media (min-width: 640px) {
+        min-width: 110px;
+      }
 
       .stepper-track-wrap {
         position: relative;
@@ -111,20 +137,28 @@
         padding: 0 4px;
 
         .stepper-title {
-          font-size: 12.5px;
+          font-size: 12px;
           font-weight: 500;
           color: $alfa-slate;
           font-family: $font-styrene;
           font-feature-settings: 'ss01';
           transition: color $transition-fast;
+
+          @media (min-width: 640px) {
+            font-size: 12.5px;
+          }
         }
 
         .stepper-desc {
-          font-size: 11px;
+          font-size: 10.5px;
           color: $alfa-muted;
           margin-top: 3px;
           font-family: $font-sans;
           transition: color $transition-fast;
+
+          @media (min-width: 640px) {
+            font-size: 11px;
+          }
         }
       }
 
@@ -205,7 +239,11 @@
   &__score-card,
   &__signing-card {
     @include card(false);
-    padding: 20px;
+    padding: 16px 14px;
+
+    @media (min-width: 640px) {
+      padding: 20px;
+    }
   }
 
   &__factors {
@@ -219,12 +257,9 @@
       flex-direction: column;
       gap: 6px;
 
-      &-header {
+      .factor-head {
         @include flex-between;
-        gap: 8px;
         font-size: 12px;
-        font-family: $font-styrene;
-        font-feature-settings: 'ss01';
 
         .name {
           color: $alfa-dark-text;
@@ -232,46 +267,34 @@
         }
 
         .score {
+          font-family: $font-styrene;
+          font-feature-settings: 'ss01';
           font-variant-numeric: tabular-nums;
-          font-weight: 500;
-          white-space: nowrap;
+          font-weight: 600;
         }
       }
 
-      &-bar {
+      .factor-bar {
         height: 6px;
         background: $alfa-bg-muted;
-        border-radius: $radius-full;
+        border-radius: $radius-4;
         overflow: hidden;
 
         .fill {
           height: 100%;
-          border-radius: $radius-full;
+          background: #17D055;
+          border-radius: $radius-4;
+          transition: width 0.3s ease;
 
-          &--high { background: $alfa-green-dark; }
-          &--medium { background: $alfa-orange; }
-          &--low { background: $alfa-red; }
+          &.mid {
+            background: #FA9313;
+          }
+
+          &.low {
+            background: $alfa-red;
+          }
         }
       }
     }
-  }
-
-  &__sign-box {
-    background: $alfa-bg-muted;
-    border: 1px solid transparent;
-    border-radius: $radius-12;
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-}
-
-@keyframes alfa-pulse-ring {
-  0%, 100% {
-    box-shadow: 0 0 0 3px rgba(239, 49, 36, 0.2);
-  }
-  50% {
-    box-shadow: 0 0 0 6px rgba(239, 49, 36, 0.08);
   }
 }

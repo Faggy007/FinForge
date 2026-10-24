@@ -5,6 +5,10 @@
   @include card(true);
   padding: 20px;
 
+  @media (max-width: 640px) {
+    padding: 16px 14px;
+  }
+
   .header {
     @include flex-between;
     gap: 8px;
@@ -27,6 +31,11 @@
     gap: 8px;
     height: 180px;
     margin-top: 8px;
+
+    @media (max-width: 640px) {
+      height: 160px;
+      gap: 4px;
+    }
   }
 
   .y-axis {
@@ -41,6 +50,11 @@
     font-feature-settings: 'ss01';
     text-align: right;
     flex-shrink: 0;
+
+    @media (max-width: 640px) {
+      width: 36px;
+      font-size: 9px;
+    }
   }
 
   .chart-plot {
@@ -83,11 +97,19 @@
       align-items: flex-end;
       gap: 4px;
 
+      @media (max-width: 640px) {
+        gap: 2px;
+      }
+
       i {
         width: 10px;
         background: #17D055;
         border-radius: $radius-2 $radius-2 0 0;
         transition: opacity 0.15s ease;
+
+        @media (max-width: 640px) {
+          width: 8px;
+        }
       }
 
       b {
@@ -95,6 +117,10 @@
         background: $alfa-red;
         border-radius: $radius-2 $radius-2 0 0;
         transition: opacity 0.15s ease;
+
+        @media (max-width: 640px) {
+          width: 8px;
+        }
       }
     }
 
@@ -105,6 +131,10 @@
       margin-top: 6px;
       font-family: $font-styrene;
       font-feature-settings: 'ss01';
+
+      @media (max-width: 640px) {
+        font-size: 10px;
+      }
     }
 
     &.active span,
@@ -132,6 +162,7 @@
     border-radius: 8px;
     box-shadow: 0 4px 14px rgba(18, 18, 19, 0.08);
     pointer-events: none;
+    max-width: calc(100% - 16px);
 
     &__month {
       font-size: 11px;

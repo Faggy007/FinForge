@@ -35,6 +35,11 @@
     border-radius: 10px;
     width: fit-content;
 
+    @media (max-width: 480px) {
+      width: 100%;
+      display: flex;
+    }
+
     .tab {
       border: 0;
       background: transparent;
@@ -44,6 +49,12 @@
       font-weight: 500;
       color: $alfa-slate;
       cursor: pointer;
+
+      @media (max-width: 480px) {
+        flex: 1;
+        text-align: center;
+        padding: 8px 6px;
+      }
 
       &.active {
         background: #fff;
@@ -56,6 +67,10 @@
   &__card {
     @include card(true);
     padding: 20px;
+
+    @media (max-width: 640px) {
+      padding: 16px 14px;
+    }
   }
 
   &__card-head {
@@ -116,6 +131,13 @@
     margin-top: 16px;
     display: flex;
     justify-content: flex-end;
+
+    @media (max-width: 480px) {
+      button {
+        width: 100%;
+        justify-content: center;
+      }
+    }
   }
 
   &__add-row {
@@ -141,6 +163,11 @@
       border: 1px solid $alfa-border;
       border-radius: 10px;
       background: #F8F9FA;
+
+      @media (max-width: 480px) {
+        flex-direction: column;
+        align-items: flex-start;
+      }
     }
 
     .row-title {
@@ -160,6 +187,14 @@
       align-items: center;
       gap: 10px;
       flex-shrink: 0;
+
+      @media (max-width: 480px) {
+        width: 100%;
+        justify-content: space-between;
+        margin-top: 6px;
+        padding-top: 6px;
+        border-top: 1px dashed $alfa-border;
+      }
     }
 
     .role {
@@ -198,6 +233,11 @@
       border: 1px solid $alfa-border;
       border-radius: 12px;
       background: #F8F9FA;
+
+      @media (max-width: 480px) {
+        flex-direction: column;
+        align-items: flex-start;
+      }
     }
 
     .source-name {
@@ -217,6 +257,14 @@
       align-items: center;
       gap: 10px;
       flex-shrink: 0;
+
+      @media (max-width: 480px) {
+        width: 100%;
+        justify-content: space-between;
+        margin-top: 6px;
+        padding-top: 6px;
+        border-top: 1px dashed $alfa-border;
+      }
     }
 
     .status {

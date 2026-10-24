@@ -3,8 +3,12 @@
 
 .quick-solution {
   @include card(true);
-  padding: 20px;
+  padding: 16px 14px;
   position: relative;
+
+  @media (min-width: 640px) {
+    padding: 20px;
+  }
 
   &__header {
     display: flex;
@@ -28,21 +32,30 @@
   }
 
   &__title {
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 500;
     color: $alfa-dark-text;
     margin-top: 3px;
     font-family: $font-styrene;
     font-feature-settings: 'ss01';
     letter-spacing: -0.015em;
+
+    @media (min-width: 640px) {
+      font-size: 18px;
+    }
   }
 
   &__desc {
-    font-size: 12.5px;
-    line-height: 18px;
+    font-size: 12px;
+    line-height: 17px;
     color: $alfa-slate;
     margin-top: 4px;
     font-family: $font-sans;
+
+    @media (min-width: 640px) {
+      font-size: 12.5px;
+      line-height: 18px;
+    }
   }
 
   &__options {
@@ -71,6 +84,7 @@
     .option-top {
       @include flex-between;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .option-title {
@@ -82,13 +96,17 @@
     }
 
     .option-cost {
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 600;
       font-family: $font-styrene;
       font-variant-numeric: tabular-nums;
       font-feature-settings: 'ss01';
       color: $alfa-red;
       white-space: nowrap;
+
+      @media (min-width: 640px) {
+        font-size: 14px;
+      }
 
       &.is-free {
         color: #01A53D;
@@ -120,46 +138,35 @@
       background: #fff;
       color: $alfa-dark-text;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all $transition-fast;
 
       &:hover:not(:disabled) {
-        border-color: $alfa-red;
-        color: $alfa-red;
+        background: $alfa-bg-subtle;
+        border-color: $alfa-border-hover;
       }
 
-      &:disabled {
-        cursor: default;
-        opacity: 0.7;
+      &--accent {
+        background: $alfa-red;
+        color: #fff;
+        border-color: transparent;
+
+        &:hover:not(:disabled) {
+          background: $alfa-red-hover;
+        }
+      }
+
+      &--success {
+        background: #01A53D;
+        color: #fff;
+        border-color: transparent;
+
+        &:hover:not(:disabled) {
+          background: #018a33;
+        }
       }
     }
-
-    &.is-active .option-btn {
-      border-color: #01A53D;
-      color: #01A53D;
-      background: #fff;
-    }
-  }
-
-  &__btn-action {
-    @include button-accent;
-    width: 100%;
-    min-height: 44px;
-    font-size: 14px;
-    border-radius: $radius-10;
-    margin-top: 14px;
-  }
-
-  &__status-active {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 10px 14px;
-    border-radius: $radius-10;
-    font-size: 12px;
-    font-weight: 500;
-    color: #01A53D;
-    background: $alfa-green-light;
-    border: 1px solid $alfa-green-border;
-    margin-top: 12px;
   }
 }

@@ -9,9 +9,16 @@
     border-radius: $radius-24;
     max-width: 520px;
     width: 100%;
-    padding: 24px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    @include custom-scrollbar;
+    padding: 18px 16px;
     box-shadow: $shadow-xl;
     border: 1px solid $alfa-border;
+
+    @media (min-width: 640px) {
+      padding: 24px;
+    }
 
     .header-bar {
       @include flex-between;
@@ -61,7 +68,7 @@
 
     .terms-summary {
       margin-top: 16px;
-      padding: 16px;
+      padding: 14px;
       background: $alfa-red-light;
       border: 1px solid $alfa-red-border;
       border-radius: $radius-12;
@@ -69,6 +76,10 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
+
+      @media (min-width: 640px) {
+        padding: 16px;
+      }
 
       .row {
         @include flex-between;
@@ -122,6 +133,14 @@
         display: flex;
         gap: 10px;
         margin-top: 8px;
+
+        @media (max-width: 480px) {
+          flex-direction: column;
+
+          input.code {
+            width: 100%;
+          }
+        }
 
         input.code {
           @include input-base;

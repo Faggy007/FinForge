@@ -10,6 +10,10 @@
     @include card(false);
     padding: 20px;
 
+    @media (max-width: 640px) {
+      padding: 16px 14px;
+    }
+
     &-row {
       @include flex-between;
       flex-direction: column;
@@ -44,6 +48,12 @@
       align-self: flex-start;
       flex-wrap: wrap;
 
+      @media (max-width: 640px) {
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+      }
+
       @media (min-width: 1024px) {
         align-self: center;
         flex-wrap: nowrap;
@@ -60,6 +70,10 @@
       border: 1px solid transparent;
       box-sizing: border-box;
       flex-shrink: 0;
+
+      @media (max-width: 640px) {
+        width: 100%;
+      }
 
       button {
         flex: 1 1 0;
@@ -82,6 +96,12 @@
         cursor: pointer;
         border: none;
         background: transparent;
+
+        @media (max-width: 640px) {
+          min-width: 0;
+          font-size: 12px;
+          padding: 0 8px;
+        }
 
         &:hover {
           color: $alfa-dark-text;
@@ -119,6 +139,10 @@
       flex-shrink: 0;
       transition: all $transition-fast;
 
+      @media (max-width: 640px) {
+        width: 100%;
+      }
+
       &:hover {
         background: $alfa-border;
         color: $alfa-dark-text;
@@ -148,6 +172,10 @@
     flex-direction: column;
     justify-content: space-between;
     position: relative;
+
+    @media (max-width: 640px) {
+      padding: 16px 14px;
+    }
 
     &--recommended {
       border-color: $alfa-red-border;
@@ -270,6 +298,10 @@
   &__calculator {
     @include card(false);
     padding: 20px;
+
+    @media (max-width: 640px) {
+      padding: 16px 14px;
+    }
   }
 
   &__consultation {
@@ -279,6 +311,15 @@
     @include flex-between;
     flex-direction: column;
     gap: 16px;
+
+    @media (max-width: 640px) {
+      padding: 16px 14px;
+      align-items: stretch;
+
+      button {
+        width: 100%;
+      }
+    }
 
     @media (min-width: 768px) {
       flex-direction: row;

@@ -12,6 +12,14 @@
     padding: 24px;
     box-shadow: $shadow-xl;
     border: 1px solid $alfa-border;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    @include custom-scrollbar;
+
+    @media (max-width: 480px) {
+      padding: 16px;
+      border-radius: $radius-16;
+    }
 
     .modal-header {
       @include flex-between;
@@ -100,11 +108,20 @@
       justify-content: flex-end;
       gap: 12px;
 
+      @media (max-width: 480px) {
+        flex-direction: column;
+      }
+
       .btn-cancel {
         @include button-secondary;
         min-height: 40px;
         padding: 0 16px;
         font-size: 13px;
+
+        @media (max-width: 480px) {
+          width: 100%;
+          justify-content: center;
+        }
       }
 
       .btn-submit {
@@ -112,6 +129,11 @@
         min-height: 40px;
         padding: 0 18px;
         font-size: 13px;
+
+        @media (max-width: 480px) {
+          width: 100%;
+          justify-content: center;
+        }
       }
     }
   }

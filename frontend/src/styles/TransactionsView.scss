@@ -42,19 +42,26 @@
   }
 
   &__refresh {
-    @include button-secondary;
-    height: 36px;
-    min-height: 36px;
+    height: 38px;
     padding: 0 16px;
-    border-radius: $radius-10;
-    font-size: 13px;
-    font-weight: 500;
+    border: 1px solid $alfa-border;
+    border-radius: $radius-8;
+    background: $alfa-white;
+    color: $alfa-dark-text;
     font-family: $font-styrene;
     font-feature-settings: 'ss01';
-    white-space: nowrap;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all $transition-fast;
+
+    &:hover:not(:disabled) {
+      background: $alfa-bg-subtle;
+      border-color: $alfa-border-hover;
+    }
 
     &:disabled {
-      opacity: 0.55;
+      opacity: 0.5;
       cursor: wait;
     }
   }
@@ -82,6 +89,21 @@
     padding: 16px 20px;
     border-bottom: 1px solid $alfa-border;
     flex-wrap: wrap;
+
+    @media (max-width: 640px) {
+      padding: 12px 14px;
+      gap: 12px;
+
+      .transactions-view__filters {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .transactions-view__search {
+        width: 100%;
+      }
+    }
   }
 
   &__filters {
@@ -169,6 +191,7 @@
   &__table-wrap {
     overflow: auto;
     max-height: calc(100vh - 360px);
+    -webkit-overflow-scrolling: touch;
     @include custom-scrollbar;
   }
 
@@ -540,19 +563,16 @@
     }
 
     button {
-      height: 40px;
-      min-height: 40px;
-      border-radius: $radius-10;
-      padding: 0 18px;
+      border: 0;
+      border-radius: $radius-8;
+      padding: 10px 16px;
       background: $alfa-dark;
       color: $alfa-white;
       font-family: $font-styrene;
       font-feature-settings: 'ss01';
       font-size: 13px;
-      font-weight: 500;
-      border: 1px solid transparent;
+      font-weight: 600;
       cursor: pointer;
-      transition: all $transition-fast;
 
       &:hover:not(:disabled) {
         background: $alfa-dark-hover;
@@ -569,7 +589,31 @@
         color: $alfa-dark-text;
 
         &:hover {
-          background: $alfa-bg-muted;
+          background: $alfa-bg-subtle;
+        }
+      }
+    }
+  }
+}
+
+@media (max-width: 640px) {
+  .match-modal {
+    padding: 0;
+    place-items: stretch;
+
+    &__card {
+      max-height: 100vh;
+      border-radius: 0;
+    }
+
+    &__footer {
+      flex-direction: column-reverse;
+      align-items: stretch;
+
+      div {
+        width: 100%;
+        button {
+          flex: 1;
         }
       }
     }
@@ -581,57 +625,45 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 14px 16px;
+  padding: 12px 14px;
   border: 1px solid $alfa-border;
   border-radius: $radius-12;
   cursor: pointer;
   transition: all $transition-fast;
 
   &:hover {
+    border-color: $alfa-border-hover;
     background: $alfa-bg-subtle;
-    border-color: $alfa-border-strong;
   }
 
   &.is-selected {
-    background: $alfa-bg-muted;
     border-color: $alfa-dark;
-  }
-
-  input[type='radio'] {
-    width: 16px;
-    height: 16px;
-    accent-color: $alfa-dark;
-    flex-shrink: 0;
+    background: $alfa-bg-subtle;
   }
 
   &__main {
-    flex: 1;
     min-width: 0;
 
     strong {
       display: block;
+      color: $alfa-dark-text;
       font-size: 13px;
       font-weight: 500;
-      color: $alfa-dark-text;
-      font-family: $font-styrene;
-      font-feature-settings: 'ss01';
     }
 
     small {
       display: block;
-      margin-top: 2px;
-      font-size: 12px;
+      margin-top: 3px;
       color: $alfa-slate;
-      font-family: $font-sans;
+      font-size: 11px;
     }
 
     em {
       display: block;
       margin-top: 4px;
-      font-size: 11px;
       color: $alfa-muted;
+      font-size: 10px;
       font-style: normal;
-      font-family: $font-sans;
     }
   }
 
@@ -641,25 +673,23 @@
 
     strong {
       display: block;
-      font-size: 14px;
-      font-weight: 600;
-      color: $alfa-dark-text;
       font-family: $font-styrene;
       font-feature-settings: 'ss01';
       font-variant-numeric: tabular-nums;
+      font-size: 14px;
+      font-weight: 600;
+      color: $alfa-dark-text;
     }
 
     small {
       display: inline-block;
       margin-top: 4px;
-      padding: 2px 8px;
-      border-radius: $radius-6;
-      background: #E8F8EF;
-      color: #01A53D;
-      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: $radius-4;
+      background: #e8f8ef;
+      color: #01a53d;
+      font-size: 10px;
       font-weight: 600;
-      font-family: $font-styrene;
-      font-feature-settings: 'ss01';
     }
   }
 }
