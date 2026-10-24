@@ -1,7 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
@@ -10,6 +10,32 @@ from app.services import event_service
 from app.services import simulation_service
 
 router = APIRouter(prefix="/cash-flow", tags=["cash-flow"])
+
+
+class CreateEventRequest(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    title: str = Field(min_length=1, max_length=255)
+    amount: int = Field(gt=0)
+    type: str = Field(pattern="^(INCOME|EXPENSE|income|expense)$")
+    date: str
+    category: str | None = None
+    currency: str | None = "RUB"
+    flexibility: str | None = None
+    requirement: str | None = None
+    counterpartyName: str | None = None
+
+
+class PatchEventRequest(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    title: str | None = None
+    amount: int | None = Field(default=None, gt=0)
+    date: str | None = None
+    flexibility: str | None = None
+    requirement: str | None = None
+    category: str | None = None
+    counterpartyName: str | None = None
 
 
 class EventMatchRequest(BaseModel):
@@ -79,23 +105,23 @@ def apply_risk_scenario(
 
 @router.post("/events", status_code=201)
 def create_event(
-    payload: dict,
+    payload: CreateEventRequest,
     ctx: Annotated[BankContext, Depends(get_bank_context)],
     db: Annotated[Session, Depends(get_db)],
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ):
     _ = idempotency_key
-    return event_service.create_event(db, ctx, payload)
+    return event_service.create_event(db, ctx, payload.model_dump())
 
 
 @router.patch("/events/{event_id}")
 def patch_event(
     event_id: str,
-    payload: dict,
+    payload: PatchEventRequest,
     ctx: Annotated[BankContext, Depends(get_bank_context)],
     db: Annotated[Session, Depends(get_db)],
 ):
-    return event_service.patch_event(db, ctx, event_id, payload)
+    return event_service.patch_event(db, ctx, event_id, payload.model_dump(exclude_unset=True))
 
 
 @router.post("/events/{event_id}/matches")

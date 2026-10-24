@@ -491,7 +491,7 @@ def submit_application(db: Session, ctx: BankContext, application_id: str) -> di
     client = ExternalChecksClient()
 
     app.status = "CHECKS_IN_PROGRESS"
-    app.submitted_at = datetime.utcnow()
+    app.submitted_at = datetime.now(timezone.utc).replace(tzinfo=None)
     db.commit()
 
     try:

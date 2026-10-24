@@ -1,4 +1,7 @@
-from datetime import datetime
+from datetime import datetime, timezone
+
+def utc_now() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 from sqlalchemy import Boolean, DateTime, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
@@ -25,9 +28,9 @@ class CalendarEvent(Base):
     matched_amount: Mapped[int] = mapped_column(Integer, default=0)
     recurrence_template_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     counterparty_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+        DateTime, default=utc_now, onupdate=utc_now
     )
 
 
@@ -39,7 +42,7 @@ class EventMatch(Base):
     event_id: Mapped[str] = mapped_column(String(64), index=True)
     transaction_id: Mapped[str] = mapped_column(String(64))
     matched_amount: Mapped[int] = mapped_column(Integer)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
 
 
 class FeedEvent(Base):
@@ -54,7 +57,7 @@ class FeedEvent(Base):
     target_type: Mapped[str | None] = mapped_column(String(64), nullable=True)
     target_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     is_read: Mapped[bool] = mapped_column(Boolean, default=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
 
 
 class SyncState(Base):
@@ -79,7 +82,7 @@ class FinancingIntent(Base):
     own_contribution: Mapped[int | None] = mapped_column(Integer, nullable=True)
     source: Mapped[str] = mapped_column(String(32), default="USER")
     status: Mapped[str] = mapped_column(String(32), default="READY_FOR_SELECTION")
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
 
 
 class FinancingRecommendation(Base):
@@ -95,7 +98,7 @@ class FinancingRecommendation(Base):
     suggested_term_months: Mapped[int] = mapped_column(Integer, default=1)
     gap_days: Mapped[int] = mapped_column(Integer, default=0)
     payload_json: Mapped[str] = mapped_column(Text, default="{}")
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
 
 
 class FinancingSelection(Base):
@@ -108,7 +111,7 @@ class FinancingSelection(Base):
     purpose: Mapped[str] = mapped_column(String(64))
     requested_amount: Mapped[int] = mapped_column(Integer)
     options_json: Mapped[str] = mapped_column(Text, default="[]")
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
 
 
 class FinancingSimulation(Base):
@@ -123,7 +126,7 @@ class FinancingSimulation(Base):
     quote_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     option_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     payload_json: Mapped[str] = mapped_column(Text, default="{}")
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
 
 
 class BankAccount(Base):
@@ -142,7 +145,7 @@ class BankAccount(Base):
     is_primary: Mapped[bool] = mapped_column(Boolean, default=False)
     bank_name: Mapped[str] = mapped_column(String(255), default="АО «АЛЬФА-БАНК»")
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+        DateTime, default=utc_now, onupdate=utc_now
     )
 
 
@@ -162,7 +165,7 @@ class LedgerTransaction(Base):
     counterparty_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
     category: Mapped[str] = mapped_column(String(64), default="OTHER")
     source: Mapped[str] = mapped_column(String(64), default="BANK_STATEMENT")
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
 
 
 class Counterparty(Base):
@@ -174,7 +177,7 @@ class Counterparty(Base):
     inn: Mapped[str] = mapped_column(String(32), default="")
     role: Mapped[str] = mapped_column(String(64), default="Поставщик")
     note: Mapped[str] = mapped_column(Text, default="")
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
 
 
 class DataSource(Base):
@@ -190,7 +193,7 @@ class DataSource(Base):
     status: Mapped[str] = mapped_column(String(32), default="connected")  # connected|disconnected
     detail: Mapped[str] = mapped_column(String(255), default="")
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+        DateTime, default=utc_now, onupdate=utc_now
     )
 
 
@@ -219,8 +222,8 @@ class LoanApplication(Base):
     offer_json: Mapped[str] = mapped_column(Text, default="{}")
     signed: Mapped[bool] = mapped_column(Boolean, default=False)
     issued: Mapped[bool] = mapped_column(Boolean, default=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+        DateTime, default=utc_now, onupdate=utc_now
     )
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

@@ -490,7 +490,7 @@ def toggle_data_source(db: Session, organization_id: str, source_id: str) -> dic
         return None
     row.status = "disconnected" if row.status == "connected" else "connected"
     row.detail = "Подключено" if row.status == "connected" else "Отключено"
-    row.updated_at = datetime.utcnow()
+    row.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
     db.commit()
     db.refresh(row)
     return {
