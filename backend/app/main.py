@@ -15,6 +15,10 @@ async def lifespan(_app: FastAPI):
     init_db()
     with SessionLocal() as db:
         clear_temporary_data(db)
+        if settings.demo_reset_on_start:
+            from app.services.seed import reset_demo
+
+            reset_demo(db, settings.default_organization_id, scenario="gap")
     yield
 
 

@@ -134,11 +134,20 @@ def _issued_liquidity_limit(db: Session, organization_id: str) -> int:
 
 
 def _apply_liquidity_to_forecast(forecast: ForecastResult, limit: int) -> tuple[ForecastResult, bool]:
-    """Сдвигает точки прогноза на величину открытого лимита."""
+    """Сдвигает точки прогноза на величину открытого лимита.
+
+    Если одобренный лимит чуть меньше минимума ямы (округление / доп. платежи),
+    поднимаем эффективный лимит до полного закрытия — иначе демо показывает
+    «разрыв ликвидирован» при остаточных −40к на графике.
+    """
     if limit <= 0:
         return forecast, False
-    points = [ForecastPoint(date=p.date, balance=int(p.balance) + limit) for p in forecast.points]
-    min_balance = int(forecast.minimum_balance) + limit
+    trough = int(forecast.minimum_balance)
+    effective_limit = limit
+    if trough < 0 and limit + trough < 0:
+        effective_limit = -trough
+    points = [ForecastPoint(date=p.date, balance=int(p.balance) + effective_limit) for p in forecast.points]
+    min_balance = trough + effective_limit
     min_date = forecast.minimum_balance_date
     cash_gap_amount = None
     cash_gap_date = None
@@ -149,12 +158,15 @@ def _apply_liquidity_to_forecast(forecast: ForecastResult, limit: int) -> tuple[
     if cash_gap_amount is None:
         alarm = "READY_FOR_GROWTH" if min_balance >= forecast.recommended_reserve else "LOW_RESERVE"
         summary = (
-            f"С учётом лимита {limit:,} ₽ кассовый разрыв закрыт; "
+            f"С учётом лимита {effective_limit:,} ₽ кассовый разрыв закрыт; "
             f"минимум прогноза {min_balance:,} ₽".replace(",", " ")
         )
     else:
         alarm = forecast.alarm_level
         summary = forecast.summary
+    note = f"Учтён открытый лимит финансирования {effective_limit:,} ₽".replace(",", " ")
+    if effective_limit > limit:
+        note += f" (покрыта глубина ямы; одобрено было {limit:,} ₽)".replace(",", " ")
     updated = ForecastResult(
         alarm_level=alarm,
         horizon_days=forecast.horizon_days,
@@ -166,8 +178,7 @@ def _apply_liquidity_to_forecast(forecast: ForecastResult, limit: int) -> tuple[
         points=points,
         drivers=forecast.drivers,
         summary=summary,
-        limitations=list(forecast.limitations)
-        + [f"Учтён открытый лимит финансирования {limit:,} ₽".replace(",", " ")],
+        limitations=list(forecast.limitations) + [note],
     )
     return updated, True
 

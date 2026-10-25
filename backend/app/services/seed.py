@@ -352,12 +352,13 @@ def _apply_event_specs(
         _apply_event_spec(row, organization_id, spec)
         restored += 1
 
+    # Демо-сброс чистит и график кредита из моков: иначе яма глубже 860к
+    # и выданный овердрафт оставляет «ложный» остаточный разрыв.
     extras = list(
         db.scalars(
             select(CalendarEvent)
             .where(CalendarEvent.organization_id == organization_id)
             .where(CalendarEvent.id.notin_(seed_ids))
-            .where(CalendarEvent.source != "BANK_LOAN_SCHEDULE")
         )
     )
     for row in extras:

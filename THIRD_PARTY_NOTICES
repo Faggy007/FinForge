@@ -1,0 +1,93 @@
+THIRD_PARTY_NOTICES — FinForge (Альфа-Хак 2026)
+================================================
+
+Ниже перечислены сторонние компоненты, шрифты, инфраструктура и
+смоделированные интеграции, используемые в проверяемой версии решения.
+Платные API, закрытые корпоративные сервисы Альфа-Банка и коммерческие
+LLM в рантайме не используются.
+
+1. Runtime — Backend (Python / FastAPI)
+--------------------------------------
+Компонент                         Лицензия (типичная)   Назначение
+FastAPI                           MIT                   HTTP API
+Uvicorn                           BSD-3-Clause          ASGI-сервер
+Starlette                         BSD-3-Clause          ASGI-фреймворк
+Pydantic / pydantic-settings      MIT                   Валидация и конфиг
+SQLAlchemy                        MIT                   ORM / SQLite ledger
+HTTPX                             BSD-3-Clause          Клиент к мокам
+python-multipart                  Apache-2.0            multipart/form-data
+pytest                            MIT                   Автотесты (dev)
+
+Точные версии зафиксированы в:
+  - backend/requirements.txt
+  - backend/requirements.lock
+  - mocks/requirements.txt
+  - mocks/requirements.lock
+
+2. Runtime — Frontend (Vue)
+---------------------------
+Компонент                         Лицензия (типичная)   Назначение
+Vue 3                             MIT                   UI
+Vite                              MIT                   Сборка
+TypeScript / vue-tsc              Apache-2.0            Типы
+Chart.js                          MIT                   График прогноза
+Tailwind CSS                      MIT                   Утилитарные стили
+Sass                              MIT                   SCSS-стили
+PostCSS / Autoprefixer            MIT                   CSS pipeline
+@vitejs/plugin-vue                MIT                   Vue SFC
+
+Точные версии: frontend/package.json + frontend/package-lock.json (lockfileVersion 3).
+
+3. Инфраструктура контейнеров
+-----------------------------
+Компонент                         Лицензия              Назначение
+python:3.12-slim (Docker Hub)     PSF / Docker Hub      Образы backend и mocks
+node:20-alpine                    MIT / Docker Hub      Сборка frontend
+nginx:1.27-alpine                 BSD-2-Clause          Раздача SPA + proxy /api
+Docker / Docker Compose           Apache-2.0            Единый запуск стека
+
+4. Шрифты и визуальный язык
+---------------------------
+- Styrene UI (woff2) — корпоративный шрифт визуального языка Альфа-Банка /
+  Core Design System. Используется только для прототипа хакатона; права
+  принадлежат правообладателю шрифта / банка. В коммерческий продукт не
+  переносится без отдельной лицензии.
+- Цветовые токены и паттерны UI ориентированы на публичный стиль
+  Альфа-Банка (неофициальная адаптация для кейса хакатона).
+
+5. Синтетические данные и тестовые учётки
+-----------------------------------------
+Все клиенты, компании, счета, выписки, заявки и финансовые показатели —
+синтетические. Демо-контекст по умолчанию:
+  organizationId = org-1842
+  userId         = user-731
+  sessionId      = session-501
+  asOfDate       = 2026-10-21
+  ПЭП-код        = 1234
+
+Источник seed: backend/app/services/seed.py, ledger_service, mocks/.
+
+6. Смоделированные внешние интеграции (локальные моки :8001)
+------------------------------------------------------------
+Интеграция                         Реализация
+Customer Data (счета/выписка)      mocks/ → /internal/customer-data/v1
+ФНС / ЕГРЮЛ / «Прозрачный бизнес»  mocks/ → /internal/company-verification/v1
+БКИ (кредитная история)            mocks/ → /internal/credit-bureau/v1
+Product Catalog                    mocks/ → /internal/product-catalog/v1
+Loan Origination                   mocks/ → /internal/loan-origination/v1
+
+Моки принимают сервисный Bearer-токен `demo-service-token` и не требуют
+доступа к корпоративным системам Альфа-Банка.
+
+7. Модели ИИ / LLM / датасеты
+-----------------------------
+Не используются. Скоринг и кредитное решение — детерминированные правила
+в backend (см. docs/APPLICATION_STATES.md). Открытые веса LLM не нужны.
+
+8. Инструменты разработки (не входят в проверяемый runtime)
+-----------------------------------------------------------
+Git, Node.js, npm, Python 3.12+, PowerShell / bash-скрипты start-all.*,
+редакторы IDE. Они не являются зависимостью docker-образов жюри.
+
+Контакты по лицензиям сторонних пакетов — на страницах проектов выше.
+При расхождении версий приоритет у lock-файлов репозитория.

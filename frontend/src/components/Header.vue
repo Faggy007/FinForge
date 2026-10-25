@@ -7,8 +7,14 @@ const {
   balancesData,
   companyData,
   formatMoney,
-  feedItems
+  feedItems,
+  setScenario,
+  isLoading
 } = useCabinetState()
+
+async function runPitchGapDemo() {
+  await setScenario('gap')
+}
 
 const headerBalance = computed(() => {
   return formatMoney(Number(balancesData.value.total || 0))
@@ -104,6 +110,34 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="flex items-center gap-3 sm:gap-4 shrink-0">
+      <div class="header-demo-scenarios hidden md:flex items-center gap-1.5" role="group" aria-label="Демо-сценарии">
+        <button
+          type="button"
+          class="header-demo-btn header-demo-btn--gap"
+          :disabled="isLoading"
+          title="Сброс к кассовому разрыву −860к ₽"
+          @click="runPitchGapDemo"
+        >
+          Разрыв (−860к)
+        </button>
+        <button
+          type="button"
+          class="header-demo-btn"
+          :disabled="isLoading"
+          @click="setScenario('stable')"
+        >
+          Норма
+        </button>
+        <button
+          type="button"
+          class="header-demo-btn"
+          :disabled="isLoading"
+          @click="setScenario('growth')"
+        >
+          Инвестиции
+        </button>
+      </div>
+
       <button @click="activeTab = 'solutions'" class="btn-alfa-accent hidden sm:inline-flex header-cta-btn">
         + Новое финансирование
       </button>

@@ -34,9 +34,13 @@ const gapTitle = computed(() => {
   return `${gapDateLabel.value} прогнозируется кассовый дефицит ${formatMoney(amount)}`
 })
 
-const gapResolved = computed(
-  () => isOverdraftActive.value || isPaymentSplit.value || isFactored.value
-)
+const gapResolved = computed(() => {
+  const min = Number(forecastData.value.minimumBalance ?? 0)
+  const gap = forecastData.value.cashGapAmount
+  // Не обещаем «ликвидирован», пока прогноз всё ещё уходит в минус
+  if (min < 0 || (typeof gap === 'number' && gap < 0)) return false
+  return isOverdraftActive.value || isPaymentSplit.value || isFactored.value
+})
 </script>
 
 <template>

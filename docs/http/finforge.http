@@ -1,0 +1,52 @@
+### FinForge — коллекция запросов (демо org-1842)
+@backend = http://127.0.0.1:8000
+@mocks = http://127.0.0.1:8001
+@corr = jury-check-001
+
+### Health
+GET {{backend}}/health
+GET {{mocks}}/health
+
+### Reset demo → gap
+POST {{backend}}/api/dashboard/reset-demo?scenario=gap
+X-User-Id: user-731
+X-Organization-Id: org-1842
+X-Session-Id: session-501
+X-Correlation-Id: {{corr}}
+
+### Dashboard
+GET {{backend}}/api/dashboard?forecastDays=60&stressPercent=0
+X-User-Id: user-731
+X-Organization-Id: org-1842
+X-Session-Id: session-501
+X-Correlation-Id: {{corr}}
+
+### Financing recommendations
+GET {{backend}}/api/financing/recommendations
+X-User-Id: user-731
+X-Organization-Id: org-1842
+X-Session-Id: session-501
+X-Correlation-Id: {{corr}}
+
+### Feed
+GET {{backend}}/api/feed
+X-User-Id: user-731
+X-Organization-Id: org-1842
+X-Session-Id: session-501
+X-Correlation-Id: {{corr}}
+
+### Express overdraft application (пример тела — уточните amount из dashboard)
+# POST {{backend}}/api/loan-applications/express
+# Content-Type: application/json
+# X-User-Id: user-731
+# X-Organization-Id: org-1842
+# X-Session-Id: session-501
+# X-Correlation-Id: {{corr}}
+# Idempotency-Key: jury-express-1
+#
+# {
+#   "productCode": "OVERDRAFT",
+#   "purpose": "CASH_GAP",
+#   "requestedAmount": 860000,
+#   "termMonths": 1
+# }

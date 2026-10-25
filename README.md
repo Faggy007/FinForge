@@ -72,19 +72,21 @@ chmod +x start-all.sh stop-all.sh
 
 Тестовый клиент уже зашит: организация `org-1842`, пользователь Алексей Соколов. Дата демо: **2026-10-21** (`AS_OF_DATE`).
 
-1. Откройте кабинет и нажмите сценарий **«Разрыв (−860к ₽)»**.
-2. На радаре: баннер дефицита **860 000 ₽**, график с красной зоной, справа **3 способа закрыть разрыв** (0 ₽ / ~12 000 ₽ / ~10 240 ₽).
-3. Выберите **«Запросить овердрафт»** → согласие → **Отправить в конвейер**.
-4. Дождитесь решения банка (проверки ФНС/БКИ идут в моки на `:8001`).
-5. Код подтверждения: **`1234`** → **Подписать и открыть лимит**.
-6. График и баннер переходят в «разрыв ликвидирован», лимит активен.
+1. Откройте кабинет. В шапке нажмите **«Разрыв (−860к)»** (сброс демо к кассовому разрыву).
+2. На радаре: баннер дефицита, красная зона на графике, блок **«Почему возникает разрыв»**, справа **3 способа** (перенос 0 ₽ / факторинг ~12 000 ₽ / овердрафт с переплатой от суммы разрыва).
+3. Выберите **«Запросить овердрафт»** → согласие → отправка в конвейер.
+4. Дождитесь решения банка (реальные HTTP-запросы к мокам ФНС и БКИ на `:8001`).
+5. Код подтверждения: **`1234`** → подписать и открыть лимит.
+6. График и баннер переходят в «разрыв ликвидирован», минимум прогноза ≥ 0.
 
-Дополнительные сценарии в шапке:
+Другие кнопки в шапке:
 
-- **«Норма»** — без дефицита, запас ликвидности.
-- **«Инвестиции (3.5 млн ₽)»** — закупка ЧПУ → кредит развития / лизинг.
+- **«Норма»** — без дефицита.
+- **«Инвестиции»** — закупка оборудования → вкладка «Финансирование».
 
-Сброс демо: снова нажать кнопку сценария или `POST /api/dashboard/reset-demo?scenario=gap|stable|growth`.
+Расширенный стенд: вкладка **«Симуляция»** (дата системы, уровни тревоги, сверка потенциал↔факт).
+
+API-сброс: `POST /api/dashboard/reset-demo?scenario=gap|stable|growth`.
 
 ---
 
@@ -147,10 +149,12 @@ X-Correlation-Id: <uuid>
 
 ## Сторонние зависимости
 
-- **Python:** FastAPI, Uvicorn, Pydantic, SQLAlchemy, HTTPX — см. `backend/requirements.txt`, `mocks/requirements.txt`
-- **Frontend:** Vue 3, Vite, Chart.js, Tailwind, Sass — см. `frontend/package.json`
-- **Инфра:** Docker / nginx (только в образе frontend)
-- **Моки банковских систем:** код в `mocks/` (локальная копия стенда моков для автономного запуска)
+Полный перечень и смоделированные интеграции — в [`THIRD_PARTY_NOTICES`](THIRD_PARTY_NOTICES).
+
+- **Python:** FastAPI, Uvicorn, Pydantic, SQLAlchemy, HTTPX — `requirements.txt` + `*.lock`
+- **Frontend:** Vue 3, Vite, Chart.js, Tailwind, Sass — `package.json` + `package-lock.json`
+- **Инфра:** Docker / nginx (образ frontend)
+- **Моки банковских систем:** код в `mocks/` (автономный запуск без контуров банка)
 
 ---
 
@@ -178,15 +182,34 @@ cd backend
 
 ---
 
+## Документация для проверки (требования кейса)
+
+| Материал | Путь |
+|----------|------|
+| Архитектурная схема | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
+| Описание API | [`docs/API.md`](docs/API.md) |
+| OpenAPI (экспорт) | [`docs/openapi-backend.json`](docs/openapi-backend.json) · live `/docs` |
+| Коллекция запросов | [`docs/http/finforge.http`](docs/http/finforge.http) |
+| Диаграмма состояний заявки | [`docs/APPLICATION_STATES.md`](docs/APPLICATION_STATES.md) |
+| Модель данных | [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) |
+| Тестовые сценарии | [`docs/TEST_SCENARIOS.md`](docs/TEST_SCENARIOS.md) |
+| Сторонние компоненты | [`THIRD_PARTY_NOTICES`](THIRD_PARTY_NOTICES) |
+
+Lock-файлы версий: `frontend/package-lock.json`, `backend/requirements.lock`, `mocks/requirements.lock`.
+
+---
+
 ## Структура репозитория
 
 ```text
 FinForge/
-├── docker-compose.yml   # один запуск всего стека
-├── start-all.ps1 / .sh  # локальный запуск без Docker
+├── docker-compose.yml      # один запуск всего стека
+├── THIRD_PARTY_NOTICES     # сторонние компоненты и моки
+├── docs/                   # архитектура, API, сценарии, OpenAPI
+├── start-all.ps1 / .sh     # локальный запуск без Docker
 ├── stop-all.ps1 / .sh
 ├── README.md
-├── frontend/            # Vue-кабинет
-├── backend/             # FastAPI + SQLite
-└── mocks/               # банковские моки (:8001)
+├── frontend/               # Vue-кабинет
+├── backend/                # FastAPI + SQLite
+└── mocks/                  # банковские моки (:8001)
 ```

@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     default_user_id: str = "user-731"
     default_organization_id: str = "org-1842"
     default_session_id: str = "session-501"
+    # В Docker жюри: чистый сценарий «разрыв» при каждом старте контейнера
+    demo_reset_on_start: bool = False
 
     cors_origins: list[str] = [
         "http://localhost:5173",

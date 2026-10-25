@@ -144,6 +144,14 @@ function mapUpcomingEvents(events: DashboardData['upcomingEvents'] | DashboardDa
   })
 }
 
+const LIQUIDITY_PRODUCTS = new Set(['OVERDRAFT', 'REVOLVING_CREDIT_LINE'])
+
+function isLiquidityProduct(app: { productCode?: string; offer?: { productCode?: string } } | null | undefined) {
+  if (!app) return false
+  const code = app.productCode || app.offer?.productCode
+  return Boolean(code && LIQUIDITY_PRODUCTS.has(String(code)))
+}
+
 function applyDashboardPayload(data: DashboardData) {
   if (data.company) companyData.value = { ...companyData.value, ...data.company }
   if (data.balances) balancesData.value = data.balances
@@ -169,8 +177,8 @@ function applyDashboardPayload(data: DashboardData) {
   }
   isOverdraftActive.value = Boolean(
     data.overrides?.isOverdraftActive ||
-      data.activeApplication?.issued ||
-      data.activeApplication?.status === 'ISSUED'
+      (isLiquidityProduct(data.activeApplication) &&
+        (data.activeApplication?.issued || data.activeApplication?.status === 'ISSUED'))
   )
   if (data.feed && data.feed.length > 0) {
     feedItems.value = data.feed.map((f: any) => {
@@ -445,7 +453,8 @@ export function useCabinetState() {
     const result: any = await api.signApplication(currentApplicationId.value)
     analytics.track('application_signed_sms', { applicationId: currentApplicationId.value })
     activeApplication.value = result.application || result
-    isOverdraftActive.value = true
+    const app = result.application || result
+    isOverdraftActive.value = isLiquidityProduct(app) || Boolean(app?.productCode == null && app?.status === 'ISSUED')
     await refreshDashboard()
     return result
   }
@@ -459,7 +468,7 @@ export function useCabinetState() {
       const app: any = activeApplication.value
       if (app && ['APPROVED', 'APPROVED_WITH_CHANGES', 'ISSUED'].includes(app.status)) {
         if (app.status !== 'ISSUED') await signCurrentApplication()
-        else isOverdraftActive.value = true
+        else if (isLiquidityProduct(app)) isOverdraftActive.value = true
       } else {
         await submitCurrentApplication()
         await signCurrentApplication()
@@ -467,8 +476,7 @@ export function useCabinetState() {
       toast('Овердрафт «Экспресс» активирован, лимит доступен')
     } catch (err) {
       console.warn(err)
-      isOverdraftActive.value = true
-      toast('Овердрафт активирован в демо-режиме')
+      toast('Не удалось активировать овердрафт — проверьте моки и заявку')
     }
   }
 

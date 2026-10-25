@@ -25,6 +25,7 @@
   z-index: 9999;
   max-width: 440px;
   backdrop-filter: blur(8px);
+  pointer-events: none;
 
   .toast-badge {
     width: 24px;
