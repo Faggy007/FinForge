@@ -22,6 +22,9 @@ export interface PaymentItem {
   accountId?: string
   accountNumber?: string
   transactionId?: string
+  matchStatus?: string
+  paymentStatus?: string
+  paymentStatusLabel?: string
 }
 
 export interface FeedEvent {

@@ -24,7 +24,7 @@ X-Correlation-Id: <uuid>
 | forecast | `GET /forecast` | Прогноз и alarm levels |
 | financing | `GET /financing/recommendations`, `POST /financing/options/search` | Подбор и котировки |
 | loan-applications | `POST .../express`, `POST .../submit`, `POST .../sign` | Кредитный конвейер |
-| cash-flow | календарь, simulation | Платежи и стенд симуляции |
+| cash-flow | календарь, `GET /cash-flow/export.xlsx`, simulation | Платежи, Excel-реестр из БД, стенд симуляции |
 | feed | `GET /feed` | Персональная лента событий |
 | organization | счета, контрагенты, ledger | Профиль и источники данных |
 

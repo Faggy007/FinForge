@@ -18,10 +18,31 @@ const {
   toggleSplit,
   toggleFactoring,
   openAdjustModal,
-  exportCalendarCsv,
+  exportCalendarExcel,
   formatMoney,
   formatSignedMoney
 } = useCabinetState()
+
+const exporting = ref(false)
+
+async function onExportExcel() {
+  if (exporting.value) return
+  exporting.value = true
+  try {
+    await exportCalendarExcel()
+  } finally {
+    exporting.value = false
+  }
+}
+
+function statusClass(item: { paymentStatus?: string; kind?: string }) {
+  const code = item.paymentStatus || (item.kind === 'bank' ? 'EXECUTED' : '')
+  if (code === 'OVERDUE') return 'status-tag status-tag--overdue'
+  if (code === 'EXECUTED') return 'status-tag status-tag--done'
+  if (code === 'DUE_TODAY') return 'status-tag status-tag--due'
+  if (code === 'PARTIAL') return 'status-tag status-tag--partial'
+  return 'status-tag status-tag--planned'
+}
 
 const mode = ref<'list' | 'grid'>('list')
 
@@ -134,6 +155,7 @@ const calendarDays = computed(() => {
             <th class="w-24">Дата</th>
             <th>Контрагент и назначение</th>
             <th class="hidden sm:table-cell">Основание</th>
+            <th class="hidden md:table-cell w-36">Статус</th>
             <th class="text-right">Сумма</th>
             <th class="text-right w-48">Действие</th>
           </tr>
@@ -155,6 +177,11 @@ const calendarDays = computed(() => {
                   </span>
                   <span class="text-xs text-alfa-slate">{{ item.subtitle }}</span>
                 </div>
+              </td>
+              <td class="hidden md:table-cell">
+                <span :class="statusClass(item)">
+                  {{ item.paymentStatusLabel || (item.kind === 'bank' ? 'Исполнен' : 'Запланирован') }}
+                </span>
               </td>
               <td class="text-right whitespace-nowrap">
                 <span :class="['font-num font-semibold text-xs', item.type === 'income' ? 'text-[#01A53D]' : 'text-alfa-dark-text']">
@@ -215,6 +242,9 @@ const calendarDays = computed(() => {
               <td class="hidden sm:table-cell text-xs text-alfa-slate">
                 <span class="source-tag">{{ item.source || 'Прогноз' }}</span>
               </td>
+              <td class="hidden md:table-cell">
+                <span class="status-tag status-tag--planned">Прогноз</span>
+              </td>
               <td class="text-right whitespace-nowrap">
                 <span :class="['font-num font-bold text-xs', isOverdraftActive ? 'text-[#01A53D]' : 'text-alfa-red']">
                   {{ isOverdraftActive ? formatSignedMoney(forecastData.minimumBalance >= 0 ? forecastData.minimumBalance : 420000) : formatMoney(item.amount || currentDeficitSum) }}
@@ -259,8 +289,8 @@ const calendarDays = computed(() => {
         Последние операции (факт + потенциал): <strong>{{ calendarStats.count }}</strong> на сумму
         <strong>{{ formatMoney(calendarStats.total) }}</strong>
       </div>
-      <button @click="exportCalendarCsv" class="btn-export">
-        Выгрузить реестр в Excel →
+      <button @click="onExportExcel" class="btn-export" :disabled="exporting">
+        {{ exporting ? 'Формируем Excel…' : 'Выгрузить реестр в Excel →' }}
       </button>
     </div>
   </div>

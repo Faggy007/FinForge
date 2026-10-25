@@ -54,6 +54,9 @@ export interface DashboardData {
     canFactor?: boolean
     isFactored?: boolean
     isDeficitPeak?: boolean
+    matchStatus?: string
+    paymentStatus?: string
+    paymentStatusLabel?: string
   }>
   calendarOperations?: Array<{
     id: string
@@ -71,6 +74,9 @@ export interface DashboardData {
     accountNumber?: string
     canSplit?: boolean
     canFactor?: boolean
+    matchStatus?: string
+    paymentStatus?: string
+    paymentStatusLabel?: string
   }>
   cashFlowHistory?: Array<{
     month: string
@@ -137,7 +143,27 @@ export const api = {
     if (from) params.set('from', from)
     if (to) params.set('to', to)
     const query = params.toString() ? `?${params.toString()}` : ''
-    return request<{ items: any[] }>(`/cash-flow/events${query}`)
+    return request<{ items: any[]; asOfDate?: string }>(`/cash-flow/events${query}`)
+  },
+
+  async downloadPaymentRegisterExcel() {
+    const response = await fetch(`${BASE_URL}/cash-flow/export.xlsx`, {
+      headers: {
+        'X-Correlation-Id': safeRandomUUID(),
+      },
+    })
+    if (!response.ok) {
+      const errorText = await response.text()
+      throw new Error(`Не удалось выгрузить Excel: ${errorText || response.status}`)
+    }
+    const blob = await response.blob()
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    const stamp = new Date().toISOString().slice(0, 10)
+    anchor.href = url
+    anchor.download = `payment-register-${stamp}.xlsx`
+    anchor.click()
+    URL.revokeObjectURL(url)
   },
 
   async getCashFlowMatchCandidates(eventId: string) {

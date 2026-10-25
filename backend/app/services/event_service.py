@@ -10,10 +10,11 @@ from sqlalchemy.orm import Session
 
 from app.db.models import CalendarEvent, EventMatch, FeedEvent, LedgerTransaction
 from app.deps import BankContext
-from app.services.dashboard_service import build_forecast_response, serialize_event
+from app.services.dashboard_service import _as_of, build_forecast_response, serialize_event
 
 
 def list_events(db: Session, ctx: BankContext, date_from: str | None, date_to: str | None) -> dict:
+    as_of = _as_of(db, ctx.organization_id)
     stmt = (
         select(CalendarEvent)
         .where(CalendarEvent.organization_id == ctx.organization_id)
@@ -26,8 +27,8 @@ def list_events(db: Session, ctx: BankContext, date_from: str | None, date_to: s
             continue
         if date_to and row.date > date_to:
             continue
-        items.append(serialize_event(row))
-    return {"items": items}
+        items.append(serialize_event(row, as_of=as_of))
+    return {"items": items, "asOfDate": as_of.isoformat()}
 
 
 def create_event(db: Session, ctx: BankContext, payload: dict) -> dict:

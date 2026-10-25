@@ -140,6 +140,9 @@ function mapUpcomingEvents(events: DashboardData['upcomingEvents'] | DashboardDa
       accountId: e.accountId,
       accountNumber: e.accountNumber,
       transactionId: e.transactionId,
+      matchStatus: e.matchStatus || '',
+      paymentStatus: e.paymentStatus || '',
+      paymentStatusLabel: e.paymentStatusLabel || '',
     }
   })
 }
@@ -504,37 +507,13 @@ export function useCabinetState() {
     toast('Событие обновлено, прогноз пересчитан')
   }
 
-  function exportCalendarCsv() {
-    const sep = ';'
-    const escapeCell = (value: string) => {
-      const text = String(value ?? '')
-      if (/[;"\n\r]/.test(text)) return `"${text.replace(/"/g, '""')}"`
-      return text
+  async function exportCalendarExcel() {
+    try {
+      await api.downloadPaymentRegisterExcel()
+      toast('Реестр выгружен в Excel из БД')
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Не удалось выгрузить Excel')
     }
-    const typeLabel = (type: string) => (type === 'income' ? 'Поступление' : 'Расход')
-    const header = ['Дата', 'Тип', 'Контрагент', 'Сумма', 'Категория'].join(sep)
-    const rows = payments.value
-      .filter((p) => !p.isDeficitPeak)
-      .map((p) => {
-        const date = p.rawDate && p.rawDate.includes('-') ? p.rawDate.slice(0, 10) : p.date
-        return [
-          escapeCell(date),
-          escapeCell(typeLabel(p.type)),
-          escapeCell(p.name || ''),
-          String(Math.abs(p.amount)),
-          escapeCell(p.category || p.subtitle || ''),
-        ].join(sep)
-      })
-      .join('\r\n')
-    const csv = `\uFEFF${header}\r\n${rows}`
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'payment-calendar.csv'
-    a.click()
-    URL.revokeObjectURL(url)
-    toast('Календарь выгружен в Excel (CSV)')
   }
 
   async function addPayment(
@@ -625,7 +604,7 @@ export function useCabinetState() {
     signCurrentApplication,
     openAdjustModal,
     saveAdjustedEvent,
-    exportCalendarCsv,
+    exportCalendarExcel,
     addPayment,
     refreshDashboard,
   }

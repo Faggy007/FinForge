@@ -16,6 +16,7 @@ Pydantic / pydantic-settings      MIT                   Валидация и к
 SQLAlchemy                        MIT                   ORM / SQLite ledger
 HTTPX                             BSD-3-Clause          Клиент к мокам
 python-multipart                  Apache-2.0            multipart/form-data
+openpyxl                          MIT                   Выгрузка реестра платежей в .xlsx
 pytest                            MIT                   Автотесты (dev)
 
 Точные версии зафиксированы в:

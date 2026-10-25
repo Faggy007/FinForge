@@ -2,8 +2,10 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
+# requirements.txt — pinned runtime (включая openpyxl для export.xlsx)
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt \
+    && python -c "import openpyxl, fastapi, sqlalchemy"
 
 COPY app ./app
 RUN mkdir -p /app/data

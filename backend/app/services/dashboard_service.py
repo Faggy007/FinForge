@@ -18,7 +18,9 @@ from app.domain.forecast_engine import (
     build_forecast,
     recommend_reserve,
 )
+from app.domain.payment_status import derive_payment_status, payment_status_label
 from app.services.sync_service import sync_organization
+
 
 def _as_of(db: Session | None = None, organization_id: str | None = None) -> date:
     if db is not None and organization_id:
@@ -230,10 +232,10 @@ def _active_application(db: Session, organization_id: str) -> dict | None:
     }
 
 
-def serialize_event(row: CalendarEvent) -> dict:
+def serialize_event(row: CalendarEvent, as_of: date | None = None) -> dict:
     can_split = row.category == "SUPPLIER" or row.id == "event-supplier-001" or (row.type == "EXPENSE" and row.flexibility != "FIXED")
     can_factor = (row.type == "INCOME" and row.match_status != "MATCHED") or row.id == "event-income-001"
-    return {
+    payload = {
         "id": row.id,
         "date": row.date,
         "type": row.type,
@@ -258,6 +260,16 @@ def serialize_event(row: CalendarEvent) -> dict:
         "isDeficitPeak": False,
         "kind": "potential",
     }
+    if as_of is not None:
+        status = derive_payment_status(
+            match_status=row.match_status,
+            event_date=row.date,
+            as_of=as_of,
+            kind="potential",
+        )
+        payload["paymentStatus"] = status
+        payload["paymentStatusLabel"] = payment_status_label(status)
+    return payload
 
 
 def _calendar_operations(
@@ -274,7 +286,7 @@ def _calendar_operations(
         if account.get("accountId")
     }
     potentials = [
-        serialize_event(event)
+        serialize_event(event, as_of=as_of)
         for event in events
         if event.match_status not in {"MATCHED", "CANCELLED"}
     ]
@@ -321,6 +333,8 @@ def _calendar_operations(
                 "isFactored": False,
                 "isDeficitPeak": False,
                 "kind": "bank",
+                "paymentStatus": "EXECUTED",
+                "paymentStatusLabel": payment_status_label("EXECUTED"),
             }
         )
 
@@ -510,9 +524,15 @@ def build_dashboard(
         reserve_status = "CRITICAL"
 
     upcoming = [
-        serialize_event(e)
+        serialize_event(e, as_of=as_of)
         for e in events
         if e.date >= as_of.isoformat() and e.match_status not in {"MATCHED", "CANCELLED"}
+    ]
+    # Просроченные плановые платежи (дата < as_of, сверка не закрыта) — видны в реестре/радаре
+    overdue = [
+        serialize_event(e, as_of=as_of)
+        for e in events
+        if e.date < as_of.isoformat() and e.match_status not in {"MATCHED", "CANCELLED"}
     ]
 
     if forecast.cash_gap_date and forecast.cash_gap_amount is not None:
@@ -540,12 +560,15 @@ def build_dashboard(
                 "isSplit": False,
                 "isFactored": False,
                 "isDeficitPeak": True,
+                "paymentStatus": "PLANNED",
+                "paymentStatusLabel": payment_status_label("PLANNED"),
             }
         )
 
+    upcoming = overdue + upcoming
     upcoming.sort(key=lambda item: (item.get("date") or "", item.get("id") or ""))
-    upcoming = upcoming[:12]
-    calendar_operations = _calendar_operations(events, transactions, accounts, as_of, limit=15)
+    upcoming = upcoming[:16]
+    calendar_operations = _calendar_operations(events, transactions, accounts, as_of, limit=20)
 
     feed_rows = list(
         db.scalars(

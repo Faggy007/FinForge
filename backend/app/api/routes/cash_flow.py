@@ -1,12 +1,14 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, Query
+from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.deps import BankContext, get_bank_context
 from app.services import event_service
+from app.services import export_service
 from app.services import simulation_service
 
 router = APIRouter(prefix="/cash-flow", tags=["cash-flow"])
@@ -68,6 +70,20 @@ def get_events(
     date_to: Annotated[str | None, Query(alias="to")] = None,
 ):
     return event_service.list_events(db, ctx, date_from, date_to)
+
+
+@router.get("/export.xlsx", summary="Реестр платежей из БД в Excel")
+def export_payment_register_xlsx(
+    ctx: Annotated[BankContext, Depends(get_bank_context)],
+    db: Annotated[Session, Depends(get_db)],
+):
+    payload = export_service.build_payment_register_xlsx(db, ctx)
+    filename = f"payment-register-{ctx.organization_id}.xlsx"
+    return Response(
+        content=payload,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 @router.get("/simulation/scenarios")

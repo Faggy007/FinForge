@@ -386,6 +386,17 @@ def reset_demo(db: Session, organization_id: str, scenario: DemoScenario = "gap"
     restored, removed = _apply_event_specs(db, organization_id, specs)
     _reset_demo_balances(db, organization_id, balance)
 
+    # Сброс локальных часов демо к эталонной AS_OF_DATE — иначе статусы платежей «залипают»
+    from app.config import settings
+    from app.db.models import SyncState
+
+    state = db.get(SyncState, organization_id)
+    if state is None:
+        state = SyncState(organization_id=organization_id, seeded=True)
+        db.add(state)
+    state.simulation_date = settings.as_of_date
+    state.seeded = True
+
     feed_type, feed_title, feed_desc = _SCENARIO_FEED[scen]
     db.add(
         FeedEvent(
