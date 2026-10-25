@@ -280,23 +280,6 @@ def _serialize_transaction(row: LedgerTransaction) -> dict:
     }
 
 
-def confirm_event(db: Session, ctx: BankContext, event_id: str) -> dict:
-    """Подтверждение потенциального события без привязки к операции."""
-    event = db.get(CalendarEvent, event_id)
-    if event is None or event.organization_id != ctx.organization_id:
-        raise HTTPException(status_code=404, detail=_err("EVENT_NOT_FOUND", "Событие не найдено", ctx))
-    if event.match_status == "CANCELLED":
-        raise HTTPException(status_code=400, detail=_err("EVENT_CANCELLED", "Событие отменено", ctx))
-
-    # подтверждение плана: оставляем в потенциальном слое, фиксируем requirement
-    if event.type == "EXPENSE" and event.requirement != "MANDATORY":
-        event.requirement = "MANDATORY"
-    db.commit()
-    db.refresh(event)
-    forecast = build_forecast_response(db, ctx, days=60)
-    return {"event": serialize_event(event), "forecast": _forecast_compact(forecast)}
-
-
 def _forecast_compact(forecast: dict) -> dict:
     return {
         "alarmLevel": forecast["alarmLevel"],

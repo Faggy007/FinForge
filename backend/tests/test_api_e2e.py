@@ -160,3 +160,10 @@ def test_api_validation_errors():
     )
     assert resp_not_found.status_code == 404
     assert resp_not_found.json()["detail"]["code"] == "EVENT_NOT_FOUND"
+
+def test_active_application_endpoints():
+    resp_credit = client.get("/api/credit-applications/active", headers=HEADERS)
+    assert resp_credit.status_code == 200
+    resp_loan = client.get("/api/loan-applications/active", headers=HEADERS)
+    assert resp_loan.status_code == 200
+

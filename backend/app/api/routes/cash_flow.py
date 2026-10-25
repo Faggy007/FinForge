@@ -152,10 +152,3 @@ def get_match_candidates(
     return event_service.list_match_candidates(db, ctx, event_id)
 
 
-@router.post("/events/{event_id}/confirm")
-def confirm_event(
-    event_id: str,
-    ctx: Annotated[BankContext, Depends(get_bank_context)],
-    db: Annotated[Session, Depends(get_db)],
-):
-    return event_service.confirm_event(db, ctx, event_id)
