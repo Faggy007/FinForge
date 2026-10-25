@@ -46,6 +46,21 @@ def test_simulation_clock_changes_dashboard_as_of_date() -> None:
         simulation_service.set_clock(previous)
 
 
+def test_simulation_clock_isolated_per_organization() -> None:
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    db = Session(engine)
+    ctx_a = BankContext("user-1", "org-alpha", "session-1", "correlation-1")
+    ctx_b = BankContext("user-2", "org-beta", "session-2", "correlation-2")
+
+    simulation_service.set_clock("2026-11-20", db, ctx_a)
+    assert simulation_service.get_clock(db, ctx_a)["currentDate"] == "2026-11-20"
+    assert dashboard_service._as_of(db, "org-alpha").isoformat() == "2026-11-20"
+
+    assert simulation_service.get_clock(db, ctx_b)["currentDate"] != "2026-11-20"
+    assert dashboard_service._as_of(db, "org-beta").isoformat() != "2026-11-20"
+
+
 def test_bank_only_simulation_matches_existing_event_and_is_cleared_on_restart() -> None:
     engine = create_engine("sqlite:///:memory:")
     Base.metadata.create_all(engine)
@@ -76,4 +91,3 @@ def test_bank_only_simulation_matches_existing_event_and_is_cleared_on_restart()
     assert removed == {"transactions": 1, "events": 0, "matches": 1}
     assert db.get(CalendarEvent, "existing-tax").match_status == "POTENTIAL"
     assert db.scalar(select(LedgerTransaction).where(LedgerTransaction.source == "BANK_SIMULATION")) is None
-

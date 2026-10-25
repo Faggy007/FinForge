@@ -20,10 +20,11 @@ from app.domain.forecast_engine import (
 )
 from app.services.sync_service import sync_organization
 
-NOVOSIBIRSK = timezone(timedelta(hours=7))
-
-
-def _as_of() -> date:
+def _as_of(db: Session | None = None, organization_id: str | None = None) -> date:
+    if db is not None and organization_id:
+        state = db.get(SyncState, organization_id)
+        if state and state.simulation_date:
+            return date.fromisoformat(state.simulation_date)
     return date.fromisoformat(settings.as_of_date)
 
 
@@ -372,9 +373,17 @@ def ensure_synced(db: Session, ctx: BankContext) -> dict:
     local_txns = ledger_service.list_transactions_as_mock(db, ctx.organization_id)
     if local_accounts and local_txns:
         try:
-            live = _load_bank_snapshot(ctx)
-            org = live["organization"]
-            obligations = live["obligations"]
+            client = CustomerDataClient()
+            org = client.get_organization(
+                organization_id=ctx.organization_id,
+                user_id=ctx.user_id,
+                correlation_id=ctx.correlation_id,
+            )
+            obligations = client.get_credit_obligations(
+                organization_id=ctx.organization_id,
+                user_id=ctx.user_id,
+                correlation_id=ctx.correlation_id,
+            )
             stale = False
         except CustomerDataError:
             org = {
@@ -430,7 +439,7 @@ def build_dashboard(
         raise ValueError("INVALID_STRESS")
 
     snapshot = ensure_synced(db, ctx)
-    as_of = _as_of()
+    as_of = _as_of(db, ctx.organization_id)
     org = snapshot["organization"]
     accounts = snapshot["accounts"]
     transactions = snapshot["transactions"]
@@ -539,12 +548,13 @@ def build_dashboard(
     industry = org.get("industry") or {}
     industry_name = industry.get("name") if isinstance(industry, dict) else str(industry or "")
 
-    now = datetime.now(NOVOSIBIRSK)
+    now = datetime.now(timezone.utc)
+    now_iso = now.isoformat().replace("+00:00", "Z")
     synced_at = snapshot.get("syncedAt")
     if isinstance(synced_at, datetime):
-        synced_iso = synced_at.replace(tzinfo=NOVOSIBIRSK).isoformat()
+        synced_iso = (synced_at if synced_at.tzinfo else synced_at.replace(tzinfo=timezone.utc)).isoformat().replace("+00:00", "Z")
     else:
-        synced_iso = now.isoformat()
+        synced_iso = now_iso
 
     freshness = "STALE" if snapshot.get("stale") else "FRESH"
 
@@ -574,7 +584,7 @@ def build_dashboard(
         company_name = org.get("fullName") or company_name
 
     return {
-        "generatedAt": now.isoformat(),
+        "generatedAt": now_iso,
         "dataFreshness": {
             "status": freshness,
             "lastSyncAt": synced_iso,
@@ -650,9 +660,7 @@ def build_dashboard(
                 "type": row.type,
                 "title": row.title,
                 "description": row.description,
-                "createdAt": row.created_at.replace(tzinfo=NOVOSIBIRSK).isoformat()
-                if row.created_at.tzinfo is None
-                else row.created_at.isoformat(),
+                "createdAt": (row.created_at.replace(tzinfo=timezone.utc) if row.created_at.tzinfo is None else row.created_at).isoformat().replace("+00:00", "Z"),
                 "requiresAction": row.requires_action,
                 "target": {
                     "type": row.target_type,

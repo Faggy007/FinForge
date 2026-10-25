@@ -12,7 +12,6 @@ from app.db.models import CalendarEvent, EventMatch, FeedEvent, LedgerTransactio
 from app.deps import BankContext
 from app.services.dashboard_service import build_forecast_response, serialize_event
 
-NOVOSIBIRSK = timezone(timedelta(hours=7))
 
 def list_events(db: Session, ctx: BankContext, date_from: str | None, date_to: str | None) -> dict:
     stmt = (
@@ -298,7 +297,7 @@ def _forecast_compact(forecast: dict) -> dict:
         "cashGapAmount": forecast.get("cashGapAmount"),
         "cashGapDate": forecast.get("cashGapDate"),
         "summary": forecast.get("summary"),
-        "recalculatedAt": datetime.now(NOVOSIBIRSK).isoformat(),
+        "recalculatedAt": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "planImpact": {
             "minimumBalance": forecast["minimumBalance"],
             "minimumBalanceDate": forecast["minimumBalanceDate"],
@@ -312,5 +311,5 @@ def _err(code: str, message: str, ctx: BankContext) -> dict:
         "message": message,
         "details": [],
         "correlationId": ctx.correlation_id,
-        "timestamp": datetime.now(NOVOSIBIRSK).isoformat(),
+        "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
     }

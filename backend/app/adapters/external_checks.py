@@ -1,5 +1,3 @@
-"""Адаптеры Company Verification, Credit Bureau, Loan Origination, mock-admin."""
-
 from __future__ import annotations
 
 from typing import Any
@@ -7,6 +5,18 @@ from typing import Any
 import httpx
 
 from app.config import settings
+
+_client: httpx.Client | None = None
+
+
+def _get_client(timeout: float) -> httpx.Client:
+    global _client
+    if _client is None or _client.is_closed:
+        _client = httpx.Client(
+            timeout=timeout,
+            limits=httpx.Limits(max_keepalive_connections=20, max_connections=50),
+        )
+    return _client
 
 
 class ExternalServiceError(Exception):
@@ -39,13 +49,13 @@ class ExternalChecksClient:
     ) -> Any:
         url = f"{self.base_url}{path}"
         try:
-            with httpx.Client(timeout=self.timeout) as client:
-                response = client.request(
-                    method,
-                    url,
-                    headers=self._headers(user_id, correlation_id),
-                    json=json_body,
-                )
+            client = _get_client(self.timeout)
+            response = client.request(
+                method,
+                url,
+                headers=self._headers(user_id, correlation_id),
+                json=json_body,
+            )
         except httpx.HTTPError as exc:
             raise ExternalServiceError(f"Внешний сервис недоступен: {exc}") from exc
         if response.status_code >= 400:
@@ -126,7 +136,7 @@ class ExternalChecksClient:
                 "consent": {
                     "consentId": consent_id,
                     "purpose": "CREDIT_APPLICATION",
-                    "issuedAt": "2026-10-21T10:00:00+07:00",
+                    "issuedAt": "2026-10-21T03:00:00Z",
                 },
                 "applicationId": application_id,
             },

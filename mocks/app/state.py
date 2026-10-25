@@ -3,7 +3,6 @@ from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 
-NOVOSIBIRSK = timezone(timedelta(hours=7))
 
 
 SCENARIOS = {
@@ -108,7 +107,7 @@ class Store:
         return f"{prefix}-{uuid4().hex[:8]}"
 
     def now(self) -> str:
-        return datetime.now(NOVOSIBIRSK).isoformat(timespec="seconds")
+        return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
     def log(self, service: str, method: str, path: str, status: int, summary: str) -> None:
         self.activity.insert(0, {

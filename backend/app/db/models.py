@@ -15,7 +15,7 @@ class CalendarEvent(Base):
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     organization_id: Mapped[str] = mapped_column(String(64), index=True)
     date: Mapped[str] = mapped_column(String(10), index=True)
-    type: Mapped[str] = mapped_column(String(16))  # INCOME | EXPENSE
+    type: Mapped[str] = mapped_column(String(16))
     title: Mapped[str] = mapped_column(String(255))
     amount: Mapped[int] = mapped_column(Integer)
     currency: Mapped[str] = mapped_column(String(8), default="RUB")
@@ -66,6 +66,7 @@ class SyncState(Base):
     organization_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     last_sync_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     seeded: Mapped[bool] = mapped_column(Boolean, default=False)
+    simulation_date: Mapped[str | None] = mapped_column(String(10), nullable=True)
 
 
 class FinancingIntent(Base):
@@ -130,8 +131,6 @@ class FinancingSimulation(Base):
 
 
 class BankAccount(Base):
-    """Локальная эмуляция расчётных счетов (снимок из мока / сид)."""
-
     __tablename__ = "bank_accounts"
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
@@ -150,15 +149,13 @@ class BankAccount(Base):
 
 
 class LedgerTransaction(Base):
-    """Фактические финансовые операции для аналитики и эмуляции выписки."""
-
     __tablename__ = "ledger_transactions"
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     organization_id: Mapped[str] = mapped_column(String(64), index=True)
     account_id: Mapped[str] = mapped_column(String(64), index=True)
     booking_date: Mapped[str] = mapped_column(String(10), index=True)
-    direction: Mapped[str] = mapped_column(String(16))  # CREDIT | DEBIT
+    direction: Mapped[str] = mapped_column(String(16))
     amount: Mapped[int] = mapped_column(Integer)
     currency: Mapped[str] = mapped_column(String(8), default="RUB")
     title: Mapped[str] = mapped_column(String(255), default="")
@@ -181,8 +178,6 @@ class Counterparty(Base):
 
 
 class DataSource(Base):
-    """Подключённые источники данных (выписки, 1С, ЭДО)."""
-
     __tablename__ = "data_sources"
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
@@ -190,7 +185,7 @@ class DataSource(Base):
     code: Mapped[str] = mapped_column(String(64))
     name: Mapped[str] = mapped_column(String(255))
     meta: Mapped[str] = mapped_column(String(255), default="")
-    status: Mapped[str] = mapped_column(String(32), default="connected")  # connected|disconnected
+    status: Mapped[str] = mapped_column(String(32), default="connected")
     detail: Mapped[str] = mapped_column(String(255), default="")
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, onupdate=utc_now

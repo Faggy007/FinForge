@@ -1,5 +1,3 @@
-"""Прогноз остатка и уровни финансовой тревоги."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
@@ -27,11 +25,11 @@ SEVERITY = {
 class PotentialEvent:
     id: str
     event_date: date
-    amount: int  # всегда > 0
+    amount: int
     direction: Literal["INCOME", "EXPENSE"]
     title: str
     mandatory: bool
-    remaining_amount: int | None = None  # если частично закрыто
+    remaining_amount: int | None = None
 
     @property
     def open_amount(self) -> int:
@@ -97,7 +95,6 @@ def _summary(level: AlarmLevel, horizon: int, gap_date: str | None, gap_amount: 
 
 
 def _apply_stress(events: Iterable[PotentialEvent], stress_percent: int) -> list[PotentialEvent]:
-    """Стресс снижает потенциальные поступления (0 / 10 / 20)."""
     if stress_percent <= 0:
         return list(events)
     factor = max(0.0, (100 - stress_percent) / 100.0)
@@ -160,7 +157,7 @@ def build_forecast(
             continue
         if event.direction == "INCOME":
             by_day_income.setdefault(event.event_date, []).append(event)
-        elif event.mandatory:
+        else:
             by_day_expense.setdefault(event.event_date, []).append(event)
 
     points: list[ForecastPoint] = []
@@ -178,8 +175,9 @@ def build_forecast(
         day = as_of + timedelta(days=offset)
         day_income = sum(e.open_amount for e in by_day_income.get(day, []))
         day_expense = sum(e.open_amount for e in by_day_expense.get(day, []))
+        day_mandatory_expense = sum(e.open_amount for e in by_day_expense.get(day, []) if e.mandatory)
         cumulative_i += day_income
-        cumulative_e += day_expense
+        cumulative_e += day_mandatory_expense
         running += day_income - day_expense
 
         for event in by_day_income.get(day, []):
@@ -202,6 +200,8 @@ def build_forecast(
             )
 
         level = _day_level(current_balance, cumulative_i, cumulative_e, recommended_reserve)
+        if running < 0:
+            level = "CRITICAL_DEFICIT"
         if SEVERITY[level] > SEVERITY[worst_level]:
             worst_level = level
 
@@ -209,16 +209,11 @@ def build_forecast(
             min_balance = running
             min_balance_date = day.isoformat()
 
-        # Риск разрыва — максимальная потребность в деньгах, а не только
-        # величина первого отрицательного остатка. Дата должна относиться
-        # к той же точке, что и сумма.
         if running < 0 and (cash_gap_amount is None or running < cash_gap_amount):
             cash_gap_date = day.isoformat()
             cash_gap_amount = running
 
         points.append(ForecastPoint(date=day.isoformat(), balance=running))
-
-    # Точки по дням нужны фронту для графика — не прореживаем.
 
     limitations = [
         "Учитываются только счета Альфа-Банка и известные регулярные операции",
@@ -228,7 +223,6 @@ def build_forecast(
     if stress_percent > 0:
         limitations.append(f"Применён стресс-сценарий: поступления −{stress_percent}%")
 
-    # Сортируем драйверы по |impact| и оставляем топ
     drivers_sorted = sorted(drivers, key=lambda d: abs(d.impact), reverse=True)[:8]
 
     return ForecastResult(

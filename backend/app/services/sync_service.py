@@ -12,7 +12,6 @@ from app.deps import BankContext
 from app.services import ledger_service
 from app.services.seed import seed_cash_gap_calendar, upsert_loan_schedule_events
 
-NOVOSIBIRSK = timezone(timedelta(hours=7))
 
 
 def sync_organization(db: Session, ctx: BankContext) -> dict:
@@ -102,7 +101,7 @@ def sync_organization(db: Session, ctx: BankContext) -> dict:
         months_ahead=3,
     )
 
-    now = datetime.now(NOVOSIBIRSK).replace(tzinfo=None)
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
     state.last_sync_at = now
     db.commit()
 

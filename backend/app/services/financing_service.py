@@ -21,7 +21,6 @@ from app.domain.financing_match import (
 )
 from app.services.dashboard_service import build_dashboard
 
-NOVOSIBIRSK = timezone(timedelta(hours=7))
 DISCLAIMER = "Предварительная рекомендация, не являющаяся одобрением"
 
 
@@ -33,7 +32,7 @@ def _err(code: str, message: str, ctx: BankContext, status: int = 400) -> HTTPEx
             "message": message,
             "details": [],
             "correlationId": ctx.correlation_id,
-            "timestamp": datetime.now(NOVOSIBIRSK).isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         },
     )
 

@@ -17,7 +17,6 @@ from app.db.models import BankAccount, CalendarEvent, FinancingSimulation, Ledge
 from app.deps import BankContext
 from app.services.dashboard_service import build_dashboard
 
-NOVOSIBIRSK = timezone(timedelta(hours=7))
 
 PRODUCT_NAMES = {
     "OVERDRAFT": "Овердрафт «Экспресс»",
@@ -35,7 +34,7 @@ def _err(code: str, message: str, ctx: BankContext, status: int = 400, details=N
             "message": message,
             "details": details or [],
             "correlationId": ctx.correlation_id,
-            "timestamp": datetime.now(NOVOSIBIRSK).isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         },
     )
 

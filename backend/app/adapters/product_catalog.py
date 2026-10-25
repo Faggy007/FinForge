@@ -1,5 +1,3 @@
-"""HTTP-адаптер к Product Catalog Mock."""
-
 from __future__ import annotations
 
 from typing import Any
@@ -7,6 +5,18 @@ from typing import Any
 import httpx
 
 from app.config import settings
+
+_client: httpx.Client | None = None
+
+
+def _get_client(timeout: float) -> httpx.Client:
+    global _client
+    if _client is None or _client.is_closed:
+        _client = httpx.Client(
+            timeout=timeout,
+            limits=httpx.Limits(max_keepalive_connections=20, max_connections=50),
+        )
+    return _client
 
 
 class ProductCatalogError(Exception):
@@ -45,14 +55,14 @@ class ProductCatalogClient:
     ) -> Any:
         url = f"{self.base_url}{path}"
         try:
-            with httpx.Client(timeout=self.timeout) as client:
-                response = client.request(
-                    method,
-                    url,
-                    headers=self._headers(user_id, correlation_id),
-                    params=params,
-                    json=json_body,
-                )
+            client = _get_client(self.timeout)
+            response = client.request(
+                method,
+                url,
+                headers=self._headers(user_id, correlation_id),
+                params=params,
+                json=json_body,
+            )
         except httpx.HTTPError as exc:
             raise ProductCatalogError(f"Каталог продуктов недоступен: {exc}") from exc
 

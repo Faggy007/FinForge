@@ -76,13 +76,20 @@ def get_simulation_scenarios():
 
 
 @router.get("/simulation/clock")
-def get_simulation_clock():
-    return simulation_service.get_clock()
+def get_simulation_clock(
+    ctx: Annotated[BankContext, Depends(get_bank_context)],
+    db: Annotated[Session, Depends(get_db)],
+):
+    return simulation_service.get_clock(db, ctx)
 
 
 @router.put("/simulation/clock")
-def set_simulation_clock(payload: SimulationClockRequest):
-    return simulation_service.set_clock(payload.currentDate)
+def set_simulation_clock(
+    payload: SimulationClockRequest,
+    ctx: Annotated[BankContext, Depends(get_bank_context)],
+    db: Annotated[Session, Depends(get_db)],
+):
+    return simulation_service.set_clock(payload.currentDate, db, ctx)
 
 
 @router.post("/simulation/run", status_code=201)

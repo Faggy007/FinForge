@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from datetime import timedelta, timezone
+from datetime import timezone
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
@@ -11,7 +11,6 @@ from app.db.session import get_db
 from app.deps import BankContext, get_bank_context
 
 router = APIRouter(tags=["feed"])
-NOVOSIBIRSK = timezone(timedelta(hours=7))
 
 
 @router.get("/feed")
@@ -42,7 +41,7 @@ def get_feed(
                 "type": row.type,
                 "title": row.title,
                 "description": row.description,
-                "createdAt": row.created_at.replace(tzinfo=NOVOSIBIRSK).isoformat(),
+                "createdAt": (row.created_at.replace(tzinfo=timezone.utc) if row.created_at.tzinfo is None else row.created_at).isoformat().replace("+00:00", "Z"),
                 "requiresAction": row.requires_action,
                 "target": {
                     "type": row.target_type,

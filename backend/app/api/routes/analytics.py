@@ -18,4 +18,4 @@ def get_cash_flow_analytics(
     months: Annotated[int, Query(ge=1, le=24)] = 6,
 ):
     snapshot = ensure_synced(db, ctx)
-    return monthly_cash_flow(snapshot["transactions"], months=months, as_of=_as_of())
+    return monthly_cash_flow(snapshot["transactions"], months=months, as_of=_as_of(db, ctx.organization_id))

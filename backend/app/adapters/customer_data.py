@@ -1,5 +1,3 @@
-"""HTTP-адаптер к Customer Data Mock."""
-
 from __future__ import annotations
 
 from typing import Any
@@ -7,6 +5,18 @@ from typing import Any
 import httpx
 
 from app.config import settings
+
+_client: httpx.Client | None = None
+
+
+def _get_client(timeout: float) -> httpx.Client:
+    global _client
+    if _client is None or _client.is_closed:
+        _client = httpx.Client(
+            timeout=timeout,
+            limits=httpx.Limits(max_keepalive_connections=20, max_connections=50),
+        )
+    return _client
 
 
 class CustomerDataError(Exception):
@@ -36,12 +46,12 @@ class CustomerDataClient:
     def _get(self, path: str, user_id: str, correlation_id: str, params: dict | None = None) -> Any:
         url = f"{self.base_url}{path}"
         try:
-            with httpx.Client(timeout=self.timeout) as client:
-                response = client.get(
-                    url,
-                    headers=self._headers(user_id, correlation_id),
-                    params=params,
-                )
+            client = _get_client(self.timeout)
+            response = client.get(
+                url,
+                headers=self._headers(user_id, correlation_id),
+                params=params,
+            )
         except httpx.HTTPError as exc:
             raise CustomerDataError(f"Мок недоступен: {exc}") from exc
 

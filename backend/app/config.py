@@ -1,4 +1,8 @@
+from datetime import timedelta, timezone
+from zoneinfo import ZoneInfo
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+MOSCOW = timezone(timedelta(hours=3))
 
 
 class Settings(BaseSettings):
@@ -10,6 +14,7 @@ class Settings(BaseSettings):
     mocks_service_token: str = "demo-service-token"
 
     as_of_date: str = "2026-10-21"
+    bank_timezone: str = "Europe/Moscow"
 
     default_user_id: str = "user-731"
     default_organization_id: str = "org-1842"

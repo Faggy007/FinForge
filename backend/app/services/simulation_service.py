@@ -8,7 +8,7 @@ from fastapi import HTTPException
 from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
-from app.db.models import BankAccount, CalendarEvent, EventMatch, FeedEvent, FinancingSimulation, LedgerTransaction
+from app.db.models import BankAccount, CalendarEvent, EventMatch, FeedEvent, FinancingSimulation, LedgerTransaction, SyncState
 from app.deps import BankContext
 from app.services import event_service
 from app.config import settings
@@ -99,15 +99,28 @@ def create_simulation(db: Session, ctx: BankContext, payload: dict) -> dict:
     }
 
 
-def get_clock() -> dict:
+def get_clock(db: Session | None = None, ctx: BankContext | None = None) -> dict:
+    if db is not None and ctx is not None:
+        state = db.get(SyncState, ctx.organization_id)
+        if state and state.simulation_date:
+            return {"currentDate": state.simulation_date}
     return {"currentDate": settings.as_of_date}
 
 
-def set_clock(value: str) -> dict:
+def set_clock(value: str, db: Session | None = None, ctx: BankContext | None = None) -> dict:
     try:
         selected = date.fromisoformat(value)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail="Некорректная дата симуляции") from exc
+    if db is not None and ctx is not None:
+        state = db.get(SyncState, ctx.organization_id)
+        if state is None:
+            state = SyncState(organization_id=ctx.organization_id, seeded=False)
+            db.add(state)
+        previous = state.simulation_date or settings.as_of_date
+        state.simulation_date = selected.isoformat()
+        db.commit()
+        return {"previousDate": previous, "currentDate": state.simulation_date}
     previous = settings.as_of_date
     settings.as_of_date = selected.isoformat()
     return {"previousDate": previous, "currentDate": settings.as_of_date}
@@ -149,7 +162,8 @@ def apply_risk_scenario(db: Session, ctx: BankContext, level: str) -> dict:
         raise HTTPException(status_code=400, detail="Неизвестный уровень тревоги")
 
     baseline = build_dashboard(db, ctx, forecast_days=60, stress_percent=0)
-    as_of = date.fromisoformat(settings.as_of_date)
+    state = db.get(SyncState, ctx.organization_id)
+    as_of = date.fromisoformat(state.simulation_date if state and state.simulation_date else settings.as_of_date)
     event_date = (as_of + timedelta(days=7)).isoformat()
     balance = int(baseline["balances"]["total"])
     reserve = int(baseline["reserve"]["recommendedAmount"])
