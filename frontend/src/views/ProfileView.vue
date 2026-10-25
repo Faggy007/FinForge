@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { api } from '../api'
 import type { Counterparty, DataSource } from '../types'
 import { maskAccountNumber } from '../utils/formatters'
@@ -18,10 +18,28 @@ const orgForm = ref({
   ceo: companyData.value.ceo || '',
   industry: typeof companyData.value.industry === 'string'
     ? companyData.value.industry
-    : companyData.value.industry?.name || 'Производство мебели',
+    : companyData.value.industry?.name || '',
   accountNumber: companyData.value.accountNumber || '',
   bankName: companyData.value.bankName || 'АО «АЛЬФА-БАНК»'
 })
+
+watch(
+  companyData,
+  (c) => {
+    if (!c) return
+    orgForm.value = {
+      name: c.name || '',
+      inn: c.inn || '',
+      kpp: c.kpp || '',
+      ogrn: c.ogrn || '',
+      ceo: c.ceo || '',
+      industry: typeof c.industry === 'string' ? c.industry : c.industry?.name || '',
+      accountNumber: c.accountNumber || '',
+      bankName: c.bankName || 'АО «АЛЬФА-БАНК»',
+    }
+  },
+  { immediate: true }
+)
 
 const counterparties = ref<Counterparty[]>([])
 const newCp = ref({ name: '', inn: '', role: 'Поставщик', note: '' })

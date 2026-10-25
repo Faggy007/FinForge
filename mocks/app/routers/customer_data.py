@@ -104,7 +104,7 @@ def get_accounts(organization_id: str) -> dict[str, Any]:
         "accountNumber": ACCOUNT_NUMBER,
         "currency": "RUB",
         "status": "ACTIVE",
-        "balance": {"current": 1_180_000, "available": 1_080_000, "holds": 100_000, "overdraftLimit": 0, "asOf": "2026-10-23T09:00:00+07:00"},
+        "balance": {"current": 1_180_000, "available": 1_080_000, "holds": 100_000, "overdraftLimit": 0, "asOf": "2026-10-23T02:00:00Z"},
     }]}
     store.log("Customer Data", "GET", f"/organizations/{organization_id}/accounts", 200, "1 активный счет")
     return result

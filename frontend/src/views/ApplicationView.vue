@@ -9,6 +9,7 @@ const {
   overdraftTerm,
   companyData,
   balancesData,
+  cashFlowHistory,
   startExpressApplication,
   submitCurrentApplication,
   activeApplication,
@@ -43,8 +44,12 @@ const costOverdraft = computed(() => {
 })
 
 const monthlyInflow = computed(() => {
-  const delta = Number(balancesData.value.monthDelta || 4820000)
-  return Math.abs(delta >= 1000000 ? delta : 4820000)
+  if (cashFlowHistory.value && cashFlowHistory.value.length > 0) {
+    const totalIncome = cashFlowHistory.value.reduce((acc, p) => acc + (p.income || 0), 0)
+    return Math.round(totalIncome / cashFlowHistory.value.length)
+  }
+  const delta = Number(balancesData.value.monthDelta || 0)
+  return Math.abs(delta) || 1200000
 })
 
 function formatAmount(val: number) {

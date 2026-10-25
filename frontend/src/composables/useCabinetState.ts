@@ -172,11 +172,7 @@ function applyDashboardPayload(data: DashboardData) {
         id: f.id,
         title: f.title,
         desc: f.description || f.desc || '',
-        amount:
-          f.amount ||
-          (forecastData.value.cashGapAmount != null
-            ? formatMoney(forecastData.value.cashGapAmount)
-            : undefined),
+        amount: f.amount ? formatMoney(f.amount) : undefined,
         dateText,
         timeText,
         categories: f.categories || [f.type || 'Событие'],

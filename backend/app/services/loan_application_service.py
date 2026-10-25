@@ -15,7 +15,7 @@ from app.adapters.product_catalog import ProductCatalogClient, ProductCatalogErr
 from app.config import settings
 from app.db.models import BankAccount, CalendarEvent, FinancingSimulation, LedgerTransaction, LoanApplication
 from app.deps import BankContext
-from app.services.dashboard_service import build_dashboard
+from app.services.dashboard_service import build_dashboard, _as_of
 
 
 PRODUCT_NAMES = {
@@ -330,7 +330,7 @@ def create_draft(db: Session, ctx: BankContext, payload: dict) -> dict:
                 purpose=purpose,
                 requested_amount=amount,
                 term_months=max(term_months, 1),
-                calculation_date=settings.as_of_date,
+                calculation_date=_as_of(db, ctx.organization_id).isoformat(),
             )
             quote_id = quote.get("quoteId")
         except ProductCatalogError:
@@ -654,7 +654,7 @@ def sign_application(db: Session, ctx: BankContext, application_id: str) -> dict
     if db.get(LedgerTransaction, transaction_id) is None:
         db.add(LedgerTransaction(
             id=transaction_id, organization_id=ctx.organization_id, account_id=account.id,
-            booking_date=settings.as_of_date, direction="CREDIT", amount=issued_amount,
+            booking_date=_as_of(db, ctx.organization_id).isoformat(), direction="CREDIT", amount=issued_amount,
             currency="RUB", title=f"Выдача: {app.product_name}",
             counterparty_name="АО Альфа-Банк", category="LOAN_DISBURSEMENT",
             source="BANK_PRODUCT",

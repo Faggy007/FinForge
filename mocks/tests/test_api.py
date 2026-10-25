@@ -32,7 +32,7 @@ def test_credit_report_requires_consent() -> None:
     store.reset()
     request = CreditReportRequest(
         subject=CreditSubject(type="LEGAL_ENTITY", inn="5401234567", ogrn="1235400000001", fullName="ООО Северная чашка"),
-        consent=ConsentReference(consentId="missing", purpose="CREDIT_APPLICATION", issuedAt="2026-10-21T10:00:00+07:00"),
+        consent=ConsentReference(consentId="missing", purpose="CREDIT_APPLICATION", issuedAt="2026-10-21T03:00:00Z"),
         applicationId="application-test",
     )
     with pytest.raises(HTTPException) as caught:

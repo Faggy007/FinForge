@@ -39,7 +39,7 @@ async def create_application(request: LoanApplicationRequest) -> dict:
                 "decisionAt": store.now(),
                 "score": 84 if decision_type == "APPROVED" else 63 if decision_type != "REJECTED" else 28,
                 "riskLevel": scenario["companyRisk"],
-                "offer": None if scenario["approvedAmount"] == 0 else {"productCode": request.request.productCode, "approvedAmount": min(scenario["approvedAmount"], request.request.amount), "termMonths": request.request.termMonths, "annualRate": 23.4 if decision_type == "APPROVED" else 24.1, "validUntil": "2026-11-04T23:59:59+07:00"},
+                "offer": None if scenario["approvedAmount"] == 0 else {"productCode": request.request.productCode, "approvedAmount": min(scenario["approvedAmount"], request.request.amount), "termMonths": request.request.termMonths, "annualRate": 23.4 if decision_type == "APPROVED" else 24.1, "validUntil": "2026-11-04T16:59:59Z"},
                 "reasonCodes": [decision_type],
                 "customerMessages": messages[decision_type],
             },

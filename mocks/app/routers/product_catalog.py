@@ -42,7 +42,7 @@ async def create_quote(request: ProductQuoteRequest) -> dict:
     eligible = product["amount"]["min"] <= request.requestedAmount <= product["amount"]["max"] and product["termMonths"]["min"] <= request.termMonths <= product["termMonths"]["max"]
     rate = product["rate"]["min"] + 2.5
     monthly = round(request.requestedAmount * (1 + rate / 100 * request.termMonths / 12) / request.termMonths)
-    quote = {"quoteId": store.new_id("quote"), "productCode": request.productCode, "eligibleByProductRules": eligible, "estimatedRate": rate, "estimatedMonthlyPayment": monthly, "estimatedTotalPayment": monthly * request.termMonths, "expiresAt": "2026-10-21T18:00:00+07:00", "disclaimer": "Предварительный расчет не является решением банка"}
+    quote = {"quoteId": store.new_id("quote"), "productCode": request.productCode, "eligibleByProductRules": eligible, "estimatedRate": rate, "estimatedMonthlyPayment": monthly, "estimatedTotalPayment": monthly * request.termMonths, "expiresAt": "2026-10-21T11:00:00Z", "disclaimer": "Предварительный расчет не является решением банка"}
     store.log("Product Catalog", "POST", "/quotes", 201, f"Quote для {request.productCode}")
     return quote
 

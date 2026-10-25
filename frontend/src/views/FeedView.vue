@@ -29,7 +29,7 @@ interface FeedItem {
 const feedList = ref<FeedItem[]>([
   {
     id: 'e1',
-    section: 'Сегодня, 21 октября',
+    section: 'Сегодня',
     title: 'Прогнозируется кассовый дефицит 860 000 ₽ на 03 ноября',
     amount: '-860 000 ₽',
     amountColor: 'text-[#EF3124]',
@@ -42,7 +42,7 @@ const feedList = ref<FeedItem[]>([
   },
   {
     id: 'e2',
-    section: 'Вчера, 20 октября',
+    section: 'Вчера',
     title: 'ООО «Вектор-Снаб» перенес дату оплаты по накладной № 104',
     amount: '+750 000 ₽',
     amountColor: 'text-[#121213]',
@@ -55,7 +55,7 @@ const feedList = ref<FeedItem[]>([
   },
   {
     id: 'e3',
-    section: 'Вчера, 20 октября',
+    section: 'Вчера',
     title: 'Альфа-Банк предодобрил экспресс-лимит без залога и поручительства',
     amount: 'Лимит 4.5 млн ₽',
     amountColor: 'text-[#17D055]',

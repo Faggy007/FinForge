@@ -19,7 +19,7 @@ from app.domain.financing_match import (
     select_products,
     suggested_liquidity_amount,
 )
-from app.services.dashboard_service import build_dashboard
+from app.services.dashboard_service import build_dashboard, _as_of
 
 DISCLAIMER = "Предварительная рекомендация, не являющаяся одобрением"
 
@@ -88,7 +88,8 @@ def list_recommendations(db: Session, ctx: BankContext) -> dict:
     shortfall = _shortfall_without_inflows(dashboard)
     linked = _linked_event_ids(dashboard)
     inflow_date = _next_inflow_date(dashboard)
-    gap_days = gap_duration_days(gap_date, inflow_date, settings.as_of_date)
+    as_of_str = _as_of(db, ctx.organization_id).isoformat()
+    gap_days = gap_duration_days(gap_date, inflow_date, as_of_str)
 
     # пересоздаём рекомендации под актуальный снимок
     db.execute(
@@ -175,7 +176,7 @@ def list_recommendations(db: Session, ctx: BankContext) -> dict:
             payload_json=json.dumps(
                 {
                     "reason": {
-                        "date": gap_date or settings.as_of_date,
+                        "date": gap_date or as_of_str,
                         "shortfallWithoutInflows": shortfall,
                         "linkedEventIds": linked,
                     },
@@ -332,7 +333,8 @@ def search_options(db: Session, ctx: BankContext, payload: dict) -> dict:
         purpose = intent.purpose
         amount = intent.requested_amount
         term = intent.desired_term_months or (36 if purpose in {"EQUIPMENT", "EXPANSION"} else 12)
-        gap_days = gap_duration_days(gap_date, inflow_date, settings.as_of_date)
+        as_of_str = _as_of(db, ctx.organization_id).isoformat()
+        gap_days = gap_duration_days(gap_date, inflow_date, as_of_str)
         allow_credit = True
 
     need = NeedProfile(
@@ -374,7 +376,7 @@ def search_options(db: Session, ctx: BankContext, payload: dict) -> dict:
                 purpose=purpose,
                 requested_amount=suggested_amount,
                 term_months=term_months,
-                calculation_date=settings.as_of_date,
+                calculation_date=as_of_str,
             )
         except ProductCatalogError:
             quote = {}

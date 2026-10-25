@@ -12,11 +12,15 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.db.models import BankAccount, CalendarEvent, Counterparty, DataSource, LedgerTransaction
+from app.db.models import BankAccount, CalendarEvent, Counterparty, DataSource, LedgerTransaction, SyncState
 from app.domain.categorization import categorize_purpose, is_likely_recurring
 
 
-def _as_of() -> date:
+def _as_of(db: Session | None = None, organization_id: str | None = None) -> date:
+    if db is not None and organization_id:
+        state = db.get(SyncState, organization_id)
+        if state and state.simulation_date:
+            return date.fromisoformat(state.simulation_date)
     return date.fromisoformat(settings.as_of_date)
 
 
@@ -276,7 +280,7 @@ def seed_synthetic_ledger(db: Session, organization_id: str) -> None:
         )
         db.add(primary)
 
-    as_of = _as_of()
+    as_of = _as_of(db, organization_id)
     patterns = [
         ("CREDIT", 3_200_000, "Выручка эквайринг + контрагенты", "ООО Вектор-Снаб", "ACQUIRING"),
         ("DEBIT", 1_800_000, "Закупка сырья и комплектующих", "ООО Продукт-Сибирь", "SUPPLIER"),
@@ -518,7 +522,7 @@ def add_manual_transaction(db: Session, organization_id: str, payload: dict) -> 
     if direction in {"INCOME", "IN"}:
         direction = "CREDIT"
     amount = abs(int(payload.get("amount") or 0))
-    booking = payload.get("date") or _as_of().isoformat()
+    booking = payload.get("date") or _as_of(db, organization_id).isoformat()
     row = LedgerTransaction(
         id=f"manual-{uuid4().hex[:10]}",
         organization_id=organization_id,
