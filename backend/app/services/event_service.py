@@ -208,14 +208,22 @@ def list_match_candidates(db: Session, ctx: BankContext, event_id: str) -> dict:
         raise HTTPException(status_code=404, detail=_err("EVENT_NOT_FOUND", "Событие не найдено", ctx))
 
     expected_direction = "CREDIT" if event.type == "INCOME" else "DEBIT"
-    occupied_ids = set(db.scalars(select(EventMatch.transaction_id)))
+    occupied_ids = set(db.scalars(
+        select(EventMatch.transaction_id)
+        .join(CalendarEvent, EventMatch.event_id == CalendarEvent.id)
+        .where(CalendarEvent.organization_id == ctx.organization_id)
+    ))
     event_date = date.fromisoformat(event.date)
+    min_date = (event_date - timedelta(days=90)).isoformat()
+    max_date = (event_date + timedelta(days=90)).isoformat()
     event_tokens = _tokens(f"{event.title} {event.counterparty_name or ''}")
     remaining = max(1, event.amount - event.matched_amount)
     rows = list(db.scalars(
         select(LedgerTransaction)
         .where(LedgerTransaction.organization_id == ctx.organization_id)
         .where(LedgerTransaction.direction == expected_direction)
+        .where(LedgerTransaction.booking_date >= min_date)
+        .where(LedgerTransaction.booking_date <= max_date)
     ))
     candidates = []
     for row in rows:

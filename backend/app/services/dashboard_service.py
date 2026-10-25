@@ -220,8 +220,8 @@ def _active_application(db: Session, organization_id: str) -> dict | None:
 
 
 def serialize_event(row: CalendarEvent) -> dict:
-    can_split = row.id == "event-supplier-001" or row.category == "SUPPLIER"
-    can_factor = row.id == "event-income-001" and row.type == "INCOME"
+    can_split = row.category == "SUPPLIER" or row.id == "event-supplier-001" or (row.type == "EXPENSE" and row.flexibility != "FIXED")
+    can_factor = (row.type == "INCOME" and row.match_status != "MATCHED") or row.id == "event-income-001"
     return {
         "id": row.id,
         "date": row.date,

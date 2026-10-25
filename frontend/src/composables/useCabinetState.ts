@@ -123,9 +123,9 @@ function mapUpcomingEvents(events: DashboardData['upcomingEvents'] | DashboardDa
       amount: isIncome ? Math.abs(e.amount) : -Math.abs(e.amount),
       type: isIncome ? 'income' : 'expense',
       category: e.category || '',
-      canSplit: Boolean(e.canSplit || e.id === 'event-supplier-001'),
+      canSplit: Boolean(e.canSplit ?? (e.category === 'SUPPLIER' || e.id === 'event-supplier-001')),
       isSplit: Boolean(e.isSplit),
-      canFactor: Boolean(e.canFactor || e.id === 'event-income-001'),
+      canFactor: Boolean(e.canFactor ?? (isIncome || e.id === 'event-income-001')),
       isFactored: Boolean(e.isFactored),
       isDeficitPeak: Boolean(e.isDeficitPeak),
       kind: e.kind || (e.financialLayer === 'FACT' ? 'bank' : e.isDeficitPeak ? 'forecast' : 'potential'),
@@ -325,7 +325,7 @@ export function useCabinetState() {
     const next = !isPaymentSplit.value
     isPaymentSplit.value = next
     if (next) isFactored.value = false
-    const p = payments.value.find((item) => item.id === 'event-supplier-001' || item.canSplit)
+    const p = payments.value.find((item) => item.canSplit || item.category === 'SUPPLIER' || item.id === 'event-supplier-001')
     if (p) p.isSplit = next
 
     analytics.track('split_payment_toggled', { active: next })
@@ -333,10 +333,13 @@ export function useCabinetState() {
 
     try {
       const targetId = p?.id || 'event-supplier-001'
-      await api.updateCashFlowEvent(targetId, {
-        amount: 1240000,
+      const updates: Record<string, any> = {
         date: next ? '2026-11-15' : '2026-10-28',
-      })
+      }
+      if (p?.amount) {
+        updates.amount = Math.abs(p.amount)
+      }
+      await api.updateCashFlowEvent(targetId, updates)
       await refreshDashboard()
     } catch (err) {
       console.error(err)
@@ -348,8 +351,9 @@ export function useCabinetState() {
     const next = !isFactored.value
     isFactored.value = next
     if (next) isPaymentSplit.value = false
-    const p = payments.value.find((item) => item.id === 'event-income-001' || item.canFactor)
+    const p = payments.value.find((item) => item.canFactor || item.type === 'income' || item.id === 'event-income-001')
     if (p) p.isFactored = next
+    const supplier = payments.value.find((item) => item.canSplit || item.category === 'SUPPLIER' || item.id === 'event-supplier-001')
 
     analytics.track('factoring_toggled', { active: next })
     toast(
@@ -359,14 +363,23 @@ export function useCabinetState() {
     )
 
     try {
-      await api.updateCashFlowEvent(p?.id || 'event-income-001', {
+      const incomeId = p?.id || 'event-income-001'
+      const incomeUpdates: Record<string, any> = {
         date: next ? '2026-10-27' : '2026-11-08',
-        amount: 750000,
-      })
-      await api.updateCashFlowEvent('event-supplier-001', {
-        amount: 1240000,
+      }
+      if (p?.amount) {
+        incomeUpdates.amount = Math.abs(p.amount)
+      }
+      await api.updateCashFlowEvent(incomeId, incomeUpdates)
+
+      const supplierId = supplier?.id || 'event-supplier-001'
+      const supplierUpdates: Record<string, any> = {
         date: next ? '2026-11-15' : '2026-10-28',
-      })
+      }
+      if (supplier?.amount) {
+        supplierUpdates.amount = Math.abs(supplier.amount)
+      }
+      await api.updateCashFlowEvent(supplierId, supplierUpdates)
       await refreshDashboard()
     } catch (err) {
       console.error(err)
