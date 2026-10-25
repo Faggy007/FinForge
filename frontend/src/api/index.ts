@@ -318,7 +318,7 @@ export const api = {
 
   async checkHealth(): Promise<boolean> {
     try {
-      const res = await fetch('/health')
+      const res = await fetch('/api/health').catch(() => fetch('/health'))
       return res.ok
     } catch {
       return false

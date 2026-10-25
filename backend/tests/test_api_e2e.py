@@ -167,3 +167,11 @@ def test_active_application_endpoints():
     resp_loan = client.get("/api/loan-applications/active", headers=HEADERS)
     assert resp_loan.status_code == 200
 
+def test_health_endpoints():
+    resp_root_health = client.get("/health")
+    assert resp_root_health.status_code == 200
+    assert resp_root_health.json()["status"] == "ok"
+    resp_api_health = client.get("/api/health")
+    assert resp_api_health.status_code == 200
+    assert resp_api_health.json()["status"] == "ok"
+
