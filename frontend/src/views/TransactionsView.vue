@@ -264,7 +264,6 @@ onMounted(loadOperations)
   <section class="transactions-view">
     <header class="transactions-view__header">
       <div>
-        <p class="transactions-view__eyebrow">Единый журнал</p>
         <h2>Все операции</h2>
         <p>Факт из банковской выписки и будущие движения платежного календаря в одном месте.</p>
       </div>
@@ -324,7 +323,7 @@ onMounted(loadOperations)
             <tr v-for="item in filteredOperations" :key="item.id" class="is-clickable" @click="openDetails(item)">
               <td class="date-cell">{{ formatDate(item.date) }}</td>
               <td><span :class="['operation-kind', `operation-kind--${item.kind}`]">{{ kindLabel(item.kind) }}</span></td>
-              <td class="operation-cell"><strong>{{ item.title }}</strong><span>{{ item.counterparty }} · {{ item.source }}</span></td>
+              <td class="operation-cell"><strong>{{ item.title }}</strong><span>{{ item.counterparty ? (item.counterparty + ", " + item.source) : item.source }}</span></td>
               <td><span class="category-pill">{{ item.category }}</span></td>
               <td class="account-cell">{{ item.account }}</td>
               <td :class="['amount-cell', item.amount >= 0 ? 'is-positive' : 'is-negative']">{{ formatMoney(item.amount) }}</td>
@@ -344,8 +343,12 @@ onMounted(loadOperations)
     <div v-if="selectedOperation" class="operation-details" role="dialog" aria-modal="true" aria-labelledby="operation-details-title" @click.self="closeDetails">
       <section class="operation-details__card">
         <header class="operation-details__header">
-          <div><p>{{ selectedOperation.kind === 'bank' ? 'Банковская операция' : 'Потенциальная операция' }}</p><h3 id="operation-details-title">{{ selectedOperation.title }}</h3></div>
-          <button type="button" aria-label="Закрыть" @click="closeDetails">×</button>
+          <div><h3 id="operation-details-title">{{ selectedOperation.title }}</h3></div>
+          <button type="button" aria-label="Закрыть" @click="closeDetails">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
         </header>
 
         <div v-if="selectedOperation.kind === 'bank'" class="operation-details__body">
@@ -384,11 +387,14 @@ onMounted(loadOperations)
       <section class="match-modal__card">
         <header class="match-modal__header">
           <div>
-            <p>Сверка потенциала с фактом</p>
             <h3 id="match-title">{{ selectedPotential.title }}</h3>
-            <span>{{ formatDate(selectedPotential.date) }} · {{ formatMoney(selectedPotential.amount) }}</span>
+            <span>{{ formatDate(selectedPotential.date) }}, {{ formatMoney(selectedPotential.amount) }}</span>
           </div>
-          <button type="button" aria-label="Закрыть" @click="closeMatch">×</button>
+          <button type="button" aria-label="Закрыть" @click="closeMatch">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
         </header>
 
         <div v-if="candidatesLoading" class="match-modal__state">Ищем подходящие банковские операции…</div>
@@ -398,8 +404,8 @@ onMounted(loadOperations)
             <input v-model="selectedTransactionId" type="radio" name="match-candidate" :value="candidate.transactionId" />
             <span class="match-candidate__main">
               <strong>{{ candidate.title }}</strong>
-              <small>{{ candidate.counterpartyName || 'Без контрагента' }} · {{ formatDate(candidate.bookingDate) }}</small>
-              <em>{{ candidate.reasons.join(' · ') }}</em>
+              <small>{{ candidate.counterpartyName || 'Без контрагента' }}, {{ formatDate(candidate.bookingDate) }}</small>
+              <em>{{ candidate.reasons.join(', ') }}</em>
             </span>
             <span class="match-candidate__amount">
               <strong>{{ formatMoney(selectedPotential.amount > 0 ? candidate.amount : -candidate.amount) }}</strong>

@@ -149,7 +149,6 @@ onMounted(loadProfileExtras)
     <div v-if="profileTab === 'org'" class="profile-view__card">
       <div class="profile-view__card-head">
         <div>
-          <div class="eyebrow">Профиль компании</div>
           <div class="name">{{ orgForm.name || companyData.name }}</div>
           <div class="meta">ИНН {{ orgForm.inn || '—' }}, р/с {{ accountShort }}</div>
         </div>
@@ -198,7 +197,6 @@ onMounted(loadProfileExtras)
     <div v-else-if="profileTab === 'counterparties'" class="profile-view__card">
       <div class="profile-view__card-head">
         <div>
-          <div class="eyebrow">Справочник</div>
           <div class="name">Контрагенты</div>
           <div class="meta">
             {{ profileLoading ? 'Загрузка...' : 'Используются в календаре платежей и факторинге' }}
@@ -238,7 +236,6 @@ onMounted(loadProfileExtras)
     <div v-else class="profile-view__card">
       <div class="profile-view__card-head">
         <div>
-          <div class="eyebrow">Интеграции</div>
           <div class="name">Источники данных</div>
           <div class="meta">
             Выписки ({{ (balancesData.accounts || []).length || '—' }} сч.), планы 1С и документы ЭДО

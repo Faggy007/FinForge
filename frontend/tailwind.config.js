@@ -1,4 +1,3 @@
-/** @type {import('tailwindcss').Config} */
 export default {
   content: [
     "./index.html",
@@ -8,13 +7,11 @@ export default {
     extend: {
       colors: {
         alfa: {
-          // Accent Primary
           red: '#EF3124',
           'red-hover': '#E32A17',
           'red-active': '#D72505',
           'red-light': '#FFEBEB',
           
-          // Accent Secondary / Charcoal Dark
           dark: '#212124',
           'dark-hover': '#2F2F32',
           'dark-press': '#353539',
@@ -22,7 +19,6 @@ export default {
           'dark-surface': '#1C1C1E',
           'dark-muted': '#29292C',
           
-          // Neutrals (Bluetint)
           'neutral-0': '#FFFFFF',
           'neutral-100': '#F2F3F5',
           'neutral-200': '#EDEEF0',
@@ -34,7 +30,6 @@ export default {
           'neutral-1300': '#212124',
           'neutral-1500': '#121213',
 
-          // Semantic aliases
           bg: '#F2F3F5',
           'bg-muted': '#EDEEF0',
           'bg-subtle': '#F8F9FA',
@@ -44,7 +39,6 @@ export default {
           slate: '#5F5F66',
           muted: '#898991',
           
-          // Statuses
           green: '#17D055',
           'green-dark': '#0CC44D',
           'green-light': '#DFF8E5',
@@ -86,7 +80,8 @@ export default {
       },
       fontFamily: {
         styrene: ['Styrene UI', 'system-ui', '-apple-system', 'sans-serif'],
-        sans: ['system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif']
+        sans: ['Styrene UI', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+        num: ['Styrene UI', 'system-ui', '-apple-system', 'sans-serif']
       }
     },
   },

@@ -73,10 +73,14 @@ async function saveAndRecalc() {
   >
     <div class="alfa-card max-w-md w-full p-6 shadow-xl">
       <div class="flex items-center justify-between pb-3 border-b border-[#E7E8EB]">
-        <h3 class="text-sm font-medium text-[#121213] uppercase tracking-wide font-heading">
+        <h3 class="text-sm font-medium text-[#121213] font-heading">
           Скорректировать событие платежа
         </h3>
-        <button @click="showAdjustModal = false" class="text-xs text-[#5F5F66] hover:text-[#121213] font-bold p-1">✕</button>
+        <button @click="showAdjustModal = false" class="text-[#5F5F66] hover:text-[#121213] p-1 rounded-md" aria-label="Закрыть">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
       </div>
 
       <div class="space-y-3.5 mt-4 text-xs">
@@ -119,7 +123,7 @@ async function saveAndRecalc() {
       <div class="mt-6 flex justify-end gap-2.5 pt-4 border-t border-[#E7E8EB]">
         <button @click="showAdjustModal = false" class="btn-alfa-secondary text-xs">Отмена</button>
         <button @click="saveAndRecalc" class="btn-alfa-primary text-xs" :disabled="saving">
-          {{ saving ? 'Сохранение...' : 'Пересчитать прогноз' }}
+          {{ saving ? 'Сохранение' : 'Пересчитать прогноз' }}
         </button>
       </div>
     </div>

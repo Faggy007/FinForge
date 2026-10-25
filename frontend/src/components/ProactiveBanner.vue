@@ -60,12 +60,6 @@ const gapResolved = computed(
       </div>
 
       <div class="proactive-banner__body flex-1">
-        <div class="eyebrow">
-          <template v-if="activeScenario === 'stable'">Мониторинг ликвидности</template>
-          <template v-else-if="activeScenario === 'growth'">Инвестиционный горизонт</template>
-          <template v-else-if="gapResolved">Статус кассового разрыва</template>
-          <template v-else>Мониторинг кассовых разрывов Альфа-Банка</template>
-        </div>
 
         <div v-if="activeScenario === 'stable'">
           <h2 class="title font-heading">

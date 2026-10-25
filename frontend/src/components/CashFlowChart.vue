@@ -134,7 +134,7 @@ function updateChart() {
               const day = points[ctx.dataIndex]?.date
               return drivers
                 .filter((driver) => driver.date === day)
-                .map((driver) => `${driver.impact > 0 ? '+' : '−'}${Math.abs(driver.impact).toLocaleString('ru-RU')} ₽ · ${driver.title}`)
+                .map((driver) => `${driver.impact > 0 ? '+' : '−'}${Math.abs(driver.impact).toLocaleString('ru-RU')} ₽ — ${driver.title}`)
             }
           }
         }
@@ -192,8 +192,8 @@ onBeforeUnmount(() => {
   <div class="alfa-card p-4 sm:p-5">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-[#E7E8EB] gap-3">
       <div>
-        <h2 class="text-sm font-medium text-[#121213] tracking-tight uppercase font-heading">
-          Прогноз остатка расчетного счета (Cash-Flow)
+        <h2 class="text-sm font-medium text-[#121213] tracking-tight font-heading">
+          Прогноз остатка расчётного счёта (Cash-Flow)
         </h2>
         <div class="text-xs text-[#5F5F66] mt-0.5">
           Минимальный расчётный остаток —
@@ -202,7 +202,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <div class="flex items-center bg-[#EDEEF0] p-0.5 rounded-10 text-xs font-num">
+      <div class="flex items-center w-fit self-start sm:self-auto bg-[#EDEEF0] p-0.5 rounded-10 text-xs font-num">
         <button
           @click="applyStressLevel(0)"
           :class="['px-2.5 py-1 rounded-8 transition-all', currentStressLevel === 0 ? 'font-medium bg-white text-[#EF3124] shadow-xs' : 'font-normal text-[#5F5F66] hover:text-[#121213]']"

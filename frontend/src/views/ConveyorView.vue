@@ -183,7 +183,7 @@ async function retriggerSimulation() {
     <div class="conveyor-view__card">
       <div class="conveyor-card-header">
         <div>
-          <div class="eyebrow">КРЕДИТНЫЙ КОНВЕЙЕР «АЛЬФА-ЭКСПРЕСС»</div>
+          <h2 class="title font-heading">Кредитный конвейер «Альфа-Экспресс»</h2>
           <div class="subtitle">Автоматический скоринг по транзакционной активности и проверка кредитной истории</div>
         </div>
       </div>
@@ -225,7 +225,6 @@ async function retriggerSimulation() {
       <div class="conveyor-view__score-card conveyor-view__card">
         <div class="flex items-center justify-between pb-3 border-b border-[#E7E8EB]">
           <div>
-            <div class="text-[10px] font-semibold uppercase tracking-wider text-[#17D055]">Оценка риска</div>
             <h3 class="text-base font-medium text-[#121213] tracking-tight font-heading mt-0.5">
               Скоринг БКИ <InfoTooltip text="Балл кредитной надежности компании по данным бюро кредитных историй" /> — не решение банка
             </h3>
@@ -244,7 +243,7 @@ async function retriggerSimulation() {
             <div class="factor-item-header">
               <span class="name">
                 {{ f.name }}
-                <InfoTooltip v-if="f.name.includes('Долговая')" text="Доля выплат по кредитам от выручки (безопасный уровень до 35%)" />:
+                <InfoTooltip v-if="f.name.includes('Долговая')" text="Доля выплат по кредитам от выручки (безопасный уровень до 35%)" />
               </span>
               <span :class="['score', factorTone(f.score)]">
                 {{ f.score }} / {{ f.maxScore || 1000 }}{{ f.comment ? ` (${f.comment})` : '' }}
@@ -263,8 +262,7 @@ async function retriggerSimulation() {
       <div class="conveyor-view__signing-card conveyor-view__card flex flex-col justify-between">
         <div>
           <div class="pb-3 border-b border-[#E7E8EB]">
-            <div class="text-[10px] font-semibold uppercase text-[#EF3124]">Кредитное решение</div>
-            <h3 class="text-sm font-medium text-[#121213] uppercase tracking-wide mt-0.5 font-heading">
+            <h3 class="text-sm font-medium text-[#121213] mt-0.5 font-heading">
               {{ decisionTitle }}
             </h3>
           </div>

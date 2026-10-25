@@ -97,6 +97,13 @@
   --font-family-styrene: #{$font-styrene};
 }
 
+html, body, button, input, optgroup, select, textarea {
+  font-family: var(--font-family-styrene);
+  font-feature-settings: 'ss01';
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
 body {
   font-family: var(--font-family-styrene);
   background-color: var(--color-light-base-bg-secondary);

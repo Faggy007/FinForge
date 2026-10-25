@@ -167,8 +167,13 @@
     overflow: hidden;
     animation: alfa-dropdown-fade-in 0.15s ease-out;
 
-    @media (max-width: 480px) {
-      right: -40px;
+    @media (max-width: 640px) {
+      position: fixed;
+      top: 62px;
+      left: 12px;
+      right: 12px;
+      width: auto;
+      max-width: none;
     }
 
     &__header {
@@ -258,6 +263,12 @@
   }
 
   .header-cta-btn {
+    display: none !important;
+
+    @media (min-width: 640px) {
+      display: inline-flex !important;
+    }
+
     min-height: 34px;
     height: 34px;
     padding: 0 14px;
@@ -293,9 +304,6 @@
       text-align: right;
       line-height: 1.25;
 
-      @media (max-width: 480px) {
-        display: none;
-      }
 
       .user-name {
         font-size: 13px;

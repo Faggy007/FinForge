@@ -95,7 +95,7 @@ onMounted(loadOptions)
         {{ recommendation?.title || 'Финансирование сейчас не требуется' }}
       </h3>
       <p class="text-xs text-[#5F5F66] mt-2">
-        {{ recommendation?.nonFinancialActions?.join(' · ') || 'По текущему анализу подходящих кредитных продуктов нет.' }}
+        {{ recommendation?.nonFinancialActions?.join(', ') || 'По текущему анализу подходящих кредитных продуктов нет.' }}
       </p>
     </div>
 
@@ -118,7 +118,7 @@ onMounted(loadOptions)
             {{ option.productName }}
           </h3>
           <p class="solutions-view__product-card-desc">
-            {{ option.whySelected?.join(' · ') || recommendation.title }}
+            {{ option.whySelected?.join(', ') || recommendation.title }}
           </p>
 
           <div class="solutions-view__product-card-params">

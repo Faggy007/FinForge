@@ -68,7 +68,7 @@ def test_bank_only_simulation_matches_existing_event_and_is_cleared_on_restart()
     ctx = BankContext("user-1", "org-1", "session-1", "correlation-1")
     existing = CalendarEvent(
         id="existing-tax", organization_id="org-1", date="2026-10-24",
-        type="EXPENSE", title="Единый налоговый платёж · ЕНП за октябрь 2026",
+        type="EXPENSE", title="Единый налоговый платёж, ЕНП за октябрь 2026",
         amount=280_000, currency="RUB", category="TAX", source="USER",
         financial_layer="POTENTIAL_EXPENSE", requirement="MANDATORY",
         flexibility="FIXED", match_status="POTENTIAL", matched_amount=0,

@@ -36,7 +36,7 @@ const riskScenarios = [
   { id: 'dependent', label: 'Зависимость от поступлений', code: 'INFLOW_DEPENDENT' },
   { id: 'low_reserve', label: 'Низкий резерв', code: 'LOW_RESERVE' },
   { id: 'growth', label: 'Готовность к развитию', code: 'READY_FOR_GROWTH' },
-  { id: 'normal', label: 'Норма · очистить', code: 'Без сценарных операций' },
+  { id: 'normal', label: 'Сбросить сценарии', code: 'Без сценарных операций' },
 ]
 
 const form = reactive({
@@ -149,11 +149,14 @@ onMounted(loadScenarios)
     <section class="simulation-modal__card">
       <header class="simulation-modal__header">
         <div>
-          <p>Демонстрационный стенд</p>
           <h2 id="simulation-title">Симуляция сверки платежей</h2>
           <span>Создайте потенциал и банковский факт, затем проверьте автопривязку.</span>
         </div>
-        <button type="button" aria-label="Закрыть" @click="close">×</button>
+        <button type="button" aria-label="Закрыть" @click="close">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
       </header>
 
       <div v-if="loading" class="simulation-modal__state">
@@ -164,7 +167,7 @@ onMounted(loadScenarios)
         <section class="simulation-clock">
           <div>
             <strong>Дата системы</strong>
-            <span>Перемещает всё приложение во времени и пересчитывает прогноз.</span>
+            <span>Расчёт прогнозного баланса и сверка операций на выбранную дату.</span>
           </div>
           <label>
             <input v-model="systemDate" type="date" />
@@ -228,7 +231,7 @@ onMounted(loadScenarios)
         <div v-if="activeScenario" :class="['simulation-grid', creationMode === 'bank' && 'is-bank-only']">
           <article v-if="creationMode === 'pair'" class="simulation-operation simulation-operation--potential">
             <div class="simulation-operation__top">
-              <span>Потенциал · можно изменить</span>
+              <span>Плановый платёж</span>
               <b>{{ activeScenario.type === 'INCOME' ? 'Потенциальный +' : 'Потенциальный −' }}</b>
             </div>
             <label>
@@ -265,13 +268,13 @@ onMounted(loadScenarios)
 
           <article class="simulation-operation simulation-operation--bank">
             <div class="simulation-operation__top">
-              <span>Банковский факт · только чтение</span>
+              <span>Банковская проводка</span>
               <b>{{ activeScenario.direction === 'CREDIT' ? 'Поступление' : 'Списание' }}</b>
             </div>
             <dl>
               <div>
                 <dt>Назначение</dt>
-                <dd>{{ form.title }} · {{ form.reference }}</dd>
+                <dd>{{ form.title }}, {{ form.reference }}</dd>
               </div>
               <div>
                 <dt>Дата появления факта</dt>
@@ -329,7 +332,7 @@ onMounted(loadScenarios)
               }}
             </strong>
             <span v-if="result.candidate">
-              Совпадение {{ result.candidate.score }}% · {{ result.candidate.reasons.join(' · ') }}
+              Совпадение {{ result.candidate.score }}%: {{ result.candidate.reasons.join(', ') }}
             </span>
             <span v-else>
               Среди активных потенциалов подходящей записи нет.

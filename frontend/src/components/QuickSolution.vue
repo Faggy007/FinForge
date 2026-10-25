@@ -89,11 +89,10 @@ function applyOption(id: string) {
       <p class="quick-solution__desc">
         Обязательства покрыты остатком и регулярным эквайрингом. Кредитный инструмент не требуется.
       </p>
-      <div class="quick-solution__status-active">✓ Финансовое состояние устойчиво</div>
+      <div class="quick-solution__status-active">Финансовое состояние устойчиво</div>
     </template>
 
     <template v-else-if="activeScenario === 'growth'">
-      <div class="quick-solution__tag">Инвестиционный кейс</div>
       <h3 class="quick-solution__title font-heading">ЧПУ-оборудование 3,5 млн ₽</h3>
       <p class="quick-solution__desc">
         Подберите кредит на развитие или лизинг — окупаемость проекта около 22 месяцев.
@@ -106,7 +105,6 @@ function applyOption(id: string) {
     <template v-else>
       <div class="quick-solution__header">
         <div>
-          <div class="quick-solution__tag">Вместо одного кредита</div>
           <h3 class="quick-solution__title font-heading">3 способа закрыть разрыв</h3>
           <p class="quick-solution__desc">
             <template v-if="!gapClosed">
@@ -124,7 +122,7 @@ function applyOption(id: string) {
       </div>
 
       <div v-if="gapClosed && isOverdraftActive" class="quick-solution__status-active mt-3">
-        ✓ Лимит овердрафта активен: {{ formatMoney(overdraftAmount) }}
+        Лимит овердрафта активен: {{ formatMoney(overdraftAmount) }}
       </div>
 
       <div class="quick-solution__options">

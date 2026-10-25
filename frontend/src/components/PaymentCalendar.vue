@@ -149,9 +149,12 @@ const calendarDays = computed(() => {
                 <div class="text-[11px] text-alfa-slate mt-0.5 sm:hidden">{{ item.subtitle }}</div>
               </td>
               <td class="hidden sm:table-cell text-xs text-alfa-slate">
-                <span :class="['source-tag', item.kind === 'bank' ? 'source-tag--fact' : 'source-tag--potential']">
-                  {{ item.kind === 'bank' ? 'Факт' : 'Потенциал' }} · {{ item.subtitle }}
-                </span>
+                <div class="flex items-center gap-1.5">
+                  <span :class="['source-tag', item.kind === 'bank' ? 'source-tag--fact' : 'source-tag--potential']">
+                    {{ item.kind === 'bank' ? 'Факт' : 'План' }}
+                  </span>
+                  <span class="text-xs text-alfa-slate">{{ item.subtitle }}</span>
+                </div>
               </td>
               <td class="text-right whitespace-nowrap">
                 <span :class="['font-num font-semibold text-xs', item.type === 'income' ? 'text-[#01A53D]' : 'text-alfa-dark-text']">
@@ -172,7 +175,7 @@ const calendarDays = computed(() => {
                     @click="toggleFactoring"
                     :class="['btn-row-action', isFactored && 'btn-row-action--active']"
                   >
-                    {{ isFactored ? 'Факторинг ✓' : 'В факторинг' }}
+                    {{ isFactored ? 'В факторинге' : 'В факторинг' }}
                   </button>
                   <button
                     v-if="item.kind === 'bank'"

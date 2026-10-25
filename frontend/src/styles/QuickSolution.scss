@@ -18,19 +18,6 @@
     gap: 8px;
   }
 
-  &__tag {
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 1.25px;
-    color: $alfa-red;
-    font-family: $font-sans;
-
-    &--ok {
-      color: #01A53D;
-    }
-  }
-
   &__title {
     font-size: 17px;
     font-weight: 500;

@@ -129,7 +129,11 @@ function handleClose() {
             </div>
           </div>
         </div>
-        <button @click="handleClose" class="text-xs text-[#5F5F66] hover:text-[#121213] font-bold p-1">✕</button>
+        <button @click="handleClose" class="text-[#5F5F66] hover:text-[#121213] p-1 rounded-md" aria-label="Закрыть">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
       </div>
 
       <div v-if="step === 'request'" class="space-y-4 mt-4">
@@ -200,7 +204,7 @@ function handleClose() {
             <span>Принимаю условия оферты и подтверждаю простой электронной подписью (симуляция).</span>
           </label>
           <div>
-            <label class="text-[10px] uppercase text-[#5F5F66] font-semibold">Код подтверждения</label>
+            <label class="text-xs text-[#5F5F66] font-medium">Код подтверждения</label>
             <input v-model="smsCode" class="input-alfa w-full mt-1 font-num" maxlength="6" />
           </div>
         </template>

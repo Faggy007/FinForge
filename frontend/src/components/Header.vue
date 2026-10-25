@@ -98,7 +98,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <div class="title-group">
+      <div class="title-group hidden sm:block">
         <h1 class="main-heading">Добрый день, {{ userName }}</h1>
       </div>
     </div>
@@ -154,7 +154,7 @@ onBeforeUnmount(() => {
         <div class="user-info">
           <div class="flex items-center justify-end gap-1.5">
             <span class="user-name">{{ userFullName }}</span>
-            <span class="user-role hidden sm:inline">Владелец</span>
+            <span class="user-role">Владелец</span>
           </div>
           <div class="user-account">
             <span>{{ companyData.name || 'Компания' }}</span>

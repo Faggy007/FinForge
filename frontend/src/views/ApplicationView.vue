@@ -99,7 +99,6 @@ async function dispatchToConveyor() {
             </svg>
           </div>
           <div>
-            <div class="application-view__product-plate-eyebrow">Выбранный продукт</div>
             <div class="application-view__product-plate-title">
               {{ activeApplication?.productName || 'Финансирование' }} на {{ formatAmount(requestedAmount) }}
             </div>
@@ -107,7 +106,7 @@ async function dispatchToConveyor() {
         </div>
         <div class="application-view__product-plate-conditions">
           <div class="label">Параметры финансирования</div>
-          <div class="value">Срок: {{ activeApplication?.termMonths || 1 }} мес. · предварительные условия из каталога банка</div>
+          <div class="value">Срок: {{ activeApplication?.termMonths || 1 }} мес., условия каталога банка</div>
         </div>
       </div>
 

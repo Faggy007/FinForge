@@ -71,19 +71,6 @@
       width: 100%;
     }
 
-    .eyebrow {
-      font-size: 10px;
-      font-weight: 700;
-      color: $alfa-slate;
-      text-transform: uppercase;
-      letter-spacing: 1.25px;
-      font-family: $font-sans;
-
-      @media (min-width: 640px) {
-        font-size: 11px;
-      }
-    }
-
     .title {
       font-size: 15px;
       font-weight: 600;

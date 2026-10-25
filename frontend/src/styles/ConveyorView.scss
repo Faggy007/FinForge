@@ -31,13 +31,13 @@
       gap: 16px;
     }
 
-    .eyebrow {
-      font-size: 11px;
-      font-weight: 700;
-      color: $alfa-slate;
-      text-transform: uppercase;
-      letter-spacing: 1.25px;
-      font-family: $font-sans;
+    .title {
+      font-size: 18px;
+      font-weight: 500;
+      color: $alfa-dark-text;
+      font-family: $font-styrene;
+      font-feature-settings: 'ss01';
+      letter-spacing: -0.015em;
     }
 
     .subtitle {
@@ -257,13 +257,17 @@
       flex-direction: column;
       gap: 6px;
 
+      .factor-item-header,
       .factor-head {
         @include flex-between;
-        font-size: 12px;
+        font-size: 13px;
 
         .name {
           color: $alfa-dark-text;
           font-weight: 500;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
         }
 
         .score {
@@ -271,27 +275,35 @@
           font-feature-settings: 'ss01';
           font-variant-numeric: tabular-nums;
           font-weight: 600;
+          font-size: 13px;
         }
       }
 
+      .factor-item-bar,
       .factor-bar {
         height: 6px;
         background: $alfa-bg-muted;
-        border-radius: $radius-4;
+        border-radius: $radius-full;
         overflow: hidden;
 
         .fill {
           height: 100%;
           background: #17D055;
-          border-radius: $radius-4;
-          transition: width 0.3s ease;
+          border-radius: $radius-full;
+          transition: width 0.35s ease;
 
-          &.mid {
+          &.mid,
+          &--medium {
             background: #FA9313;
           }
 
-          &.low {
+          &.low,
+          &--low {
             background: $alfa-red;
+          }
+
+          &--high {
+            background: #17D055;
           }
         }
       }

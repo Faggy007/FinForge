@@ -125,6 +125,285 @@
       }
     }
 
+    &-title {
+      font-size: 18px;
+      font-weight: 500;
+      color: $alfa-dark-text;
+      font-family: $font-styrene;
+      font-feature-settings: 'ss01';
+      letter-spacing: -0.015em;
+
+      @media (min-width: 640px) {
+        font-size: 20px;
+      }
+    }
+
+    &-subtitle {
+      font-size: 12.5px;
+      color: $alfa-slate;
+      margin-top: 4px;
+      font-family: $font-sans;
+
+      @media (min-width: 640px) {
+        font-size: 13px;
+      }
+    }
+
+    &-uid {
+      font-size: 12px;
+      font-family: $font-styrene;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: 'ss01';
+      color: $alfa-slate;
+      background: $alfa-bg-muted;
+      padding: 6px 12px;
+      border-radius: $radius-8;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      flex-shrink: 0;
+      align-self: flex-start;
+
+      @media (min-width: 640px) {
+        align-self: center;
+      }
+    }
+  }
+
+  &__product-plate {
+    margin-top: 16px;
+    padding: 14px 16px;
+    background: $alfa-red-light;
+    border: 1px solid $alfa-red-border;
+    border-radius: $radius-16;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: all $transition-fast;
+
+    @media (min-width: 640px) {
+      margin-top: 18px;
+      padding: 16px 20px;
+    }
+
+    @media (min-width: 768px) {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    &-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+
+      @media (min-width: 640px) {
+        gap: 14px;
+      }
+    }
+
+    &-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: $radius-12;
+      background: rgba(239, 49, 36, 0.12);
+      color: $alfa-red;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+
+      @media (min-width: 640px) {
+        width: 40px;
+        height: 40px;
+      }
+    }
+
+    &-title {
+      font-size: 18px;
+      font-weight: 500;
+      color: $alfa-dark-text;
+      font-family: $font-styrene;
+      font-feature-settings: 'ss01';
+      letter-spacing: -0.015em;
+
+      @media (min-width: 640px) {
+        font-size: 20px;
+      }
+    }
+
+    &-subtitle {
+      font-size: 12.5px;
+      color: $alfa-slate;
+      margin-top: 4px;
+      font-family: $font-sans;
+
+      @media (min-width: 640px) {
+        font-size: 13px;
+      }
+    }
+
+    &-uid {
+      font-size: 12px;
+      font-family: $font-styrene;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: 'ss01';
+      color: $alfa-slate;
+      background: $alfa-bg-muted;
+      padding: 6px 12px;
+      border-radius: $radius-8;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      flex-shrink: 0;
+      align-self: flex-start;
+
+      @media (min-width: 640px) {
+        align-self: center;
+      }
+    }
+  }
+
+  &__product-plate {
+    margin-top: 16px;
+    padding: 14px 16px;
+    background: $alfa-red-light;
+    border: 1px solid $alfa-red-border;
+    border-radius: $radius-16;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: all $transition-fast;
+
+    @media (min-width: 640px) {
+      margin-top: 18px;
+      padding: 16px 20px;
+    }
+
+    @media (min-width: 768px) {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    &-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+
+      @media (min-width: 640px) {
+        gap: 14px;
+      }
+    }
+
+    &-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: $radius-12;
+      background: rgba(239, 49, 36, 0.12);
+      color: $alfa-red;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+
+      @media (min-width: 640px) {
+        width: 40px;
+        height: 40px;
+      }
+    }
+
+    &-title {
+      font-size: 18px;
+      font-weight: 500;
+      color: $alfa-dark-text;
+      font-family: $font-styrene;
+      font-feature-settings: 'ss01';
+      letter-spacing: -0.015em;
+
+      @media (min-width: 640px) {
+        font-size: 20px;
+      }
+    }
+
+    &-subtitle {
+      font-size: 12.5px;
+      color: $alfa-slate;
+      margin-top: 4px;
+      font-family: $font-sans;
+
+      @media (min-width: 640px) {
+        font-size: 13px;
+      }
+    }
+
+    &-uid {
+      font-size: 12px;
+      font-family: $font-styrene;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: 'ss01';
+      color: $alfa-slate;
+      background: $alfa-bg-muted;
+      padding: 6px 12px;
+      border-radius: $radius-8;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      flex-shrink: 0;
+      align-self: flex-start;
+
+      @media (min-width: 640px) {
+        align-self: center;
+      }
+    }
+  }
+
+  &__product-plate {
+    margin-top: 16px;
+    padding: 14px 16px;
+    background: $alfa-red-light;
+    border: 1px solid $alfa-red-border;
+    border-radius: $radius-16;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: all $transition-fast;
+
+    @media (min-width: 640px) {
+      margin-top: 18px;
+      padding: 16px 20px;
+    }
+
+    @media (min-width: 768px) {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    &-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+
+      @media (min-width: 640px) {
+        gap: 14px;
+      }
+    }
+
+    &-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: $radius-12;
+      background: rgba(239, 49, 36, 0.12);
+      color: $alfa-red;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+
+      @media (min-width: 640px) {
+        width: 40px;
+        height: 40px;
+      }
+    }
+
     &-eyebrow {
       font-size: 10px;
       font-weight: 700;

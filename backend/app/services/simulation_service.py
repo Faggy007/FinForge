@@ -239,7 +239,7 @@ def run_scenario(db: Session, ctx: BankContext, payload: dict) -> dict:
     title = payload["title"].strip()
     counterparty = payload["counterpartyName"].strip()
     reference = payload["reference"].strip()
-    full_title = " · ".join(part for part in (title, reference) if part)
+    full_title = ", ".join(part for part in (title, reference) if part)
     suffix = uuid4().hex[:10]
     event = None
     if payload.get("createPotential", True):

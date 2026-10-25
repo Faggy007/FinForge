@@ -28,16 +28,17 @@ function handleSubmit() {
     <div class="alfa-card max-w-md w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between pb-3 border-b border-[#E7E8EB]">
         <div>
-          <span class="text-[10px] font-semibold uppercase tracking-wider text-[#EF3124]">Платёжный календарь</span>
-          <h2 class="text-base font-medium text-[#121213] font-heading mt-0.5">Добавить счет или платеж</h2>
+          <h2 class="text-base font-medium text-[#121213] font-heading">Добавить счёт или платёж</h2>
         </div>
         <button
           type="button"
           @click="showEventDialog = false"
-          class="text-[#5F5F66] hover:text-[#121213] font-bold text-lg p-1"
+          class="text-[#5F5F66] hover:text-[#121213] p-1 rounded-md"
           aria-label="Закрыть"
         >
-          ✕
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
         </button>
       </div>
 
