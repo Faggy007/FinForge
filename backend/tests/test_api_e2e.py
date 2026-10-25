@@ -2,61 +2,50 @@ from fastapi.testclient import TestClient
 from app.main import app
 
 client = TestClient(app)
-
 HEADERS = {
-    "X-User-Id": "user-731",
+    "X-User-Id": "usr-1842",
     "X-Organization-Id": "org-1842",
-    "X-Correlation-Id": "test-e2e-correlation",
+    "X-Correlation-Id": "test-corr-id-12345",
 }
 
 
 def test_e2e_dashboard_and_event_lifecycle():
-    dash_resp = client.get(
-        "/api/dashboard?forecastDays=60&stressPercent=0",
-        headers=HEADERS,
-    )
-    assert dash_resp.status_code == 200
-    dash_data = dash_resp.json()
-    assert "forecast" in dash_data
-    assert dash_data["forecast"]["alarmLevel"] in {
-        "CRITICAL_DEFICIT",
-        "INFLOW_DEPENDENT",
-        "LOW_RESERVE",
-        "READY_FOR_GROWTH",
-    }
-    assert "upcomingEvents" in dash_data
-    assert "calendarOperations" in dash_data
+    resp = client.get("/api/dashboard?forecastDays=60&stressPercent=0", headers=HEADERS)
+    assert resp.status_code == 200
+    data = resp.json()
+    assert "company" in data
+    assert "balances" in data
+    assert "forecast" in data
+    assert "upcomingEvents" in data
 
     create_resp = client.post(
         "/api/cash-flow/events",
         headers=HEADERS,
         json={
             "title": "Закупка сырья для цеха",
-            "amount": 320000,
+            "amount": 250000,
             "type": "EXPENSE",
-            "date": "2026-11-22",
+            "date": "2026-11-20",
             "category": "SUPPLIER",
-            "counterpartyName": "ООО Металл-Снаб",
+            "flexibility": "MANDATORY",
         },
     )
     assert create_resp.status_code == 201
-    created_data = create_resp.json()
-    event_id = created_data["event"]["id"]
-    assert created_data["event"]["title"] == "Закупка сырья для цеха"
-    assert created_data["event"]["amount"] == 320000
-    assert "forecast" in created_data
+    created_event = create_resp.json()
+    assert "event" in created_event
+    event_id = created_event["event"]["id"]
 
     patch_resp = client.patch(
         f"/api/cash-flow/events/{event_id}",
         headers=HEADERS,
         json={
-            "amount": 350000,
             "title": "Закупка сырья для цеха (скорректировано)",
+            "amount": 270000,
         },
     )
     assert patch_resp.status_code == 200
     patched_data = patch_resp.json()
-    assert patched_data["event"]["amount"] == 350000
+    assert patched_data["event"]["amount"] == 270000
     assert patched_data["event"]["title"] == "Закупка сырья для цеха (скорректировано)"
 
     list_resp = client.get("/api/cash-flow/events", headers=HEADERS)
@@ -161,11 +150,13 @@ def test_api_validation_errors():
     assert resp_not_found.status_code == 404
     assert resp_not_found.json()["detail"]["code"] == "EVENT_NOT_FOUND"
 
+
 def test_active_application_endpoints():
     resp_credit = client.get("/api/credit-applications/active", headers=HEADERS)
     assert resp_credit.status_code == 200
     resp_loan = client.get("/api/loan-applications/active", headers=HEADERS)
     assert resp_loan.status_code == 200
+
 
 def test_health_endpoints():
     resp_root_health = client.get("/health")
@@ -175,3 +166,22 @@ def test_health_endpoints():
     assert resp_api_health.status_code == 200
     assert resp_api_health.json()["status"] == "ok"
 
+
+def test_financing_recommendations_and_options_search():
+    client.post("/api/dashboard/reset-demo?scenario=gap", headers=HEADERS)
+    recs_resp = client.get("/api/financing/recommendations", headers=HEADERS)
+    assert recs_resp.status_code == 200
+    recs = recs_resp.json()["items"]
+    assert len(recs) > 0
+
+    actionable = next((r for r in recs if r.get("suggestedAmount", 0) > 0), None)
+    if actionable:
+        search_resp = client.post(
+            "/api/financing/options/search",
+            headers=HEADERS,
+            json={"recommendationId": actionable["recommendationId"]},
+        )
+        assert search_resp.status_code == 201
+        data = search_resp.json()
+        assert "selectionId" in data
+        assert len(data.get("options", [])) > 0

@@ -66,13 +66,10 @@ def _next_inflow_date(dashboard: dict) -> str | None:
 
 
 def _can_service_debt(dashboard: dict, extra_monthly: int = 50_000) -> bool:
-    """Грубая проверка: средний net cash flow выдерживает новый платёж."""
     history = dashboard.get("cashFlowHistory") or []
     if not history:
         return True
     avg_net = sum(int(p.get("netCashFlow") or 0) for p in history) / len(history)
-    # для демо cash-gap avg может быть отрицательным в текущем месяце —
-    # считаем обслуживаемым, если разрыв конечный и есть будущие поступления
     has_inflow = any(e.get("type") == "INCOME" for e in dashboard.get("upcomingEvents") or [])
     if has_inflow and dashboard["forecast"].get("cashGapAmount") is not None:
         return True
@@ -91,7 +88,6 @@ def list_recommendations(db: Session, ctx: BankContext) -> dict:
     as_of_str = _as_of(db, ctx.organization_id).isoformat()
     gap_days = gap_duration_days(gap_date, inflow_date, as_of_str)
 
-    # пересоздаём рекомендации под актуальный снимок
     db.execute(
         delete(FinancingRecommendation).where(
             FinancingRecommendation.organization_id == ctx.organization_id
@@ -118,7 +114,6 @@ def list_recommendations(db: Session, ctx: BankContext) -> dict:
                         "shortfallWithoutInflows": shortfall,
                         "linkedEventIds": linked,
                     },
-                    "suggestedAction": "ADJUST_FORECAST",
                     "nonFinancialActions": [
                         "Перенести необязательные расходы",
                         "Ускорить получение ожидаемых поступлений",
@@ -129,173 +124,201 @@ def list_recommendations(db: Session, ctx: BankContext) -> dict:
             ),
         )
         db.add(non_credit)
-        items.append(_rec_response(non_credit))
+        items.append(
+            {
+                "recommendationId": non_credit.id,
+                "kind": non_credit.kind,
+                "alarmLevel": alarm,
+                "title": non_credit.title,
+                "purpose": non_credit.purpose,
+                "suggestedAmount": 0,
+                "suggestedTermMonths": 0,
+                "reason": {
+                    "date": gap_date,
+                    "shortfallWithoutInflows": shortfall,
+                    "linkedEventIds": linked,
+                },
+                "suggestedAction": "ADJUST_FORECAST",
+                "nonFinancialActions": [
+                    "Перенести необязательные расходы",
+                    "Ускорить получение ожидаемых поступлений",
+                    "Разбить крупный платёж поставщику",
+                ],
+                "conditional": False,
+                "disclaimer": DISCLAIMER,
+            }
+        )
 
-        if _can_service_debt(dashboard):
-            amount = suggested_liquidity_amount(gap_amount, reserve)
-            credit = FinancingRecommendation(
+        suggested = suggested_liquidity_amount(gap_amount, reserve)
+        credit_rec = FinancingRecommendation(
+            id=f"rec-{uuid4().hex[:8]}",
+            organization_id=ctx.organization_id,
+            kind="LIQUIDITY_SUPPORT",
+            alarm_level=alarm,
+            title="Условно рассмотрите резервное финансирование после антикризисных мер",
+            purpose="CASH_GAP",
+            suggested_amount=suggested,
+            suggested_term_months=1,
+            gap_days=gap_days,
+            payload_json=json.dumps(
+                {
+                    "reason": {
+                        "date": gap_date,
+                        "shortfallWithoutInflows": shortfall,
+                        "cashGapAmount": gap_amount,
+                        "linkedEventIds": linked,
+                    },
+                    "conditional": True,
+                },
+                ensure_ascii=False,
+            ),
+        )
+        db.add(credit_rec)
+        items.append(
+            {
+                "recommendationId": credit_rec.id,
+                "kind": credit_rec.kind,
+                "alarmLevel": alarm,
+                "title": credit_rec.title,
+                "purpose": credit_rec.purpose,
+                "suggestedAmount": suggested,
+                "suggestedTermMonths": 1,
+                "reason": {
+                    "date": gap_date,
+                    "shortfallWithoutInflows": shortfall,
+                    "cashGapAmount": gap_amount,
+                    "linkedEventIds": linked,
+                },
+                "suggestedAction": "COMPARE_FINANCING_OPTIONS",
+                "nonFinancialActions": None,
+                "conditional": True,
+                "disclaimer": DISCLAIMER,
+            }
+        )
+
+    elif alarm in {"DEPENDENT_ON_INFLOWS", "LOW_RESERVE"}:
+        suggested = suggested_liquidity_amount(gap_amount, reserve)
+        if suggested > 0:
+            rec = FinancingRecommendation(
                 id=f"rec-{uuid4().hex[:8]}",
                 organization_id=ctx.organization_id,
                 kind="LIQUIDITY_SUPPORT",
                 alarm_level=alarm,
-                title="Условно рассмотрите резервное финансирование после антикризисных мер",
+                title="Подготовьте подушку ликвидности для защиты от задержек оплат",
                 purpose="CASH_GAP",
-                suggested_amount=amount,
-                suggested_term_months=1 if gap_days <= 14 else 12,
+                suggested_amount=suggested,
+                suggested_term_months=1,
                 gap_days=gap_days,
                 payload_json=json.dumps(
                     {
                         "reason": {
                             "date": gap_date,
-                            "shortfallWithoutInflows": shortfall,
                             "cashGapAmount": gap_amount,
-                            "linkedEventIds": linked,
-                        },
-                        "suggestedAction": "COMPARE_FINANCING_OPTIONS",
-                        "conditional": True,
+                            "recommendedReserve": reserve,
+                        }
                     },
                     ensure_ascii=False,
                 ),
             )
-            db.add(credit)
-            items.append(_rec_response(credit))
-
-    elif alarm == "INFLOW_DEPENDENT":
-        deficit_for_amount = gap_amount if gap_amount is not None else -shortfall
-        amount = suggested_liquidity_amount(deficit_for_amount, reserve)
-        rec = FinancingRecommendation(
-            id=f"rec-{uuid4().hex[:8]}",
-            organization_id=ctx.organization_id,
-            kind="LIQUIDITY_SUPPORT",
-            alarm_level=alarm,
-            title="Подготовьте резерв на случай задержки поступления",
-            purpose="CASH_GAP",
-            suggested_amount=max(amount, 100_000),
-            suggested_term_months=12,
-            gap_days=gap_days,
-            payload_json=json.dumps(
+            db.add(rec)
+            items.append(
                 {
+                    "recommendationId": rec.id,
+                    "kind": rec.kind,
+                    "alarmLevel": alarm,
+                    "title": rec.title,
+                    "purpose": rec.purpose,
+                    "suggestedAmount": suggested,
+                    "suggestedTermMonths": 1,
                     "reason": {
-                        "date": gap_date or as_of_str,
-                        "shortfallWithoutInflows": shortfall,
-                        "linkedEventIds": linked,
+                        "date": gap_date,
+                        "cashGapAmount": gap_amount,
+                        "recommendedReserve": reserve,
                     },
                     "suggestedAction": "COMPARE_FINANCING_OPTIONS",
-                },
-                ensure_ascii=False,
-            ),
-        )
-        db.add(rec)
-        items.append(_rec_response(rec))
+                    "nonFinancialActions": None,
+                    "conditional": False,
+                    "disclaimer": DISCLAIMER,
+                }
+            )
 
-    elif alarm == "LOW_RESERVE":
-        amount = max(reserve - int(dashboard["reserve"]["amount"]), 300_000)
+    elif alarm in {"NORMAL", "COMFORTABLE", "READY_FOR_GROWTH"}:
+        can_grow = _can_service_debt(dashboard, extra_monthly=60_000)
         rec = FinancingRecommendation(
             id=f"rec-{uuid4().hex[:8]}",
             organization_id=ctx.organization_id,
-            kind="RESERVE_SUPPORT",
+            kind="GROWTH_SUPPORT",
             alarm_level=alarm,
-            title="Сохраните резерв целевым финансированием части расходов",
-            purpose="WORKING_CAPITAL",
-            suggested_amount=amount,
-            suggested_term_months=12,
-            gap_days=gap_days,
-            payload_json=json.dumps(
-                {
-                    "reason": {
-                        "date": dashboard["forecast"].get("minimumBalanceDate"),
-                        "shortfallWithoutInflows": shortfall,
-                        "linkedEventIds": linked,
-                    },
-                    "suggestedAction": "COMPARE_FINANCING_OPTIONS",
-                },
-                ensure_ascii=False,
-            ),
-        )
-        db.add(rec)
-        items.append(_rec_response(rec))
-
-    elif alarm == "READY_FOR_GROWTH":
-        rec = FinancingRecommendation(
-            id=f"rec-{uuid4().hex[:8]}",
-            organization_id=ctx.organization_id,
-            kind="GROWTH_OPPORTUNITY",
-            alarm_level=alarm,
-            title="Можно рассчитать проект развития бизнеса",
+            title="Запас устойчивости позволяет масштабировать бизнес",
             purpose="EQUIPMENT",
-            suggested_amount=2_800_000,
-            suggested_term_months=36,
-            gap_days=0,
+            suggested_amount=2_000_000 if can_grow else 0,
+            suggested_term_months=36 if can_grow else 0,
+            gap_days=None,
             payload_json=json.dumps(
                 {
-                    "reason": {
-                        "date": None,
-                        "shortfallWithoutInflows": 0,
-                        "linkedEventIds": [],
-                        "safeMonthlyPaymentHint": 140_000,
-                    },
-                    "suggestedAction": "CREATE_DEVELOPMENT_INTENT",
+                    "canServiceDebt": can_grow,
+                    "suggestedPurposes": ["EQUIPMENT", "EXPANSION", "WORKING_CAPITAL"],
                 },
                 ensure_ascii=False,
             ),
         )
         db.add(rec)
-        items.append(_rec_response(rec))
+        items.append(
+            {
+                "recommendationId": rec.id,
+                "kind": rec.kind,
+                "alarmLevel": alarm,
+                "title": rec.title,
+                "purpose": rec.purpose,
+                "suggestedAmount": rec.suggested_amount,
+                "suggestedTermMonths": rec.suggested_term_months,
+                "reason": {
+                    "stableCashFlow": can_grow,
+                    "reserveCoverage": "COMFORTABLE",
+                },
+                "suggestedAction": "CREATE_DEVELOPMENT_INTENT",
+                "nonFinancialActions": None,
+                "conditional": False,
+                "disclaimer": DISCLAIMER,
+            }
+        )
 
     db.commit()
     return {"items": items}
 
 
-def _rec_response(row: FinancingRecommendation) -> dict:
-    payload = json.loads(row.payload_json or "{}")
-    return {
-        "recommendationId": row.id,
-        "kind": row.kind,
-        "alarmLevel": row.alarm_level,
-        "title": row.title,
-        "purpose": row.purpose,
-        "suggestedAmount": row.suggested_amount,
-        "suggestedTermMonths": row.suggested_term_months,
-        "reason": payload.get("reason") or {},
-        "suggestedAction": payload.get("suggestedAction"),
-        "nonFinancialActions": payload.get("nonFinancialActions"),
-        "conditional": payload.get("conditional", False),
-        "disclaimer": DISCLAIMER,
-    }
-
-
 def create_intent(db: Session, ctx: BankContext, payload: dict) -> dict:
     purpose = payload.get("purpose")
     if not purpose:
-        raise _err("INVALID_PURPOSE", "Укажите purpose", ctx)
+        raise _err("INVALID_INTENT", "Укажите цель финансирования (purpose)", ctx)
 
-    requested = payload.get("requestedAmount")
     project_cost = payload.get("projectCost")
-    own = payload.get("ownContribution") or 0
-    if requested is None and project_cost is not None:
-        requested = max(int(project_cost) - int(own), 0)
-    if requested is None or int(requested) <= 0:
-        raise _err("INVALID_AMOUNT", "Укажите requestedAmount или projectCost", ctx)
+    own_contrib = payload.get("ownContribution") or 0
+    requested = payload.get("requestedAmount")
+    if requested is None:
+        if project_cost is not None:
+            requested = max(int(project_cost) - int(own_contrib), 0)
+        else:
+            requested = 1_000_000
 
     intent = FinancingIntent(
         id=f"intent-{uuid4().hex[:8]}",
         organization_id=ctx.organization_id,
-        purpose=str(purpose),
-        description=(payload.get("description") or "").strip(),
-        requested_amount=int(requested),
-        desired_date=payload.get("desiredDate"),
-        desired_term_months=payload.get("desiredTermMonths"),
-        project_cost=int(project_cost) if project_cost is not None else None,
-        own_contribution=int(own) if own else None,
-        source="USER",
-        status="READY_FOR_SELECTION",
+        purpose=purpose,
+        project_cost=project_cost,
+        own_contribution=own_contrib,
+        requested_amount=requested,
+        desired_term_months=payload.get("desiredTermMonths") or 36,
+        description=payload.get("description"),
     )
     db.add(intent)
     db.commit()
+
     return {
         "intentId": intent.id,
-        "source": intent.source,
-        "status": intent.status,
+        "purpose": intent.purpose,
+        "requestedAmount": intent.requested_amount,
+        "desiredTermMonths": intent.desired_term_months,
     }
 
 
@@ -310,6 +333,7 @@ def search_options(db: Session, ctx: BankContext, payload: dict) -> dict:
     gap_date = dashboard["forecast"].get("cashGapDate")
     inflow_date = _next_inflow_date(dashboard)
     reserve = int(dashboard["reserve"]["recommendedAmount"])
+    as_of_str = _as_of(db, ctx.organization_id).isoformat()
 
     if recommendation_id:
         rec = db.get(FinancingRecommendation, recommendation_id)
@@ -324,7 +348,7 @@ def search_options(db: Session, ctx: BankContext, payload: dict) -> dict:
         purpose = rec.purpose
         amount = rec.suggested_amount or suggested_liquidity_amount(gap_amount, reserve)
         term = rec.suggested_term_months or 12
-        gap_days = rec.gap_days
+        gap_days = rec.gap_days if rec.gap_days is not None else gap_duration_days(gap_date, inflow_date, as_of_str)
         allow_credit = True
     else:
         intent = db.get(FinancingIntent, intent_id)
@@ -333,7 +357,6 @@ def search_options(db: Session, ctx: BankContext, payload: dict) -> dict:
         purpose = intent.purpose
         amount = intent.requested_amount
         term = intent.desired_term_months or (36 if purpose in {"EQUIPMENT", "EXPANSION"} else 12)
-        as_of_str = _as_of(db, ctx.organization_id).isoformat()
         gap_days = gap_duration_days(gap_date, inflow_date, as_of_str)
         allow_credit = True
 
@@ -354,7 +377,6 @@ def search_options(db: Session, ctx: BankContext, payload: dict) -> dict:
             ctx.correlation_id,
             purpose=purpose if purpose != "CASH_GAP" else "CASH_GAP",
         )
-        # если по purpose пусто — берём весь сегмент
         if not catalog:
             catalog = catalog_client.list_products(ctx.user_id, ctx.correlation_id)
     except ProductCatalogError as exc:
