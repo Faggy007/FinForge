@@ -8,7 +8,7 @@ from app.deps import BankContext, get_bank_context
 from app.services import loan_application_service
 
 router = APIRouter(prefix="/loan-applications", tags=["loan-applications"])
-credit_router = APIRouter(prefix="/credit-applications", tags=["credit-applications"])
+credit_router = APIRouter(prefix="/credit-applications", tags=["loan-applications"])
 
 
 @router.get("/active")
