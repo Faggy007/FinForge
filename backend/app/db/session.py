@@ -1,5 +1,6 @@
 from collections.abc import Generator
 from pathlib import Path
+from sqlite3 import Connection as SQLite3Connection
 
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
@@ -22,17 +23,18 @@ engine = create_engine(
 if settings.database_url.startswith("sqlite"):
     @event.listens_for(engine, "connect")
     def _set_sqlite_pragma(dbapi_connection, connection_record):
-        cursor = dbapi_connection.cursor()
-        cursor.execute("PRAGMA journal_mode=WAL")
-        cursor.execute("PRAGMA synchronous=NORMAL")
-        cursor.execute("PRAGMA busy_timeout=30000")
-        cursor.close()
+        if isinstance(dbapi_connection, SQLite3Connection):
+            cursor = dbapi_connection.cursor()
+            cursor.execute("PRAGMA journal_mode=WAL")
+            cursor.execute("PRAGMA synchronous=NORMAL")
+            cursor.execute("PRAGMA busy_timeout=30000")
+            cursor.close()
 
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
 
 def init_db() -> None:
-    from app.db import models  # noqa: F401
+    __import__("app.db.models")
 
     Base.metadata.create_all(bind=engine)
     with engine.connect() as conn:
@@ -40,6 +42,9 @@ def init_db() -> None:
         if cols and "simulation_date" not in cols:
             conn.exec_driver_sql("ALTER TABLE sync_state ADD COLUMN simulation_date VARCHAR(10)")
             conn.commit()
+
+
+init_db()
 
 
 def get_db() -> Generator[Session, None, None]:

@@ -47,7 +47,6 @@ def _get_app(db: Session, ctx: BankContext, application_id: str) -> LoanApplicat
 
 
 def _build_scoring(dscr: float, min_balance: float, avg_income: float, amount: int) -> dict:
-    """Прозрачная балльная оценка риска (не равно кредитному решению)."""
     factors = [
         {
             "code": "PAYMENT_DISCIPLINE",
@@ -78,7 +77,6 @@ def _build_scoring(dscr: float, min_balance: float, avg_income: float, amount: i
             "comment": "чисто",
         },
     ]
-    # штраф за крупный запрос относительно оборота
     if amount > avg_income * 0.5:
         factors[2]["score"] = max(400, factors[2]["score"] - 120)
         factors[2]["comment"] = "нагрузка растёт из‑за суммы заявки"
@@ -110,15 +108,10 @@ def _apply_demo_decision_rules(
     los_decision: dict,
     scoring: dict,
 ) -> tuple[str, dict, dict]:
-    """
-    Наложение объяснимых демо-правил поверх ответа LOS.
-    Возвращает (status, decision, offer).
-    """
     los_type = (los_decision or {}).get("type") or "APPROVED"
     offer = dict((los_decision or {}).get("offer") or {})
     reasons = list((los_decision or {}).get("reasons") or [])
 
-    # Альтернативные исходы демо — для экспресс-ликвидности (овердрафт / ВКЛ)
     express_like = product_code in {"OVERDRAFT", "REVOLVING_CREDIT_LINE", "WORKING_CAPITAL_LOAN"}
     if express_like and requested_amount > 2_000_000:
         status = "REJECTED"
@@ -160,7 +153,6 @@ def _apply_demo_decision_rules(
         }
         return status, decision, offer
 
-    # Базовый путь: сохраняем LOS, но явно отделяем scoring
     status = {
         "APPROVED": "APPROVED",
         "APPROVED_WITH_CHANGES": "APPROVED_WITH_CHANGES",
@@ -301,7 +293,6 @@ def create_draft(db: Session, ctx: BankContext, payload: dict) -> dict:
         sim = db.get(FinancingSimulation, simulation_id)
         if sim is None or sim.organization_id != ctx.organization_id:
             raise _err("SIMULATION_REQUIRED", "Симуляция не найдена", ctx, 404)
-        sim_payload = json.loads(sim.payload_json or "{}")
         product_code = sim.product_code
         product_name = sim.product_name
         amount = sim.amount
@@ -408,7 +399,6 @@ def patch_draft(db: Session, ctx: BankContext, application_id: str, payload: dic
     if "purpose" in payload and payload["purpose"]:
         app.purpose = str(payload["purpose"])
     if "productCode" in payload and payload["productCode"]:
-        # банковский продукт менять можно только в черновике до submit
         app.product_code = str(payload["productCode"])
         app.product_name = PRODUCT_NAMES.get(app.product_code, app.product_code)
 
@@ -464,7 +454,6 @@ def review_application(db: Session, ctx: BankContext, application_id: str) -> di
 def submit_application(db: Session, ctx: BankContext, application_id: str) -> dict:
     app = _get_app(db, ctx, application_id)
     if app.status != "DRAFT":
-        # идемпотентность: повторный submit возвращает текущее состояние
         return {
             "applicationId": app.id,
             "status": app.status,
@@ -503,7 +492,6 @@ def submit_application(db: Session, ctx: BankContext, application_id: str) -> di
             application_id=app.id,
         )
         check_id = check["checkId"]
-        # poll once
         time.sleep(0.05)
         check_result = client.get_company_check(ctx.user_id, ctx.correlation_id, check_id)
         app.company_check_id = check_result.get("checkId") or check_id
@@ -527,6 +515,14 @@ def submit_application(db: Session, ctx: BankContext, application_id: str) -> di
         min_balance = float(dashboard["forecast"].get("minimumBalance") or 0)
         dscr = round(avg_income / max(avg_expense, 1), 2)
 
+        existing_debt = sum(
+            e.amount for e in db.scalars(
+                select(CalendarEvent)
+                .where(CalendarEvent.organization_id == ctx.organization_id)
+                .where(CalendarEvent.category == "LOAN_PAYMENT")
+            )
+        ) or 40000
+
         loan_payload = {
             "applicationId": app.id,
             "organization": {
@@ -545,7 +541,7 @@ def submit_application(db: Session, ctx: BankContext, application_id: str) -> di
                 "snapshotId": f"snap-{app.id}",
                 "averageMonthlyRevenue": avg_income,
                 "averageMonthlyExpenses": avg_expense,
-                "existingMonthlyDebtPayments": 40000,
+                "existingMonthlyDebtPayments": existing_debt,
                 "debtServiceCoverageRatio": dscr,
                 "projectedMinimumBalance": min_balance,
             },
@@ -601,7 +597,6 @@ def submit_application(db: Session, ctx: BankContext, application_id: str) -> di
 
 def get_application(db: Session, ctx: BankContext, application_id: str) -> dict:
     app = _get_app(db, ctx, application_id)
-    # если ещё в процессе — можно доопросить LOS
     if app.external_application_id and app.status in {"SUBMITTED", "CHECKS_IN_PROGRESS"}:
         try:
             decision_payload = ExternalChecksClient().get_loan_application(
@@ -715,7 +710,6 @@ def get_active_application(db: Session, ctx: BankContext) -> dict:
     }
     row = sorted(rows, key=lambda r: (priority.get(r.status, 9), -r.created_at.timestamp()))[0]
     data = _serialize(row)
-    # формат для дашборда
     return {
         "application": {
             "id": data["applicationId"],

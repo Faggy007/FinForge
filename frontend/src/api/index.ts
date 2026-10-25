@@ -183,12 +183,16 @@ export const api = {
     type: string
     date: string
     category?: string
+    flexibility?: string
+    requirement?: string
   }) {
     let formattedDate = payload.date
     if (!formattedDate.includes('-')) {
-      formattedDate = `2026-11-${payload.date.slice(0, 2).padStart(2, '0')}`
+      const year = new Date().getFullYear()
+      formattedDate = `${year}-11-${payload.date.slice(0, 2).padStart(2, '0')}`
     } else if (formattedDate.length === 5) {
-      formattedDate = `2026-${formattedDate}`
+      const year = new Date().getFullYear()
+      formattedDate = `${year}-${formattedDate}`
     }
 
     return request('/cash-flow/events', {
@@ -199,6 +203,8 @@ export const api = {
         type: payload.type.toUpperCase(),
         date: formattedDate,
         category: payload.category || (payload.type.toLowerCase() === 'income' ? 'OTHER' : 'SUPPLIER'),
+        flexibility: payload.flexibility,
+        requirement: payload.requirement,
       }),
     })
   },

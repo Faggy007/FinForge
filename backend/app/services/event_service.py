@@ -43,19 +43,23 @@ def create_event(db: Session, ctx: BankContext, payload: dict) -> dict:
     if not event_date or not title:
         raise HTTPException(status_code=400, detail=_err("INVALID_PAYLOAD", "Нужны date и title", ctx))
 
+    try:
+        date.fromisoformat(str(event_date)[:10])
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=400, detail=_err("INVALID_DATE", "Дата должна быть в формате YYYY-MM-DD", ctx))
+
     flexibility = payload.get("flexibility") or "MOVABLE"
     requirement = payload.get("requirement")
     if requirement is None:
         requirement = "MANDATORY" if flexibility in {"FIXED", "MANDATORY"} else "PLANNED"
     if flexibility == "MANDATORY":
-        # во входной форме flexibility иногда путают с requirement
         requirement = "MANDATORY"
         flexibility = "FIXED"
 
     event = CalendarEvent(
         id=f"event-user-{uuid4().hex[:8]}",
         organization_id=ctx.organization_id,
-        date=event_date,
+        date=str(event_date)[:10],
         type=event_type,
         title=title,
         amount=amount,
@@ -94,7 +98,11 @@ def patch_event(db: Session, ctx: BankContext, event_id: str, payload: dict) -> 
     if event is None or event.organization_id != ctx.organization_id:
         raise HTTPException(status_code=404, detail=_err("EVENT_NOT_FOUND", "Событие не найдено", ctx))
     if "date" in payload and payload["date"]:
-        event.date = payload["date"]
+        try:
+            date.fromisoformat(str(payload["date"])[:10])
+            event.date = str(payload["date"])[:10]
+        except (ValueError, TypeError):
+            raise HTTPException(status_code=400, detail=_err("INVALID_DATE", "Дата должна быть в формате YYYY-MM-DD", ctx))
     if "amount" in payload and payload["amount"] is not None:
         amount = int(payload["amount"])
         if amount <= 0:

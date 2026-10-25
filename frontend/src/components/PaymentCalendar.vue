@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useCabinetState } from '../composables/useCabinetState'
+import { formatEventDate } from '../utils/formatters'
 
 const {
   payments,
   calendarOperations,
   balancesData,
   companyData,
+  forecastData,
   isOverdraftActive,
   isPaymentSplit,
   isFactored,
@@ -17,7 +19,8 @@ const {
   toggleFactoring,
   openAdjustModal,
   exportCalendarCsv,
-  formatMoney
+  formatMoney,
+  formatSignedMoney
 } = useCabinetState()
 
 const mode = ref<'list' | 'grid'>('list')
@@ -58,16 +61,26 @@ const markedDays = computed<Record<number, 'income' | 'expense'>>(() => {
 })
 
 const calendarDays = computed(() => {
+  const firstRow = calendarRows.value[0]
+  const raw = firstRow?.rawDate || forecastData.value.cashGapDate || '2026-10-01'
+  const parts = raw.split('-')
+  const year = parseInt(parts[0], 10) || 2026
+  const month = (parseInt(parts[1], 10) || 10) - 1
+  const firstDay = new Date(year, month, 1)
+  const leadCount = (firstDay.getDay() + 6) % 7
+  const prevMonthLastDay = new Date(year, month, 0).getDate()
+  const daysInMonth = new Date(year, month + 1, 0).getDate()
+
   const cells = []
-  for (let i = 0; i < 3; i++) {
+  for (let i = leadCount - 1; i >= 0; i--) {
     cells.push({
-      num: 29 + i,
+      num: prevMonthLastDay - i,
       muted: true,
       type: null,
       note: ''
     })
   }
-  for (let day = 1; day <= 30; day++) {
+  for (let day = 1; day <= daysInMonth; day++) {
     const type = markedDays.value[day] || null
     const note = type === 'income' ? '+ приход' : type === 'expense' ? '− расход' : ''
     cells.push({
@@ -184,7 +197,7 @@ const calendarDays = computed(() => {
               :class="['payment-table__peak-row', isOverdraftActive ? 'peak-resolved' : 'peak-danger']"
             >
               <td class="font-num text-xs font-bold whitespace-nowrap">
-                {{ item.date || '05 ноя' }}
+                {{ item.date || formatEventDate(forecastData.cashGapDate) || '05 ноя' }}
               </td>
               <td>
                 <div>
@@ -201,7 +214,7 @@ const calendarDays = computed(() => {
               </td>
               <td class="text-right whitespace-nowrap">
                 <span :class="['font-num font-bold text-xs', isOverdraftActive ? 'text-[#01A53D]' : 'text-alfa-red']">
-                  {{ isOverdraftActive ? '+420 000 ₽' : formatMoney(item.amount || currentDeficitSum) }}
+                  {{ isOverdraftActive ? formatSignedMoney(forecastData.minimumBalance >= 0 ? forecastData.minimumBalance : 420000) : formatMoney(item.amount || currentDeficitSum) }}
                 </span>
               </td>
               <td class="text-right whitespace-nowrap">

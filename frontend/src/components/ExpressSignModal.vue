@@ -62,10 +62,10 @@ async function sendRequest() {
   try {
     await startExpressApplication()
     processingProgress.value = 55
-    const result = await submitCurrentApplication()
+    await submitCurrentApplication()
     processingProgress.value = 100
     timer = setTimeout(() => {
-      step.value = result?.status === 'REJECTED' ? 'decision' : 'decision'
+      step.value = 'decision'
     }, 350)
   } catch (err: any) {
     errorText.value = err?.message || 'Ошибка отправки заявки'

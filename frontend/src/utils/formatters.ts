@@ -31,6 +31,11 @@ const timeFormatter = new Intl.DateTimeFormat('ru-RU', {
   minute: '2-digit',
 })
 
+function toSafeNum(val: unknown): number {
+  const num = Number(val ?? 0)
+  return Number.isFinite(num) ? num : 0
+}
+
 function parseIsoParts(isoDate: string): [number, number, number] | null {
   if (!isoDate || typeof isoDate !== 'string') return null
   const clean = isoDate.includes('T') ? isoDate.split('T')[0] : isoDate
@@ -55,23 +60,23 @@ export function safeRandomUUID(): string {
 }
 
 export function formatMoney(val: number | null | undefined): string {
-  const num = Number(val ?? 0)
+  const num = toSafeNum(val)
   return `${currencyFormatter.format(Math.round(num))} ₽`
 }
 
 export function formatSignedMoney(val: number | null | undefined): string {
-  const num = Number(val ?? 0)
+  const num = toSafeNum(val)
   const sign = num > 0 ? '+' : num < 0 ? '−' : ''
   return `${sign}${currencyFormatter.format(Math.round(Math.abs(num)))} ₽`
 }
 
 export function formatMoneyExact(val: number | null | undefined): string {
-  const num = Number(val ?? 0)
+  const num = toSafeNum(val)
   return `${currencyDecimalFormatter.format(num)} ₽`
 }
 
 export function formatCompactMoney(val: number | null | undefined): string {
-  const num = Number(val ?? 0)
+  const num = toSafeNum(val)
   return `${compactCurrencyFormatter.format(num)} ₽`
 }
 

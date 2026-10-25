@@ -260,10 +260,17 @@ def run_scenario(db: Session, ctx: BankContext, payload: dict) -> dict:
             matched_amount=0,
             counterparty_name=counterparty,
         )
+    primary_acc = db.scalar(
+        select(BankAccount)
+        .where(BankAccount.organization_id == ctx.organization_id)
+        .where(BankAccount.is_primary.is_(True))
+        .limit(1)
+    )
+    account_id = primary_acc.id if primary_acc is not None else "acc-4821"
     transaction = LedgerTransaction(
         id=f"simulation-bank-{suffix}",
         organization_id=ctx.organization_id,
-        account_id="acc-4821",
+        account_id=account_id,
         booking_date=payload["bankDate"],
         direction=spec["direction"],
         amount=amount,

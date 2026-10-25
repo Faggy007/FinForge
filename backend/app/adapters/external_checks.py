@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any
 
 import httpx
@@ -121,6 +122,7 @@ class ExternalChecksClient:
         consent_id: str,
         application_id: str,
     ) -> dict:
+        issued_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
         return self._request(
             "POST",
             "/internal/credit-bureau/v1/reports",
@@ -136,7 +138,7 @@ class ExternalChecksClient:
                 "consent": {
                     "consentId": consent_id,
                     "purpose": "CREDIT_APPLICATION",
-                    "issuedAt": "2026-10-21T03:00:00Z",
+                    "issuedAt": issued_at,
                 },
                 "applicationId": application_id,
             },

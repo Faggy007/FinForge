@@ -6,7 +6,6 @@ import { useCabinetState } from '../composables/useCabinetState'
 const {
   activeTab,
   overdraftAmount,
-  overdraftTerm,
   companyData,
   balancesData,
   cashFlowHistory,
@@ -37,11 +36,6 @@ watch(
   },
   { immediate: true }
 )
-
-const costOverdraft = computed(() => {
-  const cost = Math.round(overdraftAmount.value * 0.145 * (overdraftTerm.value / 365))
-  return `~${cost.toLocaleString('ru-RU')} ₽`
-})
 
 const monthlyInflow = computed(() => {
   if (cashFlowHistory.value && cashFlowHistory.value.length > 0) {
@@ -148,7 +142,7 @@ async function dispatchToConveyor() {
         <div class="application-view__field">
           <label class="application-view__field-label">ОГРН</label>
           <div class="application-view__field-control">
-            <span class="value font-num">{{ companyData.ogrn || '1155476012345' }}</span>
+            <span class="value font-num">{{ companyData.ogrn || '1235400000001' }}</span>
             <span class="application-view__status-badge">
               <svg class="w-3 h-3" viewBox="0 0 12 12" fill="none"><path d="M2.5 6.5L4.5 8.5L9.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               Действует

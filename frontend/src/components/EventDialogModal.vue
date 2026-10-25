@@ -8,10 +8,12 @@ const eventType = ref<'income' | 'expense'>('expense')
 const eventName = ref('')
 const eventAmount = ref<number | null>(null)
 const eventDate = ref('2026-11-10')
+const eventFlexibility = ref<'FIXED' | 'MOVABLE'>('FIXED')
 
 function handleSubmit() {
   if (!eventName.value || !eventAmount.value) return
-  addPayment(eventName.value, eventAmount.value, eventType.value, eventDate.value)
+  const req = eventFlexibility.value === 'FIXED' ? 'MANDATORY' : 'PLANNED'
+  addPayment(eventName.value, eventAmount.value, eventType.value, eventDate.value, eventFlexibility.value, req)
   eventName.value = ''
   eventAmount.value = null
   showEventDialog.value = false
@@ -83,10 +85,9 @@ function handleSubmit() {
 
         <div>
           <label class="font-medium text-[#5F5F66] block mb-1">Обязательность:</label>
-          <select class="input-alfa w-full">
-            <option>Обязательное (нельзя перенести)</option>
-            <option>Можно перенести при необходимости</option>
-            <option>Можно отменить</option>
+          <select v-model="eventFlexibility" class="input-alfa w-full">
+            <option value="FIXED">Обязательное (нельзя перенести)</option>
+            <option value="MOVABLE">Можно перенести при необходимости</option>
           </select>
         </div>
 

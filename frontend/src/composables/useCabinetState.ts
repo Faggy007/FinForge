@@ -13,7 +13,14 @@ import type {
   ForecastData,
 } from '../types'
 import { api, type DashboardData } from '../api'
-import { formatMoney, formatEventDate, formatDateTime } from '../utils/formatters'
+import {
+  formatMoney,
+  formatSignedMoney,
+  formatMoneyExact,
+  formatCompactMoney,
+  formatEventDate,
+  formatDateTime,
+} from '../utils/formatters'
 import { analytics } from '../utils/analytics'
 
 const activeTab = ref<Tab>('radar')
@@ -522,7 +529,14 @@ export function useCabinetState() {
     toast('Календарь выгружен в Excel (CSV)')
   }
 
-  async function addPayment(name: string, amount: number, type: 'income' | 'expense', date: string) {
+  async function addPayment(
+    name: string,
+    amount: number,
+    type: 'income' | 'expense',
+    date: string,
+    flexibility?: string,
+    requirement?: string
+  ) {
     isLoading.value = true
     try {
       await api.addCashFlowEvent({
@@ -530,6 +544,8 @@ export function useCabinetState() {
         amount,
         type,
         date,
+        flexibility,
+        requirement,
       })
       await refreshDashboard()
       toast(`${type === 'income' ? 'Поступление' : 'Расход'} (${formatMoney(amount)}) добавлен. Прогноз пересчитан`)
@@ -582,6 +598,9 @@ export function useCabinetState() {
     calendarOperations,
     currentDeficitSum,
     formatMoney,
+    formatSignedMoney,
+    formatMoneyExact,
+    formatCompactMoney,
     toast,
     syncWithBackend,
     resetDemoToCashGap,

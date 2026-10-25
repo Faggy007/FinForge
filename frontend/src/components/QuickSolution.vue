@@ -13,6 +13,7 @@ const {
   overdraftTerm,
   showExpressModal,
   forecastData,
+  payments,
   formatMoney,
   toggleSplit,
   toggleFactoring
@@ -27,18 +28,24 @@ const gapClosed = computed(
 )
 
 const costOverdraft = computed(() => {
-  if (overdraftAmount.value === 860_000 && overdraftTerm.value === 30) return '~10 240 ₽'
   const cost = Math.round(overdraftAmount.value * 0.145 * (overdraftTerm.value / 365))
   return `~${cost.toLocaleString('ru-RU')} ₽`
 })
 
 const costFactoring = '~12 000 ₽'
 
+const factoringEvent = computed(() =>
+  payments.value.find((item) => item.canFactor || item.type === 'income' || item.id === 'event-income-001')
+)
+const splitEvent = computed(() =>
+  payments.value.find((item) => item.canSplit || item.category === 'SUPPLIER' || item.id === 'event-supplier-001')
+)
+
 const options = computed(() => [
   {
     id: 'split',
     title: 'Перенос платежа поставщику',
-    meta: 'Договорное дробление в календаре',
+    meta: splitEvent.value ? `Перенос: ${splitEvent.value.name} (${formatMoney(splitEvent.value.amount)})` : 'Договорное дробление в календаре',
     cost: '0 ₽',
     costHint: 'без комиссии банка',
     active: isPaymentSplit.value,
@@ -48,7 +55,7 @@ const options = computed(() => [
   {
     id: 'factor',
     title: 'Факторинг дебиторки',
-    meta: 'Накладная Вектор-Снаб 750 000 ₽',
+    meta: factoringEvent.value ? `Накладная: ${factoringEvent.value.name} (${formatMoney(factoringEvent.value.amount)})` : 'Накладная дебитора',
     cost: costFactoring,
     costHint: 'разовая комиссия, без долга на балансе',
     active: isFactored.value,

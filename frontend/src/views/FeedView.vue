@@ -7,7 +7,8 @@ const {
   showExpressModal,
   toggleFactoring,
   isOverdraftActive,
-  feedItems
+  feedItems,
+  companyData
 } = useCabinetState()
 
 const feedFilter = ref<'all' | 'action' | 'credit' | 'payments'>('all')
@@ -126,6 +127,10 @@ const displayFeed = computed<FeedItem[]>(() => {
   return feedList.value
 })
 
+const allCount = computed(() => displayFeed.value.length)
+const actionCount = computed(() => displayFeed.value.filter(item => item.categories.includes('action')).length)
+const accountLabel = computed(() => companyData.value.accountNumber || '•4821')
+
 const filteredFeed = computed(() => {
   if (feedFilter.value === 'all') return displayFeed.value
   return displayFeed.value.filter(item => item.categories.includes(feedFilter.value as any))
@@ -167,7 +172,7 @@ function handleItemAction(target?: FeedItem['actionTarget']) {
             Лента финансовых событий
           </h2>
           <p class="text-xs text-[#5F5F66] mt-1">
-            Хронология предиктивного мониторинга, движений по расчетному счету •4821 и статусов кредитования
+            Хронология предиктивного мониторинга, движений по расчетному счету {{ accountLabel }} и статусов кредитования
           </p>
         </div>
 
@@ -176,13 +181,13 @@ function handleItemAction(target?: FeedItem['actionTarget']) {
             @click="feedFilter = 'all'"
             :class="['px-2.5 py-1 rounded-md transition-all', feedFilter === 'all' ? 'font-medium bg-white text-[#121213] shadow-xs' : 'text-[#5F5F66] hover:text-[#121213]']"
           >
-            Все (6)
+            Все ({{ allCount }})
           </button>
           <button
             @click="feedFilter = 'action'"
             :class="['px-2.5 py-1 rounded-md transition-all', feedFilter === 'action' ? 'font-medium bg-white text-[#121213] shadow-xs' : 'text-[#5F5F66] hover:text-[#121213]']"
           >
-            Требуют внимания (2)
+            Требуют внимания ({{ actionCount }})
           </button>
           <button
             @click="feedFilter = 'credit'"
