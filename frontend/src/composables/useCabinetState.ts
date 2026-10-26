@@ -131,9 +131,9 @@ function mapUpcomingEvents(events: DashboardData['upcomingEvents'] | DashboardDa
       type: isIncome ? 'income' : 'expense',
       category: e.category || '',
       canSplit: Boolean(e.canSplit ?? (e.category === 'SUPPLIER' || e.id === 'event-supplier-001')),
-      isSplit: Boolean(e.isSplit),
+      isSplit: Boolean(e.id === 'event-supplier-001' ? e.date === '2026-11-15' : e.isSplit),
       canFactor: Boolean(e.canFactor ?? (isIncome || e.id === 'event-income-001')),
-      isFactored: Boolean(e.isFactored),
+      isFactored: Boolean(e.id === 'event-income-001' ? e.date === '2026-10-27' : e.isFactored),
       isDeficitPeak: Boolean(e.isDeficitPeak),
       kind: e.kind || (e.financialLayer === 'FACT' ? 'bank' : e.isDeficitPeak ? 'forecast' : 'potential'),
       source: e.source || '',
@@ -174,6 +174,22 @@ function applyDashboardPayload(data: DashboardData) {
   if (data.cashFlowHistory) cashFlowHistory.value = data.cashFlowHistory
   if (data.upcomingEvents) payments.value = mapUpcomingEvents(data.upcomingEvents)
   if (data.calendarOperations) calendarOperations.value = mapUpcomingEvents(data.calendarOperations)
+  const supplierEvent = (data.upcomingEvents || []).find(
+    (e: any) => e.id === 'event-supplier-001' || e.category === 'SUPPLIER'
+  )
+  const incomeEvent = (data.upcomingEvents || []).find(
+    (e: any) => e.id === 'event-income-001' || e.type === 'INCOME' || e.type === 'income'
+  )
+  if (incomeEvent && incomeEvent.date === '2026-10-27') {
+    isFactored.value = true
+    isPaymentSplit.value = false
+  } else if (supplierEvent && supplierEvent.date === '2026-11-15') {
+    isPaymentSplit.value = true
+    isFactored.value = false
+  } else {
+    isPaymentSplit.value = false
+    isFactored.value = false
+  }
   if (data.activeApplication !== undefined) {
     activeApplication.value = data.activeApplication
     currentApplicationId.value = data.activeApplication?.id ?? null
@@ -339,6 +355,7 @@ export function useCabinetState() {
 
   async function toggleSplit() {
     const next = !isPaymentSplit.value
+    const wasFactored = isFactored.value
     isPaymentSplit.value = next
     if (next) isFactored.value = false
     const p = payments.value.find((item) => item.canSplit || item.category === 'SUPPLIER' || item.id === 'event-supplier-001')
@@ -348,6 +365,13 @@ export function useCabinetState() {
     toast(next ? 'Платёж поставщику перенесён на 15.11 — переплата 0 ₽' : 'Перенос платежа отменён')
 
     try {
+      if (wasFactored) {
+        const income = payments.value.find((item) => item.canFactor || item.type === 'income' || item.id === 'event-income-001')
+        if (income) {
+          income.isFactored = false
+          await api.updateCashFlowEvent(income.id || 'event-income-001', { date: '2026-11-08' })
+        }
+      }
       const targetId = p?.id || 'event-supplier-001'
       const updates: Record<string, any> = {
         date: next ? '2026-11-15' : '2026-10-28',
@@ -374,7 +398,7 @@ export function useCabinetState() {
     analytics.track('factoring_toggled', { active: next })
     toast(
       next
-        ? 'Факторинг ~12 000 ₽: 750к ₽ до пика, поставщик разбит'
+        ? 'Факторинг ~12 000 ₽: 750к ₽ до пика, поставщик перенесён'
         : 'Уступка факторингу отменена'
     )
 
@@ -423,7 +447,6 @@ export function useCabinetState() {
   }
 
   async function restartExpressConveyor() {
-    // Старый ISSUED/лимит иначе остаются в БД и ломают шаги конвейера
     isOverdraftActive.value = false
     activeApplication.value = null
     currentApplicationId.value = null
@@ -443,23 +466,15 @@ export function useCabinetState() {
       productName: app.productName,
       productCode: app.productCode,
       requestedAmount: app.requestedAmount ?? app.amount,
-      termMonths: app.termMonths,
       termDays: app.termDays,
+      termMonths: app.termMonths,
+      score: app.scoring?.score,
       scoring: app.scoring,
-      score: app.score,
       decision: app.decision,
       offer: app.offer,
-      signed: Boolean(app.signed),
-      issued: Boolean(app.issued),
-      statusMessage: app.statusMessage,
+      signed: app.signed,
+      issued: app.issued,
     }
-
-    analytics.track('conveyor_restarted', {
-      applicationId,
-      status: activeApplication.value?.status,
-      amount: overdraftAmount.value,
-      cancelled: result.cancelledApplications,
-    })
     await refreshDashboard()
     return result
   }
@@ -467,26 +482,24 @@ export function useCabinetState() {
   async function startGrowthApplication() {
     const draft = await api.createApplication({
       productName: 'Кредит на развитие бизнеса',
-      productType: 'INVESTMENT_LOAN',
-      productCode: 'INVESTMENT_LOAN',
-      amount: 2800000,
-      termMonths: 36,
-      purpose: 'INVESTMENT',
-      source: 'GROWTH',
-      description: 'Покупка ЧПУ-оборудования и модернизация цеха (3.5 млн ₽, взнос 700 тыс ₽)',
+      productType: 'BUSINESS_GROWTH',
+      productCode: 'BUSINESS_GROWTH',
+      amount: 3500000,
+      termMonths: 24,
+      purpose: 'EQUIPMENT',
+      source: 'CATALOG',
+      description: 'Приобретение 4-осевого ЧПУ-станка',
     })
     const applicationId = draft.applicationId || draft.application?.applicationId
+    analytics.track('application_draft_created', { product: 'BUSINESS_GROWTH', amount: 3500000, applicationId })
     currentApplicationId.value = applicationId
     activeApplication.value = draft.application || { id: applicationId, status: 'DRAFT' }
-    activeScenario.value = 'growth'
     return applicationId as string
   }
 
   async function submitCurrentApplication() {
-    if (!currentApplicationId.value) {
-      await startExpressApplication()
-    }
-    const id = currentApplicationId.value!
+    const id = currentApplicationId.value || activeApplication.value?.id
+    if (!id) throw new Error('Заявка не найдена')
     await api.acceptConsent(id)
     const result: any = await api.submitApplication(id)
     analytics.track('application_submitted', { applicationId: id, status: result?.status })
@@ -496,7 +509,6 @@ export function useCabinetState() {
   }
 
   async function signCurrentApplication() {
-    // Всегда берём актуальную заявку с сервера — после рестарта Docker id в памяти может быть мёртвым
     const remote = await api.getActiveApplication()
     const appRemote = remote?.application || remote
     if (appRemote?.id) {

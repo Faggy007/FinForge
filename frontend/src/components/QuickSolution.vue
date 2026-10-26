@@ -41,15 +41,17 @@ const splitEvent = computed(() =>
   payments.value.find((item) => item.canSplit || item.category === 'SUPPLIER' || item.id === 'event-supplier-001')
 )
 
+const isOverdraftCovering = computed(() => isOverdraftActive.value && !isPaymentSplit.value && !isFactored.value)
+
 const options = computed(() => [
   {
     id: 'split',
     title: 'Перенос платежа поставщику',
-    meta: splitEvent.value ? `Перенос: ${splitEvent.value.name} (${formatMoney(splitEvent.value.amount)})` : 'Договорное дробление в календаре',
+    meta: splitEvent.value ? `Перенос: ${splitEvent.value.name} (${formatMoney(splitEvent.value.amount)})` : 'Договорной перенос в календаре',
     cost: '0 ₽',
     costHint: 'без комиссии банка',
     active: isPaymentSplit.value,
-    disabled: isOverdraftActive.value,
+    disabled: false,
     actionLabel: isPaymentSplit.value ? 'Отменить перенос' : 'Применить'
   },
   {
@@ -59,7 +61,7 @@ const options = computed(() => [
     cost: costFactoring,
     costHint: 'разовая комиссия, без долга на балансе',
     active: isFactored.value,
-    disabled: isOverdraftActive.value,
+    disabled: false,
     actionLabel: isFactored.value ? 'Отменить уступку' : 'Уступить в факторинг'
   },
   {
@@ -68,16 +70,24 @@ const options = computed(() => [
     meta: `14.5% годовых, ${overdraftTerm.value} дн., зачисление за 1 мин`,
     cost: costOverdraft.value,
     costHint: 'проценты за период',
-    active: isOverdraftActive.value,
+    active: isOverdraftCovering.value,
     disabled: false,
-    actionLabel: isOverdraftActive.value ? 'Лимит активен' : 'Запросить овердрафт'
+    actionLabel: isOverdraftCovering.value ? 'Лимит активен' : (isOverdraftActive.value ? 'Переключить на овердрафт' : 'Запросить овердрафт')
   }
 ])
 
 function applyOption(id: string) {
-  if (id === 'split') toggleSplit()
-  else if (id === 'factor') toggleFactoring()
-  else if (id === 'overdraft' && !isOverdraftActive.value) showExpressModal.value = true
+  if (id === 'split') {
+    toggleSplit()
+  } else if (id === 'factor') {
+    toggleFactoring()
+  } else if (id === 'overdraft') {
+    if (isPaymentSplit.value) toggleSplit()
+    if (isFactored.value) toggleFactoring()
+    if (!isOverdraftActive.value) {
+      showExpressModal.value = true
+    }
+  }
 }
 </script>
 
@@ -121,8 +131,14 @@ function applyOption(id: string) {
         </div>
       </div>
 
-      <div v-if="gapClosed && isOverdraftActive" class="quick-solution__status-active mt-3">
+      <div v-if="gapClosed && isOverdraftCovering" class="quick-solution__status-active mt-3">
         Лимит овердрафта активен: {{ formatMoney(overdraftAmount) }}
+      </div>
+      <div v-else-if="gapClosed && isPaymentSplit" class="quick-solution__status-active mt-3">
+        Разрыв закрыт переносом платежа на 15.11 (0 ₽ комиссии)
+      </div>
+      <div v-else-if="gapClosed && isFactored" class="quick-solution__status-active mt-3">
+        Разрыв закрыт факторингом дебиторки (~12 000 ₽)
       </div>
 
       <div class="quick-solution__options">
@@ -146,7 +162,7 @@ function applyOption(id: string) {
           <div class="option-hint">{{ opt.costHint }}</div>
           <button
             class="option-btn"
-            :disabled="opt.disabled || (opt.id === 'overdraft' && isOverdraftActive)"
+            :disabled="opt.disabled || (opt.id === 'overdraft' && isOverdraftCovering)"
             @click="applyOption(opt.id)"
           >
             {{ opt.actionLabel }}

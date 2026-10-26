@@ -193,9 +193,9 @@ const calendarDays = computed(() => {
                   <button
                     v-if="item.canSplit"
                     @click="toggleSplit"
-                    class="btn-row-action"
+                    :class="['btn-row-action', isPaymentSplit && 'btn-row-action--active']"
                   >
-                    {{ isPaymentSplit ? 'Отменить сплит' : 'Разбить 50%' }}
+                    {{ isPaymentSplit ? 'Отменить перенос' : 'Перенести на 15.11' }}
                   </button>
                   <button
                     v-if="item.canFactor"
