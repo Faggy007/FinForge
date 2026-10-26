@@ -8,6 +8,7 @@ const {
   balancesData,
   cashFlowSummary,
   forecastData,
+  primaryAccountShort,
   formatMoney,
   isLoading
 } = useCabinetState()
@@ -57,7 +58,7 @@ const incomeCount = computed(() => Number(cashFlowSummary.value.potentialIncomeC
       <template v-else>
         <div class="card-header">
           <span class="card-title">Остаток на счетах</span>
-          <span class="card-meta">р/с {{ (balancesData.accounts?.[0]?.maskedNumber || '•••• ----').replace('•••• ', '•') }}</span>
+          <span class="card-meta">р/с {{ primaryAccountShort }}</span>
         </div>
         <div class="card-amount">
           {{ formatMoney(totalBalance) }}

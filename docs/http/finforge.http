@@ -7,7 +7,7 @@
 GET {{backend}}/health
 GET {{mocks}}/health
 
-### Reset demo → gap
+### Reset demo → gap (−860 000 ₽)
 POST {{backend}}/api/dashboard/reset-demo?scenario=gap
 X-User-Id: user-731
 X-Organization-Id: org-1842
@@ -35,18 +35,51 @@ X-Organization-Id: org-1842
 X-Session-Id: session-501
 X-Correlation-Id: {{corr}}
 
-### Express overdraft application (пример тела — уточните amount из dashboard)
-# POST {{backend}}/api/loan-applications/express
+### Express overdraft (перезапуск конвейера + решение)
+POST {{backend}}/api/loan-applications/restart-express
+Content-Type: application/json
+X-User-Id: user-731
+X-Organization-Id: org-1842
+X-Session-Id: session-501
+X-Correlation-Id: {{corr}}
+Idempotency-Key: jury-express-1
+
+{
+  "productCode": "OVERDRAFT",
+  "amount": 860000,
+  "termDays": 30,
+  "termMonths": 1,
+  "purpose": "CASH_GAP"
+}
+
+### Active application
+GET {{backend}}/api/loan-applications/active
+X-User-Id: user-731
+X-Organization-Id: org-1842
+X-Session-Id: session-501
+X-Correlation-Id: {{corr}}
+
+### Sign offer (подставьте applicationId из restart-express / active)
+# POST {{backend}}/api/loan-applications/{{applicationId}}/sign
 # Content-Type: application/json
 # X-User-Id: user-731
 # X-Organization-Id: org-1842
 # X-Session-Id: session-501
 # X-Correlation-Id: {{corr}}
-# Idempotency-Key: jury-express-1
+# Idempotency-Key: jury-sign-1
 #
 # {
-#   "productCode": "OVERDRAFT",
-#   "purpose": "CASH_GAP",
-#   "requestedAmount": 860000,
-#   "termMonths": 1
+#   "otpCode": "1234",
+#   "acceptedOffer": true
 # }
+
+### Simulation clock
+GET {{backend}}/api/cash-flow/simulation/clock
+X-Organization-Id: org-1842
+
+### Simulation risk → normal (сброс сценарных операций)
+POST {{backend}}/api/cash-flow/simulation/risk-scenarios/normal
+X-User-Id: user-731
+X-Organization-Id: org-1842
+X-Session-Id: session-501
+X-Correlation-Id: {{corr}}

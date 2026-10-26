@@ -16,6 +16,10 @@ DEMO_GAP_BALANCE = 1_080_000
 DEMO_STABLE_BALANCE = 4_500_000
 DEMO_GROWTH_BALANCE = 3_200_000
 
+# Единый р/с с Customer Data mock (acc-4821) — иначе UI прыгает 0001 ↔ 4821
+DEMO_PRIMARY_ACCOUNT_ID = "acc-4821"
+DEMO_PRIMARY_ACCOUNT_NUMBER = "40702810900000004821"
+
 # Обратная совместимость
 DEMO_AVAILABLE_BALANCE = DEMO_GAP_BALANCE
 
@@ -286,55 +290,107 @@ def seed_cash_gap_calendar(db: Session, organization_id: str) -> list[CalendarEv
 
 
 def _reset_demo_balances(db: Session, organization_id: str, balance: int) -> None:
-    """Один активный счёт с заданным остатком; прочие CLOSED."""
+    """Один активный р/с = mock acc-4821; прочие CLOSED (P2: без скачков маски)."""
     accounts = list(
         db.scalars(
             select(BankAccount).where(BankAccount.organization_id == organization_id)
         )
     )
-    if not accounts:
-        db.add(
-            BankAccount(
-                id=f"acc-{organization_id[-4:] or 'demo'}",
-                organization_id=organization_id,
-                account_number="40702810900000004821",
-                name="Основной расчётный счёт",
-                balance_available=balance,
-                balance_current=balance,
-                is_primary=True,
-                status="ACTIVE",
-            )
+    primary = db.get(BankAccount, DEMO_PRIMARY_ACCOUNT_ID)
+    if primary is None:
+        primary = BankAccount(
+            id=DEMO_PRIMARY_ACCOUNT_ID,
+            organization_id=organization_id,
+            account_number=DEMO_PRIMARY_ACCOUNT_NUMBER,
+            name="Основной расчётный счёт",
+            balance_available=balance,
+            balance_current=balance,
+            is_primary=True,
+            status="ACTIVE",
         )
-        return
+        db.add(primary)
+    else:
+        primary.organization_id = organization_id
+        primary.account_number = DEMO_PRIMARY_ACCOUNT_NUMBER
+        primary.name = "Основной расчётный счёт"
+        primary.balance_available = balance
+        primary.balance_current = balance
+        primary.is_primary = True
+        primary.status = "ACTIVE"
 
-    primary = next((a for a in accounts if a.is_primary), accounts[0])
     for acc in accounts:
-        if acc.id == primary.id:
-            acc.is_primary = True
-            acc.status = "ACTIVE"
-            acc.balance_available = balance
-            acc.balance_current = balance
-            acc.name = acc.name or "Основной расчётный счёт"
-        else:
-            acc.is_primary = False
-            acc.status = "CLOSED"
-            acc.balance_available = 0
-            acc.balance_current = 0
+        if acc.id == DEMO_PRIMARY_ACCOUNT_ID:
+            continue
+        acc.is_primary = False
+        acc.status = "CLOSED"
+        acc.balance_available = 0
+        acc.balance_current = 0
 
 
 def _cancel_applications(db: Session, organization_id: str) -> int:
+    """Отмена заявок со снятием выдачи с баланса и графика платежей."""
+    from app.deps import BankContext
+    from app.services.loan_application_service import _cancel_application_side_effects
+
     apps = list(
         db.scalars(
             select(LoanApplication).where(LoanApplication.organization_id == organization_id)
         )
     )
+    ctx = BankContext(
+        user_id="demo-reset",
+        organization_id=organization_id,
+        session_id="demo-reset",
+        correlation_id="demo-reset",
+    )
     cancelled = 0
     for app in apps:
-        if app.status != "CANCELLED":
-            app.status = "CANCELLED"
+        if app.status == "CANCELLED" and not app.issued:
+            continue
+        if app.status != "CANCELLED" or app.issued:
+            _cancel_application_side_effects(db, ctx, app)
             cancelled += 1
+        app.status = "CANCELLED"
         app.issued = False
+        app.signed = False
     return cancelled
+
+
+def _purge_demo_ledger_noise(db: Session, organization_id: str) -> int:
+    """Удаляет выдачи/симуляции из выписки — иначе Операции и баланс «грязные» после демо."""
+    from app.db.models import EventMatch, LedgerTransaction
+    from sqlalchemy import select as sa_select
+
+    dirty = list(
+        db.scalars(
+            sa_select(LedgerTransaction)
+            .where(LedgerTransaction.organization_id == organization_id)
+            .where(
+                LedgerTransaction.source.in_(
+                    ["BANK_PRODUCT", "BANK_SIMULATION", "RISK_SCENARIO"]
+                )
+            )
+        )
+    )
+    dirty_ids = {row.id for row in dirty}
+    if dirty_ids:
+        for match in list(db.scalars(sa_select(EventMatch))):
+            if match.transaction_id in dirty_ids:
+                db.delete(match)
+        for row in dirty:
+            db.delete(row)
+    return len(dirty_ids)
+
+
+def _purge_feed(db: Session, organization_id: str) -> int:
+    rows = list(
+        db.scalars(
+            select(FeedEvent).where(FeedEvent.organization_id == organization_id)
+        )
+    )
+    for row in rows:
+        db.delete(row)
+    return len(rows)
 
 
 def _apply_event_specs(
@@ -383,13 +439,16 @@ def reset_demo(db: Session, organization_id: str, scenario: DemoScenario = "gap"
         balance = DEMO_GAP_BALANCE
 
     cancelled = _cancel_applications(db, organization_id)
+    purged_txns = _purge_demo_ledger_noise(db, organization_id)
+    purged_feed = _purge_feed(db, organization_id)
     restored, removed = _apply_event_specs(db, organization_id, specs)
     _reset_demo_balances(db, organization_id, balance)
 
     # Сброс локальных часов демо к эталонной AS_OF_DATE — иначе статусы платежей «залипают»
+    from datetime import datetime, timezone
+
     from app.config import settings
-    from app.db.models import EventMatch, LedgerTransaction, SyncState
-    from sqlalchemy import select as sa_select
+    from app.db.models import SyncState
 
     state = db.get(SyncState, organization_id)
     if state is None:
@@ -397,22 +456,9 @@ def reset_demo(db: Session, organization_id: str, scenario: DemoScenario = "gap"
         db.add(state)
     state.simulation_date = settings.as_of_date
     state.seeded = True
-
-    # Чистим дубли симуляций, чтобы график динамики не раздувался
-    sim_txns = list(
-        db.scalars(
-            sa_select(LedgerTransaction)
-            .where(LedgerTransaction.organization_id == organization_id)
-            .where(LedgerTransaction.source.in_(["BANK_SIMULATION", "RISK_SCENARIO"]))
-        )
-    )
-    sim_ids = {row.id for row in sim_txns}
-    if sim_ids:
-        for match in list(db.scalars(sa_select(EventMatch))):
-            if match.transaction_id in sim_ids:
-                db.delete(match)
-        for row in sim_txns:
-            db.delete(row)
+    # Помечаем sync свежим: иначе GET /dashboard сразу дернет полный sync и
+    # pattern-/loan-события снова раздуют эталонный gap.
+    state.last_sync_at = datetime.now(timezone.utc).replace(tzinfo=None)
 
     feed_type, feed_title, feed_desc = _SCENARIO_FEED[scen]
     db.add(
@@ -433,6 +479,8 @@ def reset_demo(db: Session, organization_id: str, scenario: DemoScenario = "gap"
         "cancelledApplications": cancelled,
         "restoredEvents": restored,
         "removedExtraEvents": removed,
+        "purgedLedgerTransactions": purged_txns,
+        "purgedFeedEvents": purged_feed,
         "availableBalance": balance,
     }
 

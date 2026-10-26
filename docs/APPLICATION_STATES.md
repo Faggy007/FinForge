@@ -4,7 +4,7 @@
 
 ```mermaid
 stateDiagram-v2
-    [*] --> DRAFT: express / create
+    [*] --> DRAFT: drafts / restart-express
     DRAFT --> SUBMITTED: submit (+consent)
     SUBMITTED --> CHECKS_IN_PROGRESS: ФНС + БКИ
     CHECKS_IN_PROGRESS --> APPROVED: правила скоринга OK

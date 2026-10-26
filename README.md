@@ -28,10 +28,20 @@ docker compose up --build
 
 Открыть кабинет: **http://127.0.0.1:8080**
 
+Дождитесь healthy у всех трёх сервисов (`docker compose ps`). При старте backend
+автоматически делает **полный reset** демо в сценарий gap (−860 000 ₽).
+
 Остановка:
 
 ```bash
 docker compose down
+```
+
+Полный сброс volume SQLite (если нужно «с нуля»):
+
+```bash
+docker compose down -v
+docker compose up --build
 ```
 
 Проверка «сервис жив»:
@@ -39,7 +49,7 @@ docker compose down
 - Frontend: http://127.0.0.1:8080/
 - Backend health: http://127.0.0.1:8000/health
 - Mocks health: http://127.0.0.1:8001/health
-- OpenAPI: http://127.0.0.1:8000/docs · http://127.0.0.1:8001/docs
+- OpenAPI: http://127.0.0.1:8000/docs · http://127.0.0.1:8001/docs · http://127.0.0.1:8080/docs
 
 ### Вариант B — без Docker (Windows)
 
@@ -81,8 +91,13 @@ chmod +x start-all.sh stop-all.sh
 
 Расширенный стенд: вкладка **«Симуляция»** (дата системы, уровни тревоги, сверка план↔факт, сценарии).
 
-Сброс демо: `POST /api/dashboard/reset-demo?scenario=gap|stable|growth` или вкладка «Симуляция».
+Сброс демо: `POST /api/dashboard/reset-demo?scenario=gap|stable|growth`, перезапуск контейнера backend
+(`DEMO_RESET_ON_START=true`) или risk-кнопка «Сбросить сценарии» во вкладке «Симуляция».
+
+Демо-р/с: `acc-4821` / `•••• 4821` (как в Customer Data mock).
+
 ---
+
 
 ## Архитектура
 
@@ -126,6 +141,7 @@ X-Correlation-Id: <uuid>
 | `MOCKS_SERVICE_TOKEN` | `demo-service-token` | Сервисный токен к мокам |
 | `AS_OF_DATE` | `2026-10-21` | «Сегодня» для демо-календаря |
 | `DATABASE_URL` | `sqlite:///./data/app.db` | Локальная БД ledger |
+| `DEMO_RESET_ON_START` | `false` локально / `true` в Docker | Полный `reset_demo(gap)` при старте backend |
 
 ---
 

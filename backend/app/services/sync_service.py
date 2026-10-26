@@ -66,6 +66,8 @@ def sync_organization(db: Session, ctx: BankContext) -> dict:
     # --- SQLite ledger: счета и фактические операции ---
     if accounts:
         ledger_service.upsert_accounts_from_mock(db, ctx.organization_id, accounts)
+        # Мок не знает про локальную выдачу — возвращаем CREDIT BANK_PRODUCT на баланс
+        ledger_service.apply_local_product_credits(db, ctx.organization_id)
     if transactions:
         ledger_service.upsert_transactions_from_mock(db, ctx.organization_id, transactions)
         ledger_service.upsert_counterparties_from_transactions(
@@ -74,15 +76,16 @@ def sync_organization(db: Session, ctx: BankContext) -> dict:
     if sync_errors and not transactions:
         ledger_service.seed_synthetic_ledger(db, ctx.organization_id)
     ledger_service.seed_counterparties(db, ctx.organization_id)
-    local_accounts = ledger_service.list_accounts_as_mock(db, ctx.organization_id)
-    ledger_service.seed_data_sources(db, ctx.organization_id, accounts_count=len(local_accounts))
-
-    upsert_loan_schedule_events(db, ctx.organization_id, obligations)
 
     state = db.get(SyncState, ctx.organization_id)
     if state is None:
         state = SyncState(organization_id=ctx.organization_id, seeded=False)
         db.add(state)
+
+    # График кредитов из мока только до демо-сида: иначе ломает эталонный gap −860к
+    # и после выдачи овердрафта удваивает долговую нагрузку в календаре.
+    if not state.seeded:
+        upsert_loan_schedule_events(db, ctx.organization_id, obligations)
 
     if not state.seeded:
         existing = db.scalar(
@@ -92,20 +95,23 @@ def sync_organization(db: Session, ctx: BankContext) -> dict:
         )
         if existing is None:
             seed_cash_gap_calendar(db, ctx.organization_id)
+        # Паттерны из выписки — только до демо-сида; иначе раздувают эталонный gap
+        ledger_service.rebuild_recurring_calendar_events(
+            db,
+            ctx.organization_id,
+            as_of=as_of,
+            months_ahead=3,
+        )
         state.seeded = True
 
-    ledger_service.rebuild_recurring_calendar_events(
-        db,
-        ctx.organization_id,
-        as_of=as_of,
-        months_ahead=3,
-    )
+    local_accounts = ledger_service.list_accounts_as_mock(db, ctx.organization_id)
+    ledger_service.seed_data_sources(db, ctx.organization_id, accounts_count=len(local_accounts))
 
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     state.last_sync_at = now
     db.commit()
 
-    # Ответ дашборду: предпочитаем локальный ledger
+    # Ответ дашборду: предпочитаем локальный ledger (после кредитов выдачи)
     local_txns = ledger_service.list_transactions_as_mock(db, ctx.organization_id)
     return {
         "organization": organization,

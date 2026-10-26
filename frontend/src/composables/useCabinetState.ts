@@ -20,6 +20,7 @@ import {
   formatCompactMoney,
   formatEventDate,
   formatDateTime,
+  maskAccountNumber,
 } from '../utils/formatters'
 import { analytics } from '../utils/analytics'
 
@@ -56,7 +57,8 @@ const companyData = ref<CompanyData>({
   businessAgeMonths: 55,
   legalStatus: 'ACTIVE',
   ceo: 'Соколов Алексей Сергеевич',
-  accountNumber: '•••• 4821',
+  accountNumber: '40702810900000004821',
+  accountMasked: '•••• 4821',
   bankName: 'АО «АЛЬФА-БАНК»',
 })
 
@@ -155,8 +157,27 @@ function isLiquidityProduct(app: { productCode?: string; offer?: { productCode?:
   return Boolean(code && LIQUIDITY_PRODUCTS.has(String(code)))
 }
 
+const backendGapResolved = ref(false)
+
+const DEMO_ACCOUNT_FULL = '40702810900000004821'
+
 function applyDashboardPayload(data: DashboardData) {
-  if (data.company) companyData.value = { ...companyData.value, ...data.company }
+  if (data.company) {
+    const primary = data.balances?.accounts?.find((a) => a.isPrimary) || data.balances?.accounts?.[0]
+    const rawFromCompany = data.company.accountNumber || ''
+    const rawFromAccount = String((primary as { accountNumber?: string } | undefined)?.accountNumber || '')
+    const fullNumber = [rawFromAccount, rawFromCompany].find((v) => v && !v.includes('•')) || DEMO_ACCOUNT_FULL
+    const masked =
+      data.company.accountMasked ||
+      primary?.maskedNumber ||
+      maskAccountNumber(fullNumber)
+    companyData.value = {
+      ...companyData.value,
+      ...data.company,
+      accountNumber: fullNumber,
+      accountMasked: masked,
+    }
+  }
   if (data.balances) balancesData.value = data.balances
   if (data.cashFlowSummary) cashFlowSummary.value = data.cashFlowSummary
   if (data.reserve) reserveData.value = data.reserve
@@ -199,6 +220,7 @@ function applyDashboardPayload(data: DashboardData) {
       (isLiquidityProduct(data.activeApplication) &&
         (data.activeApplication?.issued || data.activeApplication?.status === 'ISSUED'))
   )
+  backendGapResolved.value = Boolean(data.overrides?.gapResolved)
   if (Array.isArray(data.feed)) {
     feedItems.value = data.feed.map((f: any) => {
       const { dateText, timeText } = formatDateTime(f.createdAt)
@@ -633,12 +655,32 @@ export function useCabinetState() {
     return -860000
   })
 
+  /** Единая маска р/с для радара / ленты / модалок (P2). */
+  const primaryAccountMasked = computed(() => {
+    const fromBalances =
+      balancesData.value.accounts?.find((a) => a.isPrimary)?.maskedNumber ||
+      balancesData.value.accounts?.[0]?.maskedNumber
+    return (
+      fromBalances ||
+      companyData.value.accountMasked ||
+      maskAccountNumber(companyData.value.accountNumber) ||
+      '•••• 4821'
+    )
+  })
+
+  const primaryAccountShort = computed(() =>
+    primaryAccountMasked.value.replace('•••• ', '•')
+  )
+
   return {
     activeTab,
     activeScenario,
     currentHorizon,
     currentStressLevel,
     isOverdraftActive,
+    backendGapResolved,
+    primaryAccountMasked,
+    primaryAccountShort,
     isPaymentSplit,
     isFactored,
     isBackendConnected,

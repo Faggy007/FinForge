@@ -8,6 +8,7 @@ const {
   toggleFactoring,
   feedItems,
   companyData,
+  primaryAccountMasked,
   refreshDashboard,
 } = useCabinetState()
 
@@ -130,7 +131,7 @@ const displayFeed = computed<FeedItem[]>(() => {
 
 const allCount = computed(() => displayFeed.value.length)
 const actionCount = computed(() => displayFeed.value.filter((item) => item.categories.includes('action')).length)
-const accountLabel = computed(() => companyData.value.accountNumber || '•4821')
+const accountLabel = computed(() => primaryAccountMasked.value)
 
 const filteredFeed = computed(() => {
   if (feedFilter.value === 'all') return displayFeed.value

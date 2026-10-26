@@ -8,6 +8,7 @@ const {
   overdraftAmount,
   overdraftTerm,
   companyData,
+  primaryAccountMasked,
   startExpressApplication,
   submitCurrentApplication,
   signCurrentApplication,
@@ -125,7 +126,7 @@ function handleClose() {
               <span v-else>Лимит подключен</span>
             </h3>
             <div class="text-[11px] text-[#5F5F66]">
-              {{ companyData.name || 'Организация' }}, {{ companyData.accountNumber || 'р/с' }}
+              {{ companyData.name || 'Организация' }}, {{ primaryAccountMasked || 'р/с' }}
             </div>
           </div>
         </div>
@@ -227,7 +228,7 @@ function handleClose() {
       <div v-else class="mt-5 space-y-4 text-center">
         <div class="text-sm font-medium text-[#121213] font-heading">Лимит овердрафта открыт</div>
         <div class="text-xs text-[#5F5F66]">
-          {{ formatAmount(offerAmount) }} доступны на счётe {{ companyData.accountNumber || '' }}
+          {{ formatAmount(offerAmount) }} доступны на счётe {{ primaryAccountMasked || '' }}
         </div>
         <button @click="handleFinish" class="btn-alfa-primary text-xs py-2 px-5">Готово</button>
       </div>

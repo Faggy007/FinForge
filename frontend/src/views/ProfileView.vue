@@ -5,7 +5,15 @@ import type { Counterparty, DataSource } from '../types'
 import { maskAccountNumber } from '../utils/formatters'
 import { useCabinetState } from '../composables/useCabinetState'
 
-const { companyData, balancesData, toast, syncWithBackend, lastSyncTime, isLoading } = useCabinetState()
+const {
+  companyData,
+  balancesData,
+  primaryAccountMasked,
+  toast,
+  syncWithBackend,
+  lastSyncTime,
+  isLoading,
+} = useCabinetState()
 
 const profileTab = ref<'org' | 'counterparties' | 'sources'>('org')
 const profileLoading = ref(false)
@@ -45,7 +53,11 @@ const counterparties = ref<Counterparty[]>([])
 const newCp = ref({ name: '', inn: '', role: 'Поставщик', note: '' })
 const dataSources = ref<DataSource[]>([])
 
-const accountShort = computed(() => maskAccountNumber(companyData.value.accountNumber || orgForm.value.accountNumber))
+const accountShort = computed(
+  () =>
+    primaryAccountMasked.value ||
+    maskAccountNumber(companyData.value.accountNumber || orgForm.value.accountNumber)
+)
 
 async function loadProfileExtras() {
   profileLoading.value = true

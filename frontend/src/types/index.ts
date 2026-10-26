@@ -44,6 +44,7 @@ export interface BankAccount {
   id: string
   name: string
   maskedNumber: string
+  accountNumber?: string
   bankName?: string
   balance: number
   currency: string
@@ -67,7 +68,10 @@ export interface CompanyData {
   businessAgeMonths?: number
   legalStatus?: string
   ceo?: string
+  /** Полный номер р/с (для профиля / заявки) */
   accountNumber?: string
+  /** Маска •••• 4821 — единый ярлык в UI */
+  accountMasked?: string
   bankName?: string
 }
 

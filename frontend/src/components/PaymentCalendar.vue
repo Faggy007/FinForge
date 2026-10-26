@@ -6,13 +6,12 @@ import { formatEventDate } from '../utils/formatters'
 const {
   payments,
   calendarOperations,
-  balancesData,
-  companyData,
   forecastData,
   isOverdraftActive,
   isPaymentSplit,
   isFactored,
   currentDeficitSum,
+  primaryAccountShort,
   showExpressModal,
   showEventDialog,
   toggleSplit,
@@ -56,10 +55,7 @@ const calendarRows = computed(() => {
   return [...calendarOperations.value].sort((a, b) => (a.rawDate || '').localeCompare(b.rawDate || ''))
 })
 
-const accountMask = computed(() => {
-  const acc = balancesData.value.accounts?.[0]?.maskedNumber || companyData.value.accountNumber || '•4821'
-  return acc.replace('•••• ', '•')
-})
+const accountMask = primaryAccountShort
 
 const markedDays = computed<Record<number, 'income' | 'expense'>>(() => {
   const map: Record<number, 'income' | 'expense'> = {}

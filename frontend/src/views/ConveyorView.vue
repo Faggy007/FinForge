@@ -8,6 +8,7 @@ const {
   overdraftAmount,
   activeApplication,
   companyData,
+  primaryAccountMasked,
   restartExpressConveyor,
   signCurrentApplication,
   toast
@@ -291,7 +292,7 @@ async function retriggerSimulation() {
             </div>
             <div class="flex justify-between">
               <span class="text-[#5F5F66]">Счёт:</span>
-              <span class="font-semibold text-[#121213]">{{ companyData.accountNumber || '•4821' }}</span>
+              <span class="font-semibold text-[#121213]">{{ primaryAccountMasked }}</span>
             </div>
           </div>
 

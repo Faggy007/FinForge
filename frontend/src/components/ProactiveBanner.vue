@@ -8,15 +8,37 @@ const {
   isOverdraftActive,
   isPaymentSplit,
   isFactored,
+  backendGapResolved,
   showExpressModal,
   forecastData,
   formatMoney
 } = useCabinetState()
 
+/** Прогноз реально закрыт: min ≥ 0 и нет отрицательного cashGap. */
+const forecastGapClosed = computed(() => {
+  const min = Number(forecastData.value.minimumBalance ?? 0)
+  const gap = forecastData.value.cashGapAmount
+  if (min < 0) return false
+  if (typeof gap === 'number' && gap < 0) return false
+  return true
+})
+
+/**
+ * P3: «разрыв ликвидирован» только если прогноз закрыт И есть причина
+ * (овердрафт / перенос / факторинг) либо бэкенд явно подтвердил.
+ * Локальный isOverdraftActive без закрытого прогноза → всё ещё дефицит.
+ */
+const gapResolved = computed(() => {
+  if (!forecastGapClosed.value) return false
+  if (backendGapResolved.value) return true
+  return isOverdraftActive.value || isPaymentSplit.value || isFactored.value
+})
+
 const bannerType = computed(() => {
   if (activeScenario.value === 'stable') return 'positive'
   if (activeScenario.value === 'growth') return 'common'
-  if (isOverdraftActive.value || isPaymentSplit.value || isFactored.value) return 'positive'
+  // Зелёный только когда разрыв реально закрыт — не по одному флагу овердрафта
+  if (gapResolved.value) return 'positive'
   if (activeScenario.value === 'gap') return 'negative'
   return 'common'
 })
@@ -30,16 +52,8 @@ const gapDateLabel = computed(() => {
 })
 
 const gapTitle = computed(() => {
-  const amount = Math.abs(Number(forecastData.value.cashGapAmount || 860000))
+  const amount = Math.abs(Number(forecastData.value.cashGapAmount || forecastData.value.minimumBalance || 860000))
   return `${gapDateLabel.value} прогнозируется кассовый дефицит ${formatMoney(amount)}`
-})
-
-const gapResolved = computed(() => {
-  const min = Number(forecastData.value.minimumBalance ?? 0)
-  const gap = forecastData.value.cashGapAmount
-  // Не обещаем «ликвидирован», пока прогноз всё ещё уходит в минус
-  if (min < 0 || (typeof gap === 'number' && gap < 0)) return false
-  return isOverdraftActive.value || isPaymentSplit.value || isFactored.value
 })
 </script>
 
@@ -88,7 +102,7 @@ const gapResolved = computed(() => {
             Кассовый разрыв ликвидирован
           </h2>
           <p class="desc">
-            <template v-if="isOverdraftActive">
+            <template v-if="isOverdraftActive || backendGapResolved">
               Лимит овердрафта активирован. Платежи обеспечены, списание день в день.
             </template>
             <template v-else-if="isPaymentSplit">

@@ -106,6 +106,7 @@ export interface DashboardData {
   overrides?: {
     isOverdraftActive?: boolean
     liquidityLimit?: number
+    gapResolved?: boolean
     isPaymentSplit?: boolean
     isFactored?: boolean
     stressLevel?: number

@@ -27,4 +27,4 @@ cd mocks && python -m pytest -q
 
 ## API smoke
 
-См. [`http/finforge.http`](http/finforge.http): health → reset-demo → dashboard → recommendations → express → submit → sign.
+См. [`http/finforge.http`](http/finforge.http): health → reset-demo → dashboard → recommendations → `restart-express` → sign (`1234`).

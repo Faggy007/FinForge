@@ -596,18 +596,35 @@ def build_dashboard(
 
     freshness = "STALE" if snapshot.get("stale") else "FRESH"
 
+    # Предпочитаем isPrimary / id=acc-4821, чтобы маска не прыгала между счетами
+    from app.services.seed import DEMO_PRIMARY_ACCOUNT_ID, DEMO_PRIMARY_ACCOUNT_NUMBER
+
+    active_accounts = [
+        account
+        for account in accounts
+        if account.get("currency") in (None, "RUB")
+        and account.get("status") in (None, "ACTIVE")
+    ]
+    active_accounts.sort(
+        key=lambda a: (
+            0 if a.get("accountId") == DEMO_PRIMARY_ACCOUNT_ID else 1,
+            0 if a.get("isPrimary") else 1,
+            str(a.get("accountId") or ""),
+        )
+    )
+
     account_items = []
-    for idx, account in enumerate(accounts):
-        if account.get("currency") not in (None, "RUB"):
-            continue
-        if account.get("status") not in (None, "ACTIVE"):
-            continue
+    for idx, account in enumerate(active_accounts):
         balance = account.get("balance") or {}
+        number = account.get("accountNumber") or (
+            DEMO_PRIMARY_ACCOUNT_NUMBER if account.get("accountId") == DEMO_PRIMARY_ACCOUNT_ID else ""
+        )
         account_items.append(
             {
                 "id": account.get("accountId"),
                 "name": "Основной расчетный счет" if idx == 0 else _account_name(account, idx),
-                "maskedNumber": _mask_account(account.get("accountNumber")),
+                "accountNumber": number,
+                "maskedNumber": _mask_account(number),
                 "bankName": "АО «АЛЬФА-БАНК»",
                 "balance": int(balance.get("available") or balance.get("current") or 0),
                 "currency": account.get("currency") or "RUB",
@@ -615,7 +632,12 @@ def build_dashboard(
             }
         )
 
-    primary_masked = account_items[0]["maskedNumber"] if account_items else "•••• ----"
+    primary_full = (
+        account_items[0]["accountNumber"] if account_items else DEMO_PRIMARY_ACCOUNT_NUMBER
+    )
+    primary_masked = (
+        account_items[0]["maskedNumber"] if account_items else _mask_account(DEMO_PRIMARY_ACCOUNT_NUMBER)
+    )
     company_name = org.get("shortName") or org.get("fullName") or ""
     if company_name and not company_name.startswith("ООО"):
         # UI часто показывает юридическую форму
@@ -637,7 +659,9 @@ def build_dashboard(
             "businessAgeMonths": _business_age_months(org.get("registrationDate"), as_of),
             "legalStatus": org.get("status") or "UNKNOWN",
             "ceo": "Соколов Алексей Сергеевич",
-            "accountNumber": primary_masked,
+            # Полный р/с для профиля/заявки; masked — единый ярлык для радара/ленты
+            "accountNumber": primary_full or DEMO_PRIMARY_ACCOUNT_NUMBER,
+            "accountMasked": primary_masked,
             "bankName": "АО «АЛЬФА-БАНК»",
         },
         "balances": {
@@ -689,6 +713,12 @@ def build_dashboard(
         "overrides": {
             "isOverdraftActive": overdraft_active,
             "liquidityLimit": liquidity_limit if overdraft_active else 0,
+            # P3: баннер «разрыв ликвидирован» только если прогноз реально не уходит в минус
+            "gapResolved": bool(
+                overdraft_active
+                and forecast.minimum_balance >= 0
+                and (forecast.cash_gap_amount is None or forecast.cash_gap_amount >= 0)
+            ),
             "stressLevel": stress_percent,
             "horizonDays": forecast_days,
         },

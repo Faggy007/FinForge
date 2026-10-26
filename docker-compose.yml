@@ -1,6 +1,24 @@
+# FinForge — один запуск для жюри
+#
+#   docker compose up --build
+#   Кабинет:  http://127.0.0.1:8080
+#   Backend:  http://127.0.0.1:8000/docs
+#   Mocks:    http://127.0.0.1:8001/docs
+#
+# Остановка:           docker compose down
+# Полный сброс volume: docker compose down -v && docker compose up --build
+#
+# На каждом старте backend (DEMO_RESET_ON_START=true) демо сбрасывается
+# в сценарий gap (−860 000 ₽ на 28.10.2026), org-1842 / user-731.
+
+name: finforge
+
 services:
   mocks:
-    build: ./mocks
+    build:
+      context: ./mocks
+      dockerfile: Dockerfile
+    image: finforge-mocks:local
     container_name: finforge-mocks
     ports:
       - "8001:8001"
@@ -17,15 +35,19 @@ services:
         ]
       interval: 10s
       timeout: 5s
-      retries: 8
-      start_period: 10s
+      retries: 10
+      start_period: 15s
 
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: finforge-backend:local
     container_name: finforge-backend
     ports:
       - "8000:8000"
     environment:
+      PYTHONUNBUFFERED: "1"
       MOCKS_BASE_URL: http://mocks:8001
       MOCKS_SERVICE_TOKEN: demo-service-token
       DATABASE_URL: sqlite:///./data/app.db
@@ -33,7 +55,7 @@ services:
       DEFAULT_ORGANIZATION_ID: org-1842
       DEFAULT_USER_ID: user-731
       DEFAULT_SESSION_ID: session-501
-      # Сидит gap только на пустой БД; не отменяет заявки при каждом restart
+      # Полный reset_demo(gap) при старте контейнера — чистый стенд для жюри
       DEMO_RESET_ON_START: "true"
     volumes:
       - backend-data:/app/data
@@ -53,11 +75,14 @@ services:
         ]
       interval: 10s
       timeout: 5s
-      retries: 8
-      start_period: 20s
+      retries: 12
+      start_period: 35s
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: finforge-frontend:local
     container_name: finforge-frontend
     ports:
       - "8080:80"
@@ -71,8 +96,8 @@ services:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
       interval: 10s
       timeout: 5s
-      retries: 8
-      start_period: 10s
+      retries: 10
+      start_period: 15s
 
 volumes:
   backend-data:

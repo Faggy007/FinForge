@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     default_user_id: str = "user-731"
     default_organization_id: str = "org-1842"
     default_session_id: str = "session-501"
-    # В Docker: сидить gap-сценарий только если база ещё пустая (не сбрасывать заявки на рестарте)
+    # В Docker: полный reset_demo(gap) на старте — чистый стенд для жюри
     demo_reset_on_start: bool = False
 
     cors_origins: list[str] = [

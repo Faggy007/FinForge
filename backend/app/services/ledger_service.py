@@ -85,6 +85,62 @@ def upsert_accounts_from_mock(db: Session, organization_id: str, accounts: list[
     return saved
 
 
+def apply_local_product_credits(db: Session, organization_id: str) -> int:
+    """После sync из мока вернуть на баланс локальные выдачи BANK_PRODUCT.
+
+    Мок Customer Data не знает про выдачу овердрафта в нашем ledger: без этого
+    шага POST /dashboard/sync затирает зачисление и снова открывает разрыв.
+    """
+    txns = list(
+        db.scalars(
+            select(LedgerTransaction)
+            .where(LedgerTransaction.organization_id == organization_id)
+            .where(LedgerTransaction.source == "BANK_PRODUCT")
+            .where(LedgerTransaction.direction == "CREDIT")
+            .where(LedgerTransaction.category == "LOAN_DISBURSEMENT")
+        )
+    )
+    if not txns:
+        return 0
+
+    by_account: dict[str, int] = {}
+    orphan_amount = 0
+    for txn in txns:
+        amount = int(txn.amount or 0)
+        if amount <= 0:
+            continue
+        if txn.account_id:
+            by_account[txn.account_id] = by_account.get(txn.account_id, 0) + amount
+        else:
+            orphan_amount += amount
+
+    applied = 0
+    primary = db.scalar(
+        select(BankAccount)
+        .where(BankAccount.organization_id == organization_id)
+        .where(BankAccount.is_primary.is_(True))
+        .where(BankAccount.status == "ACTIVE")
+        .limit(1)
+    )
+
+    for account_id, amount in by_account.items():
+        account = db.get(BankAccount, account_id)
+        if account is None or account.status == "CLOSED" or account.organization_id != organization_id:
+            account = primary
+        if account is None:
+            continue
+        account.balance_available = int(account.balance_available or 0) + amount
+        account.balance_current = int(account.balance_current or 0) + amount
+        applied += amount
+
+    if orphan_amount and primary is not None:
+        primary.balance_available = int(primary.balance_available or 0) + orphan_amount
+        primary.balance_current = int(primary.balance_current or 0) + orphan_amount
+        applied += orphan_amount
+
+    return applied
+
+
 def upsert_transactions_from_mock(
     db: Session,
     organization_id: str,
@@ -269,10 +325,12 @@ def seed_synthetic_ledger(db: Session, organization_id: str) -> None:
         .limit(1)
     )
     if primary is None:
+        from app.services.seed import DEMO_PRIMARY_ACCOUNT_ID, DEMO_PRIMARY_ACCOUNT_NUMBER
+
         primary = BankAccount(
-            id=f"acc-{organization_id[-4:] or 'demo'}",
+            id=DEMO_PRIMARY_ACCOUNT_ID,
             organization_id=organization_id,
-            account_number="40702810900000004821",
+            account_number=DEMO_PRIMARY_ACCOUNT_NUMBER,
             name="Основной расчётный счёт",
             balance_available=2_830_000,
             balance_current=2_830_000,
@@ -381,6 +439,7 @@ def list_accounts_as_mock(db: Session, organization_id: str) -> list[dict]:
             "name": r.name,
             "currency": r.currency,
             "status": r.status,
+            "isPrimary": bool(r.is_primary),
             "balance": {"available": r.balance_available, "current": r.balance_current},
         }
         for r in rows

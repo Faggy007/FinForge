@@ -15,22 +15,13 @@ async def lifespan(_app: FastAPI):
     init_db()
     with SessionLocal() as db:
         clear_temporary_data(db)
-        # Мягкий старт: сидим демо только на пустой базе.
-        # Полный reset_demo на каждом рестарте отменял заявки → 404 при подписи.
+        # Docker/жюри: полный reset к gap на старте контейнера — иначе volume
+        # копит старые выдачи, отказы и ленту. Локально флаг по умолчанию false
+        # (uvicorn --reload не срывает заявку на подписи).
         if settings.demo_reset_on_start:
-            from app.db.models import CalendarEvent, SyncState
             from app.services.seed import reset_demo
-            from sqlalchemy import select
 
-            org_id = settings.default_organization_id
-            state = db.get(SyncState, org_id)
-            has_events = db.scalar(
-                select(CalendarEvent.id)
-                .where(CalendarEvent.organization_id == org_id)
-                .limit(1)
-            )
-            if state is None or not state.seeded or has_events is None:
-                reset_demo(db, org_id, scenario="gap")
+            reset_demo(db, settings.default_organization_id, scenario="gap")
     yield
 
 
