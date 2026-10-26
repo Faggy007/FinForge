@@ -183,7 +183,7 @@ function applyDashboardPayload(data: DashboardData) {
       (isLiquidityProduct(data.activeApplication) &&
         (data.activeApplication?.issued || data.activeApplication?.status === 'ISSUED'))
   )
-  if (data.feed && data.feed.length > 0) {
+  if (Array.isArray(data.feed)) {
     feedItems.value = data.feed.map((f: any) => {
       const { dateText, timeText } = formatDateTime(f.createdAt)
       return {
@@ -193,6 +193,8 @@ function applyDashboardPayload(data: DashboardData) {
         amount: f.amount ? formatMoney(f.amount) : undefined,
         dateText,
         timeText,
+        type: f.type || '',
+        requiresAction: Boolean(f.requiresAction ?? f.requires_action),
         categories: f.categories || [f.type || 'Событие'],
       }
     })
@@ -420,6 +422,48 @@ export function useCabinetState() {
     return applicationId as string
   }
 
+  async function restartExpressConveyor() {
+    // Старый ISSUED/лимит иначе остаются в БД и ломают шаги конвейера
+    isOverdraftActive.value = false
+    activeApplication.value = null
+    currentApplicationId.value = null
+
+    const result: any = await api.restartExpressSimulation({
+      amount: overdraftAmount.value,
+      termDays: overdraftTerm.value,
+      termMonths: 1,
+      productCode: 'OVERDRAFT',
+    })
+    const app = result.application || result
+    const applicationId = result.applicationId || app?.applicationId || app?.id
+    currentApplicationId.value = applicationId
+    activeApplication.value = {
+      id: applicationId,
+      status: app.status,
+      productName: app.productName,
+      productCode: app.productCode,
+      requestedAmount: app.requestedAmount ?? app.amount,
+      termMonths: app.termMonths,
+      termDays: app.termDays,
+      scoring: app.scoring,
+      score: app.score,
+      decision: app.decision,
+      offer: app.offer,
+      signed: Boolean(app.signed),
+      issued: Boolean(app.issued),
+      statusMessage: app.statusMessage,
+    }
+
+    analytics.track('conveyor_restarted', {
+      applicationId,
+      status: activeApplication.value?.status,
+      amount: overdraftAmount.value,
+      cancelled: result.cancelledApplications,
+    })
+    await refreshDashboard()
+    return result
+  }
+
   async function startGrowthApplication() {
     const draft = await api.createApplication({
       productName: 'Кредит на развитие бизнеса',
@@ -452,10 +496,34 @@ export function useCabinetState() {
   }
 
   async function signCurrentApplication() {
-    if (!currentApplicationId.value) throw new Error('Нет заявки для подписания')
-    const result: any = await api.signApplication(currentApplicationId.value)
-    analytics.track('application_signed_sms', { applicationId: currentApplicationId.value })
+    // Всегда берём актуальную заявку с сервера — после рестарта Docker id в памяти может быть мёртвым
+    const remote = await api.getActiveApplication()
+    const appRemote = remote?.application || remote
+    if (appRemote?.id) {
+      currentApplicationId.value = appRemote.id
+      activeApplication.value = appRemote
+    }
+    const applicationId = currentApplicationId.value || appRemote?.id
+    if (!applicationId) {
+      throw new Error('Нет активной заявки для подписания. Запустите конвейер заново.')
+    }
+    const status = String(appRemote?.status || activeApplication.value?.status || '')
+    if (status === 'ISSUED') {
+      isOverdraftActive.value = isLiquidityProduct(appRemote || activeApplication.value)
+      await refreshDashboard()
+      return { applicationId, status: 'ISSUED', application: appRemote || activeApplication.value }
+    }
+    if (!['APPROVED', 'APPROVED_WITH_CHANGES'].includes(status)) {
+      throw new Error(
+        status
+          ? `Подписание недоступно: статус заявки «${status}». Дождитесь одобрения банка.`
+          : 'Подписание доступно только после одобрения заявки.'
+      )
+    }
+    const result: any = await api.signApplication(applicationId)
+    analytics.track('application_signed_sms', { applicationId })
     activeApplication.value = result.application || result
+    currentApplicationId.value = result.applicationId || applicationId
     const app = result.application || result
     isOverdraftActive.value = isLiquidityProduct(app) || Boolean(app?.productCode == null && app?.status === 'ISSUED')
     await refreshDashboard()
@@ -599,6 +667,7 @@ export function useCabinetState() {
     toggleFactoring,
     activateOverdraft,
     startExpressApplication,
+    restartExpressConveyor,
     startGrowthApplication,
     submitCurrentApplication,
     signCurrentApplication,

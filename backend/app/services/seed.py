@@ -388,7 +388,8 @@ def reset_demo(db: Session, organization_id: str, scenario: DemoScenario = "gap"
 
     # Сброс локальных часов демо к эталонной AS_OF_DATE — иначе статусы платежей «залипают»
     from app.config import settings
-    from app.db.models import SyncState
+    from app.db.models import EventMatch, LedgerTransaction, SyncState
+    from sqlalchemy import select as sa_select
 
     state = db.get(SyncState, organization_id)
     if state is None:
@@ -396,6 +397,22 @@ def reset_demo(db: Session, organization_id: str, scenario: DemoScenario = "gap"
         db.add(state)
     state.simulation_date = settings.as_of_date
     state.seeded = True
+
+    # Чистим дубли симуляций, чтобы график динамики не раздувался
+    sim_txns = list(
+        db.scalars(
+            sa_select(LedgerTransaction)
+            .where(LedgerTransaction.organization_id == organization_id)
+            .where(LedgerTransaction.source.in_(["BANK_SIMULATION", "RISK_SCENARIO"]))
+        )
+    )
+    sim_ids = {row.id for row in sim_txns}
+    if sim_ids:
+        for match in list(db.scalars(sa_select(EventMatch))):
+            if match.transaction_id in sim_ids:
+                db.delete(match)
+        for row in sim_txns:
+            db.delete(row)
 
     feed_type, feed_title, feed_desc = _SCENARIO_FEED[scen]
     db.add(

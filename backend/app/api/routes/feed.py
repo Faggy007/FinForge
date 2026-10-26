@@ -17,7 +17,7 @@ router = APIRouter(tags=["feed"])
 def get_feed(
     ctx: Annotated[BankContext, Depends(get_bank_context)],
     db: Annotated[Session, Depends(get_db)],
-    limit: Annotated[int, Query(ge=1, le=50)] = 5,
+    limit: Annotated[int, Query(ge=1, le=50)] = 30,
 ):
     rows = list(
         db.scalars(

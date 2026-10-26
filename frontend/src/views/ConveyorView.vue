@@ -8,8 +8,7 @@ const {
   overdraftAmount,
   activeApplication,
   companyData,
-  startExpressApplication,
-  submitCurrentApplication,
+  restartExpressConveyor,
   signCurrentApplication,
   toast
 } = useCabinetState()
@@ -18,8 +17,10 @@ const confirmCode = ref('1234')
 const signing = ref(false)
 const restarting = ref(false)
 
-const status = computed(() =>
-  String(activeApplication.value?.status || (isOverdraftActive.value ? 'ISSUED' : ''))
+// Статус берём только из заявки; isOverdraftActive не подменяет отказ на «выдано»
+const status = computed(() => String(activeApplication.value?.status || ''))
+const limitIssued = computed(
+  () => status.value === 'ISSUED' || (isOverdraftActive.value && !status.value)
 )
 
 const scoring = computed(() => activeApplication.value?.scoring || activeApplication.value?.decision?.scoring || null)
@@ -50,15 +51,17 @@ const changeReason = computed(() => offer.value?.changeReason || '')
 const isRejected = computed(() => status.value === 'REJECTED')
 const isChanged = computed(() => status.value === 'APPROVED_WITH_CHANGES')
 const canSign = computed(() =>
-  ['APPROVED', 'APPROVED_WITH_CHANGES'].includes(status.value) && !isOverdraftActive.value
+  ['APPROVED', 'APPROVED_WITH_CHANGES'].includes(status.value) && !limitIssued.value
 )
 
 const decisionTitle = computed(() => {
-  if (status.value === 'ISSUED' || isOverdraftActive.value) return 'Лимит выдан'
+  if (limitIssued.value || status.value === 'ISSUED') return 'Лимит выдан'
   if (isRejected.value) return 'Отказ'
   if (isChanged.value) return 'Одобрено с изменениями'
   if (status.value === 'APPROVED') return 'Одобрено'
   if (status.value === 'MANUAL_REVIEW') return 'На ручном рассмотрении'
+  if (status.value === 'NEED_MORE_DATA') return 'Нужны данные'
+  if (!status.value) return 'Нет активной заявки'
   return 'Ожидает решения'
 })
 
@@ -66,13 +69,13 @@ const stepDone = computed(() => {
   const s = status.value
   const decided = ['APPROVED', 'APPROVED_WITH_CHANGES', 'REJECTED', 'ISSUED', 'NEED_MORE_DATA', 'MANUAL_REVIEW'].includes(s)
   return {
-    draft: true,
-    checks: decided || ['SUBMITTED', 'CHECKS_IN_PROGRESS', 'IN_REVIEW'].includes(s) || !!activeApplication.value,
-    scoring: decided || isOverdraftActive.value,
-    approved: ['APPROVED', 'APPROVED_WITH_CHANGES', 'ISSUED'].includes(s) || isOverdraftActive.value,
+    draft: Boolean(activeApplication.value) || limitIssued.value,
+    checks: decided || ['SUBMITTED', 'CHECKS_IN_PROGRESS', 'IN_REVIEW'].includes(s),
+    scoring: decided,
+    approved: ['APPROVED', 'APPROVED_WITH_CHANGES', 'ISSUED'].includes(s),
     rejected: s === 'REJECTED',
-    signed: s === 'ISSUED' || isOverdraftActive.value,
-    issued: s === 'ISSUED' || isOverdraftActive.value
+    signed: s === 'ISSUED',
+    issued: s === 'ISSUED' || limitIssued.value,
   }
 })
 
@@ -157,8 +160,8 @@ async function handleSign() {
   try {
     await signCurrentApplication()
     toast('Лимит овердрафта успешно подключен!')
-  } catch {
-    toast('Ошибка подписания')
+  } catch (err) {
+    toast(err instanceof Error ? err.message : 'Ошибка подписания')
   } finally {
     signing.value = false
   }
@@ -167,11 +170,19 @@ async function handleSign() {
 async function retriggerSimulation() {
   restarting.value = true
   try {
-    await startExpressApplication()
-    await submitCurrentApplication()
-    toast('Симуляция кредитного конвейера обновлена')
-  } catch {
-    toast('Не удалось перезапустить симуляцию')
+    const result: any = await restartExpressConveyor()
+    const nextStatus = String(result?.status || activeApplication.value?.status || '')
+    if (nextStatus === 'REJECTED') {
+      toast('Конвейер сброшен: банк отказал по текущей сумме. Уменьшите сумму и перезапустите')
+    } else if (['APPROVED', 'APPROVED_WITH_CHANGES'].includes(nextStatus)) {
+      toast('Конвейер сброшен: заявка одобрена, можно подписать')
+    } else if (nextStatus === 'ISSUED') {
+      toast('Конвейер сброшен: лимит снова выдан')
+    } else {
+      toast('Симуляция кредитного конвейера обновлена')
+    }
+  } catch (err) {
+    toast(err instanceof Error ? err.message : 'Не удалось перезапустить симуляцию')
   } finally {
     restarting.value = false
   }

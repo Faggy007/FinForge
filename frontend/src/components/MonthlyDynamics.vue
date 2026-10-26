@@ -65,6 +65,20 @@ const currentNet = computed(() => {
   if (!rows.length) return 0
   return Number(rows[rows.length - 1]?.netCashFlow || 0)
 })
+
+const periodLabel = computed(() => {
+  const rows = cashFlowHistory.value || []
+  if (!rows.length) return 'нет данных выписки'
+  const first = String(rows[0].month || '')
+  const last = String(rows[rows.length - 1].month || '')
+  const fmt = (ym: string) => {
+    const [y, m] = ym.split('-')
+    const idx = parseInt(m || '1', 10) - 1
+    return `${MONTHS_RU[idx] || m} ${y || ''}`.trim()
+  }
+  if (first && last && first !== last) return `${fmt(first)} — ${fmt(last)} · из выписки`
+  return `${fmt(last || first)} · из выписки`
+})
 </script>
 
 <template>
@@ -74,7 +88,7 @@ const currentNet = computed(() => {
         <h3 class="title font-heading">
           Динамика: Поступления и расходы
         </h3>
-        <div class="text-[10px] text-[#5F5F66]">Аналитический срез за {{ bars.length || 6 }} месяцев</div>
+        <div class="text-[10px] text-[#5F5F66]">{{ periodLabel }} ({{ bars.length || 0 }} мес.)</div>
       </div>
       <div class="flex items-center gap-3 text-xs text-[#5F5F66]">
         <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded bg-[#17D055] inline-block"></i> Поступления</span>

@@ -33,6 +33,7 @@ services:
       DEFAULT_ORGANIZATION_ID: org-1842
       DEFAULT_USER_ID: user-731
       DEFAULT_SESSION_ID: session-501
+      # Сидит gap только на пустой БД; не отменяет заявки при каждом restart
       DEMO_RESET_ON_START: "true"
     volumes:
       - backend-data:/app/data

@@ -31,6 +31,19 @@ def create_draft(
     return loan_application_service.create_draft(db, ctx, payload)
 
 
+@router.post("/restart-express")
+@credit_router.post("/restart-express")
+def restart_express_simulation(
+    payload: dict,
+    ctx: Annotated[BankContext, Depends(get_bank_context)],
+    db: Annotated[Session, Depends(get_db)],
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+):
+    """Сбрасывает старые заявки/лимит и гоняет конвейер заново на сумму слайдера."""
+    _ = idempotency_key
+    return loan_application_service.restart_express_simulation(db, ctx, payload or {})
+
+
 @router.patch("/{application_id}")
 def patch_application(
     application_id: str,

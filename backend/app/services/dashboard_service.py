@@ -478,7 +478,11 @@ def build_dashboard(
         )
     )
 
-    analytics = monthly_cash_flow(transactions, months=6, as_of=as_of)
+    # График динамики — только локальная выписка (ledger), без подмешивания сырого ответа мока
+    from app.services import ledger_service as _ledger_svc
+
+    ledger_txns = _ledger_svc.list_transactions_as_mock(db, ctx.organization_id)
+    analytics = monthly_cash_flow(ledger_txns or transactions, months=6, as_of=as_of)
     reserve_amount = total  # упрощение: текущий доступный остаток как «запас сейчас»
     recommended = recommend_reserve(analytics["averageExpense"] or 600_000)
 
@@ -575,7 +579,7 @@ def build_dashboard(
             select(FeedEvent)
             .where(FeedEvent.organization_id == ctx.organization_id)
             .order_by(FeedEvent.created_at.desc())
-            .limit(5)
+            .limit(30)
         )
     )
 

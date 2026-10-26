@@ -9,6 +9,24 @@ import { safeRandomUUID } from '../utils/formatters'
 
 const BASE_URL = '/api'
 
+function parseApiErrorMessage(status: number, body: string): string {
+  try {
+    const parsed = JSON.parse(body)
+    const detail = parsed?.detail
+    if (typeof detail === 'string' && detail.trim()) return detail
+    if (detail && typeof detail === 'object') {
+      if (typeof detail.message === 'string' && detail.message.trim()) return detail.message
+      if (typeof detail.code === 'string' && detail.code.trim()) return detail.code
+    }
+    if (typeof parsed?.message === 'string' && parsed.message.trim()) return parsed.message
+  } catch {
+    /* plain text */
+  }
+  const trimmed = body.trim()
+  if (trimmed) return trimmed.slice(0, 240)
+  return `Ошибка сервера (${status})`
+}
+
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const headers = {
     'Content-Type': 'application/json',
@@ -23,7 +41,7 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
 
   if (!response.ok) {
     const errorText = await response.text()
-    throw new Error(`API Error [${response.status}] ${endpoint}: ${errorText}`)
+    throw new Error(parseApiErrorMessage(response.status, errorText))
   }
 
   return response.json()
@@ -299,6 +317,24 @@ export const api = {
       source: payload.source || 'EXPRESS',
       purposeDescription: payload.description || payload.productName,
       termDays: payload.termDays,
+    })
+  },
+
+  async restartExpressSimulation(payload: {
+    amount: number
+    termDays?: number
+    termMonths?: number
+    productCode?: string
+  }) {
+    return request<{
+      applicationId: string
+      status: string
+      cancelledApplications?: number
+      restarted?: boolean
+      application?: any
+    }>('/loan-applications/restart-express', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     })
   },
 

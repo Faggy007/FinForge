@@ -75,55 +75,6 @@
     }
   }
 
-  .scenario-switcher {
-    display: flex;
-    align-items: center;
-    background: $alfa-bg-muted;
-    padding: 3px;
-    border-radius: $radius-10;
-    border: 1px solid transparent;
-
-    .scenario-label {
-      font-size: 11px;
-      font-weight: 500;
-      color: $alfa-slate;
-      padding: 0 8px;
-      display: none;
-      font-family: $font-styrene;
-      font-feature-settings: 'ss01';
-
-      @media (min-width: 1536px) {
-        display: inline;
-      }
-    }
-
-    .scenario-btn {
-      padding: 6px 12px;
-      border-radius: $radius-8;
-      font-weight: 500;
-      font-size: 12px;
-      font-family: $font-styrene;
-      font-feature-settings: 'ss01';
-      color: $alfa-slate;
-      transition: all $transition-fast;
-      border: 1px solid transparent;
-      background: transparent;
-      cursor: pointer;
-      user-select: none;
-
-      &:hover {
-        color: $alfa-dark-text;
-      }
-
-      &.active {
-        background: $alfa-white;
-        color: $alfa-dark-text;
-        font-weight: 500;
-        box-shadow: $shadow-xs;
-      }
-    }
-  }
-
   .notification-container {
     position: relative;
   }
@@ -363,44 +314,3 @@
   }
 }
 
-.header-demo-scenarios {
-  padding: 3px;
-  background: $alfa-bg-muted;
-  border-radius: $radius-10;
-  border: 1px solid $alfa-border;
-}
-
-.header-demo-btn {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  color: $alfa-slate;
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 14px;
-  padding: 6px 9px;
-  border-radius: $radius-8;
-  cursor: pointer;
-  font-family: $font-styrene;
-  transition: background $transition-fast, color $transition-fast;
-
-  &:hover:not(:disabled) {
-    background: $alfa-white;
-    color: $alfa-dark-text;
-  }
-
-  &:disabled {
-    opacity: 0.55;
-    cursor: wait;
-  }
-
-  &--gap {
-    color: $alfa-red;
-    font-weight: 600;
-
-    &:hover:not(:disabled) {
-      background: $alfa-red-light;
-      color: $alfa-red;
-    }
-  }
-}

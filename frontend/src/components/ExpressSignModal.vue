@@ -80,8 +80,8 @@ async function handleSign() {
   try {
     await signCurrentApplication()
     step.value = 'success'
-  } catch {
-    toast('Подписание не удалось')
+  } catch (err) {
+    toast(err instanceof Error ? err.message : 'Подписание не удалось')
   }
 }
 

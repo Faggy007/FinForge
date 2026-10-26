@@ -34,6 +34,8 @@ export interface FeedEvent {
   amount?: string
   dateText: string
   timeText: string
+  type?: string
+  requiresAction?: boolean
   categories: string[]
   productCost?: string
 }

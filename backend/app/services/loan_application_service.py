@@ -16,6 +16,7 @@ from app.config import settings
 from app.db.models import BankAccount, CalendarEvent, FinancingSimulation, LedgerTransaction, LoanApplication
 from app.deps import BankContext
 from app.services.dashboard_service import build_dashboard, _as_of
+from app.services.feed_service import feed_loan_decision, feed_loan_issued, feed_loan_submitted
 
 
 PRODUCT_NAMES = {
@@ -583,6 +584,8 @@ def submit_application(db: Session, ctx: BankContext, application_id: str) -> di
     app.status = status
     app.decision_json = json.dumps(decision, ensure_ascii=False)
     app.offer_json = json.dumps(offer, ensure_ascii=False)
+    feed_loan_submitted(db, ctx.organization_id, app)
+    feed_loan_decision(db, ctx.organization_id, app)
     db.commit()
     db.refresh(app)
 
@@ -673,6 +676,7 @@ def sign_application(db: Session, ctx: BankContext, application_id: str) -> dict
     app.signed = True
     app.issued = True
     app.status = "ISSUED"
+    feed_loan_issued(db, ctx.organization_id, app, issued_amount)
     db.commit()
     db.refresh(app)
     return {
@@ -683,6 +687,95 @@ def sign_application(db: Session, ctx: BankContext, application_id: str) -> dict
         "issuance": issuance,
         "application": _serialize(app),
     }
+
+
+def _cancel_application_side_effects(db: Session, ctx: BankContext, app: LoanApplication) -> None:
+    """Снимает выдачу с баланса/выписки и график платежей по отменённой заявке."""
+    offer = json.loads(app.offer_json or "{}")
+    issued_amount = int(offer.get("approvedAmount") or app.amount or 0)
+
+    txn_id = f"loan-disbursement-{app.id}"
+    txn = db.get(LedgerTransaction, txn_id)
+    if txn is not None:
+        issued_amount = int(txn.amount or issued_amount)
+        account = db.get(BankAccount, txn.account_id) if txn.account_id else None
+        if account is not None and app.issued:
+            account.balance_available = max(0, int(account.balance_available) - issued_amount)
+            account.balance_current = max(0, int(account.balance_current) - issued_amount)
+        db.delete(txn)
+    elif app.issued and issued_amount > 0:
+        account = db.scalar(
+            select(BankAccount)
+            .where(BankAccount.organization_id == ctx.organization_id)
+            .where(BankAccount.is_primary.is_(True))
+            .limit(1)
+        )
+        if account is not None:
+            account.balance_available = max(0, int(account.balance_available) - issued_amount)
+            account.balance_current = max(0, int(account.balance_current) - issued_amount)
+
+    for row in list(
+        db.scalars(
+            select(CalendarEvent)
+            .where(CalendarEvent.organization_id == ctx.organization_id)
+            .where(CalendarEvent.id.like(f"loan-{app.id}-%"))
+        )
+    ):
+        db.delete(row)
+
+
+def cancel_open_applications(db: Session, ctx: BankContext) -> int:
+    """Отменяет все незакрытые заявки организации (для перезапуска демо-конвейера)."""
+    apps = list(
+        db.scalars(
+            select(LoanApplication).where(LoanApplication.organization_id == ctx.organization_id)
+        )
+    )
+    cancelled = 0
+    for app in apps:
+        if app.status == "CANCELLED":
+            continue
+        _cancel_application_side_effects(db, ctx, app)
+        app.status = "CANCELLED"
+        app.issued = False
+        app.signed = False
+        cancelled += 1
+    if cancelled:
+        db.commit()
+    return cancelled
+
+
+def restart_express_simulation(db: Session, ctx: BankContext, payload: dict | None = None) -> dict:
+    """Полный сброс конвейера и новая заявка на текущую сумму слайдера."""
+    payload = payload or {}
+    amount = int(payload.get("amount") or 860_000)
+    term_days = int(payload.get("termDays") or 30)
+    term_months = int(payload.get("termMonths") or 1)
+    product_code = str(payload.get("productCode") or "OVERDRAFT")
+
+    cancelled = cancel_open_applications(db, ctx)
+
+    draft = create_draft(
+        db,
+        ctx,
+        {
+            "productCode": product_code,
+            "productName": PRODUCT_NAMES.get(product_code, product_code),
+            "amount": amount,
+            "termMonths": term_months,
+            "termDays": term_days,
+            "purpose": payload.get("purpose") or "CASH_GAP",
+            "purposeDescription": payload.get("description")
+            or "Покрытие кассового разрыва (перезапуск симуляции)",
+            "source": payload.get("source") or "EXPRESS_RESTART",
+        },
+    )
+    application_id = draft["applicationId"]
+    add_consent(db, ctx, application_id, {"accepted": True, "type": "CREDIT_BUREAU_REQUEST"})
+    result = submit_application(db, ctx, application_id)
+    result["cancelledApplications"] = cancelled
+    result["restarted"] = True
+    return result
 
 
 def get_active_application(db: Session, ctx: BankContext) -> dict:

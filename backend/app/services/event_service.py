@@ -191,12 +191,15 @@ def match_event(db: Session, ctx: BankContext, event_id: str, payload: dict) -> 
     else:
         event.match_status = "PARTIALLY_MATCHED"
 
+    status_label = "полностью закрыта (факт)" if event.match_status == "MATCHED" else "частично сверена"
     db.add(FeedEvent(
         id=f"feed-{uuid4().hex[:10]}",
         organization_id=ctx.organization_id,
         type="CASH_FLOW_EVENT_MATCHED",
-        title="Потенциальная операция сверена",
-        description=f"«{event.title}» связано с банковской операцией на {allocated:,} ₽".replace(",", " "),
+        title="План сверен с фактом по выписке",
+        description=(
+            f"«{event.title}» {status_label}: {allocated:,} ₽ зачислено в сверку"
+        ).replace(",", " "),
         requires_action=False,
         target_type="CASH_FLOW_EVENT",
         target_id=event.id,

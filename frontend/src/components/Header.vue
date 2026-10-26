@@ -8,13 +8,7 @@ const {
   companyData,
   formatMoney,
   feedItems,
-  setScenario,
-  isLoading
 } = useCabinetState()
-
-async function runPitchGapDemo() {
-  await setScenario('gap')
-}
 
 const headerBalance = computed(() => {
   return formatMoney(Number(balancesData.value.total || 0))
@@ -41,31 +35,7 @@ const userInitials = computed(() => {
 
 const showNotifications = ref(false)
 
-const notifications = computed(() => {
-  if (feedItems.value && feedItems.value.length > 0) {
-    return feedItems.value.slice(0, 4)
-  }
-  return [
-    {
-      id: 'n-1',
-      title: 'Прогноз кассового разрыва',
-      desc: 'Ожидается дефицит средств из-за выплат поставщикам',
-      timeText: '10:30'
-    },
-    {
-      id: 'n-2',
-      title: 'Предодобрен овердрафт «Экспресс»',
-      desc: 'Доступен кредитный лимит 860 000 ₽ под 14.5% годовых в 1 клик',
-      timeText: '09:15'
-    },
-    {
-      id: 'n-3',
-      title: 'Возможность факторинга',
-      desc: 'Накладная ООО «Вектор-Снаб» на 750 000 ₽ доступна к уступке',
-      timeText: 'Вчера'
-    }
-  ]
-})
+const notifications = computed(() => (feedItems.value || []).slice(0, 4))
 
 function openAllEvents() {
   activeTab.value = 'feed'
@@ -110,34 +80,6 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="flex items-center gap-3 sm:gap-4 shrink-0">
-      <div class="header-demo-scenarios hidden md:flex items-center gap-1.5" role="group" aria-label="Демо-сценарии">
-        <button
-          type="button"
-          class="header-demo-btn header-demo-btn--gap"
-          :disabled="isLoading"
-          title="Сброс к кассовому разрыву −860к ₽"
-          @click="runPitchGapDemo"
-        >
-          Разрыв (−860к)
-        </button>
-        <button
-          type="button"
-          class="header-demo-btn"
-          :disabled="isLoading"
-          @click="setScenario('stable')"
-        >
-          Норма
-        </button>
-        <button
-          type="button"
-          class="header-demo-btn"
-          :disabled="isLoading"
-          @click="setScenario('growth')"
-        >
-          Инвестиции
-        </button>
-      </div>
-
       <button @click="activeTab = 'solutions'" class="btn-alfa-accent hidden sm:inline-flex header-cta-btn">
         + Новое финансирование
       </button>
@@ -151,15 +93,19 @@ onBeforeUnmount(() => {
           @click.stop="showNotifications = !showNotifications"
         >
           <svg class="w-4 h-4 text-[#5F5F66]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-          <span class="notification-badge"></span>
+          <span v-if="notifications.length" class="notification-badge"></span>
         </button>
 
         <div v-if="showNotifications" class="notification-dropdown" @click.stop>
           <div class="notification-dropdown__header">
             <span class="title">Уведомления</span>
-            <span class="count">{{ notifications.length }} новых</span>
+            <span class="count">{{ notifications.length }}</span>
           </div>
           <div class="notification-dropdown__list">
+            <div v-if="!notifications.length" class="notification-item">
+              <div class="item-title">Пока нет уведомлений</div>
+              <div class="item-desc">События появятся после платежей, сверки и заявок</div>
+            </div>
             <div
               v-for="item in notifications"
               :key="item.id"
